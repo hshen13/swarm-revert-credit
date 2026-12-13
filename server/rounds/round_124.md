@@ -1,0 +1,3 @@
+BL-C3 stopped after update 4, using 14,374 of 14,400 GPU-lock seconds. It scored 16/50 exact match and 0.401 F1 at 2.420 seconds per task. Exact match was 2 percentage points below the untrained reference (paired 95% CI −16 to +12). [Verified baseline report](/workspace/arr_swarm/BASELINES_REPORT.md)
+
+BL-DrMAS is running, with the remaining baselines staged in order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,40 @@
+A9. output lengths in wave 1, B = 16
+   qwen35_9b: longest output in wave 1, median 64.0, share of waves that hit 60+ tokens 0.82
+        answer_outside_quote   n=  61  tokens median   37  p90   57  share 60+ 0.05
+        duplicate              n=   2  tokens median   18  p90   20  share 60+ 0.00
+        format                 n= 289  tokens median    9  p90   64  share 60+ 0.20
+        none                   n= 108  tokens median    2  p90    2  share 60+ 0.00
+        posted                 n= 129  tokens median   38  p90   60  share 60+ 0.11
+        quote_outside_share    n= 211  tokens median   11  p90   11  share 60+ 0.00
+        expected longest of 16 independent draws from the pooled length distribution: 60.3 tokens; measured mean 59.5
+   gemma4_12b: longest output in wave 1, median 61.0, share of waves that hit 60+ tokens 0.52
+        answer_outside_quote   n=   7  tokens median   35  p90   42  share 60+ 0.00
+        format                 n=  57  tokens median   64  p90   64  share 60+ 0.63
+        none                   n= 620  tokens median    2  p90    2  share 60+ 0.00
+        posted                 n= 114  tokens median   40  p90   57  share 60+ 0.08
+        quote_outside_share    n=   2  tokens median   29  p90   34  share 60+ 0.00
+        expected longest of 16 independent draws from the pooled length distribution: 56.4 tokens; measured mean 48.7
+A11. the check on owner outputs that contain the fact
+   qwen35_9b, all widths: owner outputs that contain their gold fact 466; posted with it 199/466 (0.43); the rest by check result: {'format': 114, 'duplicate': 74, 'answer_outside_quote': 48, 'quote_outside_share': 31}
+   gemma4_12b, all widths: owner outputs that contain their gold fact 202; posted with it 90/202 (0.45); the rest by check result: {'format': 62, 'duplicate': 31, 'quote_outside_share': 10, 'answer_outside_quote': 9}
+A10. groups of rollouts of one training task (B = 16, untrained adapter)
+   qwen35_9b: 32 training tasks, rollouts per task {4: 32}, hops {2: 23, 3: 8, 4: 1}
+        last hop     posted per rollout 0.445;  rollouts (of 4) that post it, per task-hop: {0: 14, 2: 6, 3: 3, 4: 9};  intraclass correlation 0.65
+             pooled over G=1: at least one rollout posts it 0.445;  independence would give 0.445
+             pooled over G=2: at least one rollout posts it 0.531;  independence would give 0.692
+             pooled over G=4: at least one rollout posts it 0.562;  independence would give 0.905
+        earlier hops posted per rollout 0.565;  rollouts (of 4) that post it, per task-hop: {0: 12, 1: 5, 2: 3, 3: 4, 4: 18};  intraclass correlation 0.69
+             pooled over G=1: at least one rollout posts it 0.565;  independence would give 0.565
+             pooled over G=2: at least one rollout posts it 0.643;  independence would give 0.811
+             pooled over G=4: at least one rollout posts it 0.714;  independence would give 0.964
+        G=1: every hop fact present somewhere in the pooled board 0.195;  last-hop fact present 0.445
+        G=2: every hop fact present somewhere in the pooled board 0.260;  last-hop fact present 0.531
+        G=4: every hop fact present somewhere in the pooled board 0.281;  last-hop fact present 0.562
+        EM per rollout 0.242;  tasks with at least one correct rollout 13/32 (0.41)
+        wave-1 output of one reader on one task: identical check result and span in all rollouts 86/512 (0.17);  distinct results mean 2.22 of 4
+        answer-anchored verification with G=1: gold earlier hop: verified 11/98 (0.11);  gold last hop: verified 36/64 (0.56);  other card: verified 26/388 (0.07)
+        answer-anchored verification with G=4: gold earlier hop: verified 13/98 (0.13);  gold last hop: verified 39/64 (0.61);  other card: verified 43/388 (0.11)
+   gemma4_12b: no training rollouts saved
+A12. pooling across widths on the development items
+   qwen35_9b: last-hop fact posted, by width B=2: 0.16, B=4: 0.16, B=8: 0.22, B=16: 0.36;  in at least one width 0.48 (independence would give 0.65);  every hop in at least one width 0.32
+   gemma4_12b: last-hop fact posted, by width B=4: 0.34, B=16: 0.40;  in at least one width 0.48 (independence would give 0.60);  every hop in at least one width 0.20

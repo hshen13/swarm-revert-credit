@@ -1,0 +1,21 @@
+{
+  "arm": "R3",
+  "source_arm": "R3",
+  "episodes": 16,
+  "updates": 2,
+  "multiplier": 1.5,
+  "projected_generation_seconds": 241.14833713322878,
+  "projected_update_seconds_with_load": 298.84075544029474,
+  "projected_rollout_load_seconds": 103.7024025246501,
+  "projected_evaluation_seconds": 68.84034936875105,
+  "observed_lock_seconds": 550,
+  "timeout_seconds": 1069,
+  "sources": [
+    "adapters/smoke/qwen35_9b/musique/R3/update_1/step.json",
+    "results/smoke/training/qwen35_9b/musique/R3/update_1/rollouts.json",
+    "queue/smoke_train_qwen35_9b_R3.exit",
+    "logs/smoke_train_qwen35_9b_R3.log",
+    "results/preflight/qwen35_9b.json",
+    "results/smoke/training/qwen35_9b/musique/R2/adapter_eval.json"
+  ]
+}

@@ -1,0 +1,148 @@
+% Section 6. Sources (copies in data/): TRAIN_A13_REPORT.md (Amendments 21-24), BASELINES_REPORT.md, SMOKE_V3_REPORT.md,
+% data/paired_vs_base.txt and data/paired_vs_ours.txt (amend/claude_paired_em.py), data/holder_rate.txt
+% (amend/claude_holder_rate.py), amend/claude_a24_vchecks.py and claude_a22_classes.py (credit signs).
+% COSAC u3 and C3 u1 rows and the H300 column of MaxRL, Dr. MAS, MAPPO, AT-GRPO, LEAD-RL: Amendment 33 X1
+% (TRAIN_A13_REPORT.md "Amendment 33", BASELINES_REPORT.md rows "After 3 updates" / "After 1 update", 2026-12-10).
+% Per-arm checks for the last four arms: data/cosac_checks.txt, atgrpo_checks.txt, lead_checks.txt, grpo1_checks.txt.
+% Table tab:2x2: Amendment 25 E4 rows of TRAIN_A13_REPORT.md (2026-12-07 19:23Z) and results/report_data.json (woken
+% classes); paired held-out intervals from /tmp/claude_e4_paired.py (10,000 resamples, seed 0).
+% Rows 1-3 (2026-12-13): seed means of results/a34/summary.json H300 (S, S-s2, S-s3; F-CS x3; F-GS, F-GS-s2, F-GS-s3);
+% cone - card-only and cone - group from TRAIN_A13_REPORT.md "Amendment 34" seed-pooled table; s_sync alone
+% (F-GS x3 - F-GU) and both (S x3 - F-GU) from scratchpad a34_paper_numbers.py (seed-averaged per question, 10,000
+% resamples, seed 20261207); 288 of 4,592 cards with cone larger than the card: a34_cards.py over S updates 1-8.
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{2.1pt}
+\begin{tabular}{llcccccccc}
+\toprule
+& & \multicolumn{3}{c}{Development (50)} & Held-out & \multicolumn{3}{c}{Relay (labelled with gold hops)} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-6}\cmidrule(lr){7-9}
+& Method & EM & F1 & $\Delta$EM & EM (300) & Last hop & Fill $\rho$ & Woken: exact\,/\,sent. & s\,/\,question \\
+\midrule
+\multirow{4}{*}{One agent} & direct answer & 0.28 & 0.379 & & 0.323 & & & & 0.43 \\
+ & default thinking & 0.46 & 0.495 & & 0.447 & & & & 8.22 \\
+ & long thinking & 0.48 & 0.588 & & 0.63$^\S$ & & & & 66.9 \\
+ & GRPO & 0.32 & 0.406 & & 0.343 & & & & 0.43 \\
+\midrule
+\multirow{12}{*}{Swarm} & untrained & 0.34 & 0.425 & & 0.307 & 11/50 & 3/42 & 2/18 \,/\, 6/18 & 1.08 \\
+ & MAGRPO & 0.34 & 0.398 & $+0.00$ {\scriptsize[$-0.10$, $+0.10$]} & 0.363 & 16/50 & 2/36 & 0/18 \,/\, 9/18 & 1.69 \\
+ & CCPO & 0.38 & 0.461 & $+0.04$ {\scriptsize[$-0.08$, $+0.16$]} & 0.363 & 21/50 & 5/34 & 2/18 \,/\, 7/18 & 1.59 \\
+ & SHARP$^\dagger$ & 0.40 & 0.507 & $+0.06$ {\scriptsize[$-0.10$, $+0.22$]} & 0.380 & 20/50 & 3/33 & 0/17 \,/\, 5/17 & 1.68 \\
+ & MaxRL & 0.32 & 0.483 & $-0.02$ {\scriptsize[$-0.18$, $+0.14$]} & 0.370 & 18/50 & 4/36 & 0/19 \,/\, 9/19 & 1.66 \\
+ & Dr.\,MAS & 0.26 & 0.361 & $-0.08$ {\scriptsize[$-0.20$, $+0.04$]} & 0.303 & 13/50 & 4/41 & 1/15 \,/\, 7/15 & 1.46 \\
+ & MAPPO & 0.28 & 0.360 & $-0.06$ {\scriptsize[$-0.18$, $+0.06$]} & 0.267 & 10/50 & 4/44 & 2/17 \,/\, 8/17 & 1.30 \\
+ & COSAC$^\ddagger$ & 0.36 & 0.433 & $+0.02$ {\scriptsize[$-0.10$, $+0.16$]} & 0.330 & 13/50 & 5/42 & 2/20 \,/\, 8/20 & 1.47 \\
+ & C3$^\ddagger$ & 0.34 & 0.396 & $+0.00$ {\scriptsize[$-0.12$, $+0.12$]} & 0.283 & 11/50 & 5/44 & 2/19 \,/\, 8/19 & 1.39 \\
+ & AT-GRPO$^\dagger$ & 0.28 & 0.362 & $-0.06$ {\scriptsize[$-0.20$, $+0.08$]} & 0.307 & 11/50 & 2/41 & 2/17 \,/\, 5/17 & 1.32 \\
+ & LEAD-RL & 0.28 & 0.387 & $-0.06$ {\scriptsize[$-0.20$, $+0.08$]} & 0.383 & 13/50 & 2/39 & 1/19 \,/\, 7/19 & 1.64 \\
+ & revert credit (ours) & \textbf{0.50} & \textbf{0.553} & $+0.16$ {\scriptsize[$+0.02$, $+0.30$]} & \textbf{0.413} & \textbf{31/50} & \textbf{6/25} & \textbf{9/20} \,/\, 1/20 & 1.36 \\
+\bottomrule
+\end{tabular}
+\caption{Qwen3.5-9B on MuSiQue: 50 development and 300 held-out questions with the split's hop mix, none on the
+training schedule ($^\S$first 100). Trained rows: 64 optimizer steps; $^\dagger$the budget ended the run after 6
+updates and the last evaluated update is 4; $^\ddagger$COSAC after its 3 updates, C3 after 1 (out of GPU memory). $\Delta$EM: change from the untrained swarm, paired
+95\% bootstrap intervals. Relay columns use gold hops for labelling only. Seconds: fresh serving engine per
+checkpoint, $^\ddagger$in a later session; long thinking timed on 20 questions.}
+\label{tab:main}
+\end{table*}
+
+\paragraph{Revert credit teaches readers the exact span.} Table~\ref{tab:main} gives
+the main comparison. Revert credit raises EM from 0.34 to 0.50. Its gain over MAGRPO, MaxRL, Dr.\,MAS, MAPPO, AT-GRPO
+and LEAD-RL is $+0.16$ to $+0.24$, each with a paired 95\% interval above zero. Against CCPO ($+0.12$ [$-0.04$,
+$+0.28$]) and SHARP ($+0.10$ [$-0.04$, $+0.24$]), 50 questions cannot separate the difference from zero. The relay
+columns separate them. Under revert credit, holders woken by the previous hop write its exact span in 9 of 20 cases;
+under the ten published methods they do so in at most 2 cases of 15 to 20 and write sentences instead. By
+Equation~\ref{eq:em}, the gain in EM comes from $\Pr(L)$, which rises from 0.22 to 0.62 while $q_L$ falls from 11/11
+to 25/31. Most of the rise comes in wave 1, where the holder of the last hop can post the answer before anyone is
+woken: with the answerer reading the board after wave 1 alone, revert credit answers 114 of the 300 held-out
+questions against 80 untrained. Later waves still pay: a swarm trained with one wave scores 0.382 over three seeds,
+$0.033$ [$0.009$, $0.059$] below the full swarm.
+On the 300 held-out questions the order holds with smaller margins. Revert credit raises EM from
+0.307 to 0.413 ($+0.107$ [$+0.047$, $+0.167$]) and leads all ten published methods, by $+0.03$ to $+0.15$, with the paired interval above zero against
+Dr.\,MAS, MAPPO, AT-GRPO, COSAC and C3. Over
+three training seeds revert credit scores 0.416, CCPO 0.364 ($+0.051$ [$+0.009$, $+0.093$]) and SHARP 0.380
+($+0.036$ [$-0.007$, $+0.077$]; Appendix~\ref{app:baselines}). Its woken holders write the exact span in 29\% of cases, against 4\% untrained and 4\% to 19\% under the published methods.
+\paragraph{The analysis predicted the training outcomes before the runs.} Before revert credit was trained, we carried
+a measured one-batch response of each rule forward through Equation~\ref{eq:em}. Revert credit met all seven registered
+predictions. The eight published methods were predicted to keep fill at
+most 0.15 and woken-holder exact share at most 0.25, and all met both bounds. Across all runs, 64 of 80 sealed predictions about the main training runs held, and 28 of 43 sealed after
+them (Appendix~\ref{app:predictions} gives the misses and their causes).
+
+\paragraph{Centered outcome credit is zero for many tasks.} Table~\ref{tab:credit} (Appendix~\ref{app:baselines})
+reads the saved credits of each training run. In every update of the group-based baselines, 7 to 14 of the 16 tasks end with the same EM in all
+four rollouts, and outcome-centered rules give all their outputs zero credit.
+Figure~\ref{fig:holder} shows the consequence that Proposition~\ref{prop:snr} predicts. With equal steps, the
+exact-span share of holders rises fastest under revert credit, from 0.34 to between 0.53 and 0.64 over updates 3 to 7.
+A positive sign is not enough: five published methods credit exact spans positively in nearly every update, yet their
+exact-span shares stay between 0.31 and 0.44. What sets the rise is mainly the credit that
+separates an exact span from the other outputs of its rollout. Over the ten runs with at least three updates, the
+rank correlation of this within-rollout credit with the change in exact-span share is 0.82, against 0.50
+for the credit pooled over rollouts, as sealed in advance (Appendix~\ref{app:predictions}).
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcccc}
+\toprule
+Credit & Score & EM & \shortstack{Wave-1\\exact} & \shortstack{Woken:\\exact\,/\,sent.} & Tokens \\
+\midrule
+revert & $\ssync$ & 0.416 & 0.51 & 0.30\,/\,0.09 & 145 \\
+card only & $\ssync$ & 0.414 & 0.50 & 0.30\,/\,0.07 & 141 \\
+group & $\ssync$ & 0.354 & 0.32 & 0.20\,/\,0.29 & 128 \\
+revert & ungated & 0.400 & 0.41 & 0.04\,/\,0.54 & 243 \\
+group & ungated & 0.320 & 0.28 & 0.10\,/\,0.49 & 177 \\
+\bottomrule
+\end{tabular}
+\caption{Credit $\times$ score after 64 steps, 300 held-out questions (untrained 0.307); rows 1 to 3 average three
+seeds. Card only keeps the readers the card woke. Answerer credit: Equation~\ref{eq:answerer}.}
+\label{tab:2x2}
+\end{table}
+
+\paragraph{Card removal and the acceptance rule each do one part.} Table~\ref{tab:2x2} replaces each part of
+revert credit by its outcome-based counterpart in full training. Group credit gives every reader output of a rollout
+its score minus the mean of the task's other three; the ungated score is the answerer's probability
+of the gold answer whether or not a card carries it. With both replaced, the swarm stays at its untrained accuracy
+($+0.01$ [$-0.04$, $+0.06$]). Card removal alone adds $+0.08$ [$+0.04$, $+0.12$], $\ssync$ alone $+0.034$
+[$-0.001$, $+0.070$], and both $+0.096$ [$+0.046$, $+0.144$]. With $\ssync$, revert credit leads group credit by
+$+0.061$ [$+0.021$, $+0.101$] over three seeds each. Ungated, it also pays sentences, as
+Proposition~\ref{prop:alias} predicts, and 61 of 113 woken holders write them. Removing the card alone
+gives the same accuracy ($+0.001$ [$-0.020$, $+0.021$]): only 288 of 4,592 training cards have a larger cone.
+
+\paragraph{The trained swarm comes within 0.04 of default thinking at a quarter of its time.} On the held-out questions the trained
+swarm scores 0.413 against 0.447 for one agent with default thinking ($-0.03$ [$-0.09$, $+0.03$]) and
+takes 1.36~s per question against 5.43~s in the same session. It exceeds one agent
+trained with GRPO for the same 64 steps ($+0.07$ [$+0.02$, $+0.13$]).
+\paragraph{The results hold on HotpotQA and on a 27B model.} On HotpotQA bridge questions
+(Appendix~\ref{app:hotpot}), revert credit's woken holders post the exact answer in 105 of 314 cases, against at most
+23 of 232 under four published methods. On Qwen3.8-27B
+(Appendix~\ref{app:qwen38}), revert credit raises held-out EM from 0.297 to 0.483 ($+0.19$ [$+0.12$, $+0.25$]),
+above CCPO's 0.460, at 4.2~s per question.
+
+% Table tab:math: OAI_MATH_REPORT.md "A29 references and I5, validation" tables on the A32 split (2026-12-09 18:10Z);
+% paired interval from item metrics (10,000 resamples, seed 0). \emptycell rows: A31 H2 not yet recorded.
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+& All & New & Known & min\,/ \\
+Method & (94) & (25) & (69) & question \\
+\midrule
+1 agent, direct answer & 0.351 & 0.160 & 0.420 & 1.5 \\
+1 agent, default thinking & 0.064 & 0.000 & 0.087 & 5.6 \\
+1 agent, thinking 32K & \emptycell & \emptycell & \emptycell & \emptycell \\
+1 agent, thinking 132K & \emptycell & \emptycell & \emptycell & \emptycell \\
+16 agents vote, 86K each & \emptycell & \emptycell & \emptycell & \emptycell \\
+Swarm, untrained, short & \textbf{0.436} & \textbf{0.280} & \textbf{0.493} & 2.8 \\
+Swarm, 16 $\times$ 4 rounds & \emptycell & \emptycell & \emptycell & \emptycell \\
+\bottomrule
+\end{tabular}
+\caption{Qwen3.5-9B on 94 held-out questions from mathematics manuscripts. New\,/\,Known: value new in the
+manuscript or known before it. Short swarm: four agents, three rounds, no private thinking.}
+\label{tab:math}
+\end{table}
+
+\paragraph{On research mathematics a direct answer gets mostly known values.} In Table~\ref{tab:math}, a direct answer gets
+0.42 of the known values and 0.16 of the new ones; the untrained short swarm gets 0.436 ($+0.085$ [$-0.021$,
+$+0.191$]) and 0.28. On 14 training questions a 30-minute swarm matches 16 voting agents in half their time
+(Appendix~\ref{app:math}).

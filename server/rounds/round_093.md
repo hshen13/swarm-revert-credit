@@ -1,0 +1,3 @@
+Gemma Stage D’s second attempt ran out of GPU memory before its first optimizer step. I changed LoRA norm replay to recompute activations through checkpointing. All 20 focused CPU tests passed, and a separate Gemma check matched the batched norms against independent backward passes.
+
+The third attempt is running from all 64 saved rollouts. GPU verification is pending. I updated the [Stage D report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) with the failed attempts’ GPU time and left [STATE.md](/workspace/arr_swarm/STATE.md) at `WAITING_GPU`.

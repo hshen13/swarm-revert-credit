@@ -1,0 +1,178 @@
+% sections/method.tex  (Section 3, input under \section{Method})
+% Source of truth: SWARM_RL_RUBRIC_DESIGN_v0.md sections 1, 5, 11 (rubric synchronization) and 12 (substitution
+% credit, identical prompts, no role suffix by default); STORY.md for what is presented as ours.
+% Framing fixed by the author after the duplication check (lit/K): prefix sharing follows TokenDance, same-context
+% comparison groups follow AT-GRPO and C3, fork-and-continue credit is C3's. Ours: rubric chosen by information,
+% judge calibrated to measured contribution, one rubric at training time and at run time, closed-form throughput line.
+% Notation (each symbol is defined once in the text):
+%   x problem, a answer, Y outcome; N agents, R rounds, U post cap; m_{r,i} post; B_r board; p_r shared prefix;
+%   rho_i private suffix (empty by default), rho_J judge suffix; pi_theta = base + LoRA theta;
+%   c contribution (substitution), c~ measured, c^ calibrated; K continuations; rho_cf measured share;
+%   q rubric, q* selected rubric, J frozen judge, v rubric output, v^theta output of the judge role, Z sign class,
+%   I(q) information, tau cost cap; g calibration map, E refit interval; G episodes per problem, e episode index,
+%   lambda outcome weight, A advantage, L policy loss, L_J judge loss, beta weight of the judge loss.
+% The design calls the post cap U and the rubrics U0..U6. The paper keeps U for the cap and writes rubrics as q_0..q_6.
+% Length target: about 2.8 columns with Section 3.6. Displayed equations are kept for the post, the contribution,
+% the information and the advantage; the ridge fit, the judge loss and the clipped surrogate are stated in words.
+
+\ours{} runs a round-synchronous blackboard swarm on one GPU and trains it with a rubric reward that is chosen by
+information, calibrated to measured contribution, and reused while the swarm runs.
+
+\subsection{Round-Synchronous Blackboard}
+\label{sec:swarm}
+
+A multi-agent discussion lets $N$ agents exchange messages about a problem $x$ for $R$ rounds and return one answer
+$a$.
+In debate \citep{arx230514325} every agent prompts the model with its own transcript, so the $N$ prompts of a round
+differ from the first token on.
+\ours{} keeps one board for all agents.
+In round $r$ every agent reads the same prefix $p_r = [\,\mathrm{sys};\, x;\, \mathcal{B}_{r-1}\,]$, made of the system
+text, the task and the board after round $r-1$.
+Each agent then writes one post of at most $U$ tokens:
+\begin{equation}
+m_{r,i} \sim \pi_\theta\big(\cdot \mid [\,p_r;\; \rho_i\,]\big), \qquad i = 1,\dots,N .
+\label{eq:post}
+\end{equation}
+The private suffix $\rho_i$ is empty by default, which makes the posts of a round $N$ samples from one prompt.
+It carries the evidence of agent $i$ when a task splits its evidence.
+The board appends, in agent order, the posts that pass the filter of Section~\ref{sec:sync}.
+After round $R$ an aggregator call reads the board and returns $a$, with outcome
+$Y = \mathds{1}[a \text{ is correct}]$.
+One base model with one LoRA adapter $\theta$ \citep{arx210609685} serves every call.
+We call the order of Equation~\ref{eq:post}, shared prefix first and private suffix last, the
+\emph{shared-first layout} (Figure~\ref{fig:layout}).
+
+% Figure 2: schematic, no numbers. Spec in OUTLINE.md. Column width, text at 9 pt or larger.
+\begin{figure}[t]
+\centering
+\IfFileExists{figs/layout.pdf}{\includegraphics[width=\columnwidth]{figs/layout.pdf}}{%
+  \figph{4.6cm}{Figure 2 placeholder: private-first and shared-first prompt layouts for one round}}
+\caption{Prompt layouts for one round with $N$ agents. Top: private-first prompts start with each agent's own
+transcript. Bottom: the shared-first layout of \ours{} puts system text, task and board in one prefix, followed by a
+private suffix that is empty by default. Shading marks the tokens prefilled in the round.}
+\label{fig:layout}
+\end{figure}
+
+\subsection{One Prefix per Round}
+\label{sec:prefix}
+
+The posts of a round are conditioned on one prefix.
+Three known techniques then act on the same tokens, and the shared prefix is what lets them run together on one GPU.
+
+\paragraph{Prefix sharing.}
+TokenDance \citep{arx260403143} shares key-value states among agents that run in synchronized rounds, with the shared
+blocks placed after private history.
+With the shared part first, the prefix cache of a standard engine computes the states of $p_r$ once and serves all
+$N$ requests exactly.
+Since $p_{r+1}$ extends $p_r$ by the posts the board keeps, a round costs one prefill of those posts
+(Section~\ref{sec:bounds}).
+
+\paragraph{Comparison group.}
+Group-relative policy gradients score a sample against other samples drawn for the same prompt \citep{arx240203300}.
+AT-GRPO \citep{arx251011062} and C3 \citep{arx260306859} form such groups in multi-agent training by drawing several
+candidates for one turn of one agent.
+In \ours{} the posts of a round are already samples from one prompt, so the group is the round itself.
+The mean score of the other posts is then a baseline that leaves the gradient of a post unbiased
+(Appendix~\ref{app:stats}).
+
+\paragraph{Substitution credit.}
+Following C3, the contribution of a post is its advantage over a resample from the same prompt.
+Let $\mathbf{m}_r$ be the posts of round $r$ and $\mathbf{m}_r^{i \leftarrow m'}$ the same round with post $i$ replaced
+by a resample $m' \sim \pi_\theta(\cdot \mid [p_r;\rho_i])$.
+The contribution is
+\begin{equation}
+\begin{aligned}
+c_{r,i} = {} & \mathbb{E}\big[\,Y \mid p_r, \mathbf{m}_r\,\big] \\
+           & - \mathbb{E}_{m'}\, \mathbb{E}\big[\,Y \mid p_r, \mathbf{m}_r^{i \leftarrow m'}\,\big].
+\end{aligned}
+\label{eq:contrib}
+\end{equation}
+Its first term is estimated with $K$ continuations of the realized round.
+The second uses $K$ resamples, each continued once, and $\tilde{c}_{r,i}$ denotes the estimate.
+All branches share $p_r$ and run as one batch on cached states.
+Measuring every post would multiply the generation cost of an episode by about $KN(R-1)$, so \ours{} measures a share
+$\rho_{\mathrm{cf}}$ of the posts and predicts the rest from a rubric.
+
+\subsection{Rubric Reward}
+\label{sec:rubric}
+
+The reward is where \ours{} adds to these parts.
+To score a post, a frozen judge $J$ reads a rubric $q$, the task, the board before the post and the post, and returns
+a vector $\mathbf{v}_{r,i} = J_q(x, \mathcal{B}_{r-1}, m_{r,i})$.
+Candidates include one overall score, one yes/no question and checklists (Appendix~\ref{app:rubrics}).
+
+\paragraph{Choosing the rubric by information.}
+A rubric is a good reward when its output tells the contribution of a post.
+Let $Z \in \{-,0,+\}$ be the sign of the measured contribution $\tilde{c}$ on a calibration set of posts.
+The information of rubric $q$ is
+\begin{equation}
+I(q) = H(Z) - \mathrm{CE}_{\mathrm{cv}}\big(Z \mid \mathbf{v}^{q}\big),
+\label{eq:info}
+\end{equation}
+where $H(Z)$ is the entropy of the class.
+Its second term is the cross-validated cross-entropy, in bits, of a multinomial logistic regression that predicts $Z$
+from the rubric output.
+Any predictor has a cross-entropy of at least $H(Z \mid \mathbf{v}^{q})$, so $I(q)$ estimates a lower bound on the
+mutual information between rubric output and contribution class.
+The selected rubric $q^{\star}$ has the largest $I(q)$ among the reference-free rubrics whose judge cost is at most a
+share $\tau$ of the generation cost.
+A reference-free rubric reads the task, the board and the post alone, and the rule is fixed before any training run.
+
+\paragraph{Calibration to measured contribution.}
+Judge scores can order contributions while missing their size \citep{arx260527621}.
+A calibration map converts the rubric output into expected contribution, $\hat{c}_{r,i} = g(\mathbf{v}_{r,i})$.
+The map is a ridge regression of $\tilde{c}$ on $\mathbf{v}$, fitted on the posts with a measured contribution.
+During training, substitution measures a share $\rho_{\mathrm{cf}}$ of the new posts, and $g$ is refitted every $E$
+episodes, which keeps the reward tied to measured contribution as the policy changes.
+
+\subsection{Rubric Synchronization}
+\label{sec:sync}
+
+The rubric $q^{\star}$ and the map $g$ are used in four places, so that the swarm runs by the standard it is trained
+on.
+\emph{Reward:} the frozen judge applies $q^{\star}$ to every training post, and $\hat{c}$ enters the advantage of
+Section~\ref{sec:objective}.
+\emph{Instruction:} the shared system text states $q^{\star}$, which makes the rubric part of $p_r$ for every agent.
+\emph{Board:} after each round the served model takes a judge role with suffix $\rho_J$, reads
+$[\,p_r;\, \rho_J;\, m_{r,i}\,]$ and returns its own rubric output $\mathbf{v}^{\theta}_{r,i}$.
+The board keeps the $\lceil N/2 \rceil$ posts of the round with the largest $g(\mathbf{v}^{\theta}_{r,i})$, and the
+aggregator reads the kept posts with their scores.
+\emph{Judge training:} the judge role shares the adapter and learns to reproduce the output of the frozen judge
+through a cross-entropy loss $\mathcal{L}_J$.
+The judge calls of a round reuse the cached prefix, and their tokens and time are charged to \ours{}.
+% ASSUMPTION A3 (OUTLINE.md): the run-time judge prompt is [p_r; rho_J; post], so it shares the agents' prefix.
+% CODEX_GOAL gives the judge prompt as "rubric, task, board before the post, post"; with the rubric in the shared
+% system text the two coincide. Confirm against the code, and confirm whether later-round agents also see scores.
+
+\subsection{Training Objective}
+\label{sec:objective}
+
+The group-relative objective standardizes the rewards of $G$ responses to one prompt and applies each advantage to all
+tokens of its response through a clipped surrogate \citep{arx240203300, arx170706347}.
+For each training problem, \ours{} samples $G$ episodes and gives each post of episode $e$ a two-term advantage:
+\begin{equation}
+A_{e,r,i} = \frac{\hat{c}_{e,r,i} - \mu_{e,r}}{\sigma_{e,r} + \delta}
+          + \lambda\, \frac{Y_e - \bar{Y}}{\sigma_Y + \delta}.
+\label{eq:adv}
+\end{equation}
+Here $\mu_{e,r}$ and $\sigma_{e,r}$ are the mean and standard deviation of $\hat{c}$ over the posts of round $r$.
+Across the $G$ episodes of the problem, the outcome has mean $\bar{Y}$ and standard deviation $\sigma_Y$, and $\delta$
+is a small constant.
+The first term ranks a post against the posts that share its prompt.
+Every post of an episode has the same outcome, so the second term compares the episode with the other episodes of
+its problem, weighted by $\lambda$.
+% DECISION D1 (OUTLINE.md, "Design issues"). The design states r = c^ + lambda*Y with advantages normalized inside
+% the round group. Y is constant inside that group, so lambda*Y cancels in (r - mean)/std and the reward reduces to
+% c^ alone. Equation (eq:adv) is the two-level reading that keeps both terms; it uses the G episodes per problem that
+% the design already samples. If the author keeps the literal design, replace Equation (eq:adv) by
+%   A_{r,i} = (r_{r,i} - mean_j r_{r,j}) / (std_j r_{r,j} + delta),   r_{r,i} = c^_{r,i} + lambda * Y,
+% and drop the two sentences on the second term. The code must match whichever form the paper states.
+The aggregator's answer is trained with the outcome term alone.
+With $\mathcal{L}$ the clipped policy loss under these advantages, the adapter minimizes
+$\mathcal{L} + \beta\mathcal{L}_J$ for a weight $\beta$.
+% The clipped surrogate, for the appendix if the author wants it written out:
+%   L(theta) = - E_m [ (1/|m|) sum_t min( omega_t A_m, clip(omega_t, 1-eps, 1+eps) A_m ) ],
+%   omega_t = pi_theta(m_t | .) / pi_theta_old(m_t | .).
+% DECISION D5: the design does not say whether the aggregator's answer is trained or with which reward.
+% UNSPECIFIED in the design: per-token mean or sum inside a post, the clip range, the optimizer, the weight beta of
+% the judge loss, and the form of the judge target (the frozen judge's output text).

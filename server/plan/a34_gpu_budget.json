@@ -1,0 +1,62 @@
+{
+  "measured_training_lock_seconds": {
+    "S": 3314,
+    "F-GS": 4226
+  },
+  "evaluation_seconds_per_arm": 862.0757712684572,
+  "audit_proxy_seconds": 2716.1739130434785,
+  "gradient_proxy_seconds": 3314,
+  "factor": 1.2,
+  "estimated_total_seconds": 56081.736099829366,
+  "cap_seconds": 86400,
+  "inputs": [
+    {
+      "path": "amend/AMENDMENT_34_cone_onewave_audit.md",
+      "sha256": "c7bf48ceebcf6628717ab554ba6bde1d9503486e3e3138969c0b37d4033de804"
+    },
+    {
+      "path": "results/a34/sample.json",
+      "sha256": "5e3d11fd8acb12a7591fb52ea4a3fa251d20a0c13775b7da6e87bf24bfd5153b"
+    },
+    {
+      "path": "results/a25/E3/summary.json",
+      "sha256": "5ace5a62c1c172f180c886b84300f9d5fccd870dd827ec450fe52f6182f850ca"
+    },
+    {
+      "path": "results/a25/E4/F-GS/evaluation_8/dev50/full/summary.json",
+      "sha256": "2604ad78e6c536d3bf4b24807a01b51c52098a8ab4f05d63419becca26bff9dc"
+    },
+    {
+      "path": "results/a25/E4/F-GS/evaluation_8/dev50/wave1/summary.json",
+      "sha256": "72c10612376ccac877b6b4e54cf474f00d75cb8d39a6c2bad5bdba067623eb46"
+    },
+    {
+      "path": "results/a25/E4/F-GS/evaluation_8/H300/full/summary.json",
+      "sha256": "d2b438d61b84ea7df8c211df0e1a505ded7c7f42f6e8e7db91a8f77156df1a04"
+    },
+    {
+      "path": "results/a25/E4/F-GS/evaluation_8/H300/wave1/summary.json",
+      "sha256": "22337e9069b2704d82e50c3d252ce4756e5e44e3789cf6d43c7e7dd6755193af"
+    },
+    {
+      "path": "logs/a25_e3.log",
+      "sha256": "403fed20114fdcec882a7c3ceff941b85d469d36197a7c7702b1104e161195f3"
+    },
+    {
+      "path": "logs/a25_e4_F-GS_link1.log",
+      "sha256": "5e83d0f5665c68d46c939f0cec7aeb318549e10d7c7bf7e63f76ed08cbf3713e"
+    },
+    {
+      "path": "logs/train_a22_qwen35_9b_S_link1.log",
+      "sha256": "6be36f4a4e1a3c4497a6b04894570aa1defceb97d9e61efda51b981e1dea880a"
+    },
+    {
+      "path": "logs/train_a22_qwen35_9b_S_link2.log",
+      "sha256": "e626b8330cd5b373fa00c09e9652c73a7bd70d05ace6fd5350fa66cba3a8c43b"
+    }
+  ],
+  "script": {
+    "path": "code/swarm/ours_a34.py",
+    "sha256": "7c401db16f0a137b03a5f06b7da48a406f022b7e9d0956cfe7a67d265324c840"
+  }
+}

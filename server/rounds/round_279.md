@@ -1,0 +1,3 @@
+F-RU completed all eight updates. Final exact match was **22/50 on dev50** and **120/300 on H300**. Prediction X3 failed because the exact-span share rose 13.3 percentage points, above the registered 5-point ceiling. [Results](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1124)
+
+F-GU, the final Amendment 25 arm, is queued for the shared GPU. `STATE.md` ends with `WAITING_GPU`. [Job log](/workspace/arr_swarm/logs/a25_e4_F-GU_link1.log)

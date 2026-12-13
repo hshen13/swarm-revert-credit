@@ -1,0 +1,3 @@
+BL-LEAD completed update 8 with 19/50 exact matches, 0.462 F1, and a mean of 1.355 seconds per task. Exact match was 4 percentage points above D0′ (a′), with a paired 95% CI of −8 to +16 points. [Baseline report](/workspace/arr_swarm/BASELINES_REPORT.md)
+
+Verified the report against the saved results. All 25 focused CPU tests passed. BL-SHARP is running, and the remaining baselines are staged in order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

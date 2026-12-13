@@ -1,0 +1,122 @@
+\chapter{E 步需要什么}\label{ch:estep}
+
+\begin{essence}
+M 步的权重是“这条输出做对了”的后验概率 $c_i$。
+一次运行对角色 $h$ 提供可用证据的概率是 $\Prob(\mathrm{Act}_h)\Prob(\mathrm{Sen}_h\mid\mathrm{Act}_h)$；严格接力、只看团队结果时，它是其余所有角色成功率的连乘。
+没有出现过的观测得不到梯度：训练要让每个角色每次运行都写，并用已验证的前序结果把接力的状态造出来。
+\end{essence}
+
+\section{E 步是一个推断问题}
+
+M 步需要知道每条输出是不是某个需要的角色的正确输出。这由两个看不见的量决定：这条输出属于哪个角色，这个角色的正确集合 $\Zset_h$ 是什么。E 步要算的是（$\obs$ 见第~\ref{ch:object}~章）
+\begin{equation}\label{eq:estep:w}
+c_i=\Prob\bigl(\text{输出 }i\text{ 是某个 }h\in\needed\text{ 的正确输出}\ \big|\ \obs\bigr).
+\end{equation}
+$\obs$ 足以确定对错的输出，$c_i$ 是 $1$ 或 $0$；其余的要靠估计，估计不准就有偏差（式~\eqref{eq:em:soft}）。E 步的质量由两个数决定：一条输出的对错有多大概率变成已知，以及不知道时估计得有多准。
+
+\section{三种来源}
+
+$c_i$ 有三种来源，确定程度不同。事后构造（定义~\ref{def:invertible}，命题~\ref{prop:construct}）：构造出的输出功劳为一，前提是构造的准确率量过。从标准答案倒推验证（定理~\ref{thm:erasure}、定理~\ref{thm:pool}、定理~\ref{thm:frailty}）：答案片段与 $\gold$ 匹配的卡片功劳为一；靠链接接上的卡片有误判，功劳取概率。rubric（定理~\ref{thm:critic}）：验证不到的输出，用可机检的特征给一个概率估计。
+
+\section{一次运行里能拿到多少证据}
+
+\begin{proposition}[行动 $\times$ 验证]\label{prop:rates}
+对角色 $h$，记 $\mathrm{Act}_h$ 为“这一次运行里角色 $h$ 至少写了一条输出，并且写的时候 $\Zset_h$ 已经确定”；记 $\mathrm{Sen}_h$ 为“训练信号对这条输出的对错敏感”，即这条输出对与错，信号的取值不同。这一次运行对角色 $h$ 提供可用证据的概率是
+\begin{equation}\label{eq:estep:rate}
+\Prob(\mathrm{Act}_h\cap\mathrm{Sen}_h)=\Prob(\mathrm{Act}_h)\cdot\Prob(\mathrm{Sen}_h\mid\mathrm{Act}_h).
+\end{equation}
+设各角色“在 $\mathrm{Act}_j$ 上写就做对”相互独立，角色 $j$ 的概率为 $p_j$，最后一步总能合成（$s=1$）。在四种设计下：
+\begin{enumerate}
+\item[(1)] 严格接力，只看团队结果：$\displaystyle\prod_{j<h}p_j\cdot\prod_{j>h}p_j$。
+\item[(2)] 每个角色每次运行都写，从标准答案倒推验证：$\displaystyle\prod_{j>h}p_j$。
+\item[(3)] 同 (2)，并把同一道题 $G$ 次相互独立的 rollout 拼在一起验证：$\displaystyle\prod_{j>h}\bigl(1-(1-p_j)^{G}\bigr)$。
+\item[(4)] 正确输出由事后构造给出：$1$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+式~\eqref{eq:estep:rate} 是乘法公式。引入相互独立的 $u_j\sim\Bern(p_j)$，$u_j=1$ 表示“角色 $j$ 只要在 $\mathrm{Act}_j$ 上写，就做对”。
+
+(1) 严格接力里，后一个角色的正确集合要等前面各块都对才确定，所以 $\mathrm{Act}_h=\{u_j=1,\ j<h\}$，$\Prob(\mathrm{Act}_h)=\prod_{j<h}p_j$。训练信号只有 $Y=\prod_ju_j$。在 $\mathrm{Act}_h$ 上，若 $\prod_{j>h}u_j=1$，则 $Y=u_h$；否则无论 $u_h$ 取什么都有 $Y=0$。所以 $\mathrm{Sen}_h=\{u_j=1,\ j>h\}$，它与 $\mathrm{Act}_h$ 独立，概率为 $\prod_{j>h}p_j$。
+
+(2) $\Prob(\mathrm{Act}_h)=1$。后面各块都对时，角色 $h$ 的输出对与错给出不同的验证结果；后面有一块不对时，链在那里断开，验证结果与它的对错无关（定理~\ref{thm:erasure}）。所以 $\mathrm{Sen}_h=\{u_j=1,\ j>h\}$。
+
+(3) 拼接后，后面的第 $j$ 块只要在 $G$ 次 rollout 的任何一次里做对就可用，概率为 $1-(1-p_j)^G$。各块独立，相乘。
+
+(4) 正确输出已经给出，不依赖任何角色做对。
+\end{proof}
+
+敏感不等于看得见。设计 (1) 里学习者只看到 $Y$：$Y=1$ 确认了“做对”；$Y=0$ 时分不清是这条输出错了还是后面的角色错了，$\mathrm{Sen}_h$ 是否发生也看不出来。设计 (2) 和 (3) 里后面各块有没有被验证是已知的，$\mathrm{Sen}_h$ 看得见。两类设计里角色的成功率不同时（看着前序结果写，或不等前序结果），各代入各自的值；$s<1$ 时设计 (1) 的概率还要再乘上 $s$。
+
+各角色成功率都取 $0.5$、共三个角色时，第一个、中间、最后一个角色的证据概率在设计 (1) 下是 $0.250$、$0.250$、$0.250$，(2) 下是 $0.250$、$0.500$、$1.000$，(3) 取 $G=4$ 是 $0.879$、$0.938$、$1.000$\chk{S5}。设计 (3) 假设同一道题的各次 rollout 相互独立，数据不支持（事实~\ref{fact:pool}）；按组内相关修正后的公式是定理~\ref{thm:frailty}。
+
+多跳问答里，一个角色的正确集合由题目决定，不由前面的输出决定，所以 $\mathrm{Act}_h$ 对每个持有者每一次运行都成立，设计 (2) 的前提是满足的。持有者可以对着题目里的实体写，也可以对着黑板上已有的每一个候选结果写；不知道前一跳结果时能不能找到这一句，是成功率的问题。
+
+\section{没有出现过的情形没有梯度}
+
+\begin{theorem}[状态饥饿]\label{thm:starve}
+设 $\mathcal C$ 是一类观测。记一次 rollout 里观测落在 $\mathcal C$ 中的输出的条数为 $N_{\mathcal C}$。把策略梯度（定理~\ref{thm:pg}）按观测是否属于 $\mathcal C$ 拆开：
+\[
+g=\E\Bigl[\sum_iA_i\,\score(a_i\mid o_i)\Bigr]=g_{\mathcal C}+g_{\mathcal C^{c}},\qquad
+g_{\mathcal C}=\E\Bigl[\sum_{i:\,o_i\in\mathcal C}A_i\,\score(a_i\mid o_i)\Bigr],
+\]
+其中 $A_i$ 是任何一种合法的功劳（命题~\ref{prop:admissible}）。
+\begin{enumerate}
+\item[(a)] 若 $\Prob_\theta(N_{\mathcal C}\ge1)=0$，则 $g_{\mathcal C}=0$，并且以概率一，任何一批采样得到的梯度估计里都没有来自 $\mathcal C$ 的项。
+\item[(b)] 若 $\E_\theta[N_{\mathcal C}]\le\varepsilon$，并且在 $\mathcal C$ 上 $|A_i|\le A_{\max}$、$\|\score(a\mid o)\|\le S$，则 $\|g_{\mathcal C}\|\le\varepsilon A_{\max}S$；一批 $n$ 次 rollout 里出现至少一条来自 $\mathcal C$ 的项的概率不超过 $n\varepsilon$。
+\item[(c)] 若策略在 $\mathcal C$ 上的行为由一组单独的参数 $\theta_{\mathcal C}$ 决定，则 $\partial J/\partial\theta_{\mathcal C}$ 只含 $g_{\mathcal C}$ 中的项。在 (a) 的条件下 $\partial J/\partial\theta_{\mathcal C}=0$。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) $N_{\mathcal C}=0$ 几乎必然成立时，$g_{\mathcal C}$ 里的求和几乎必然是空的，期望为零；样本估计里属于 $\mathcal C$ 的项同样是空的。
+
+(b) 由三角不等式，
+\[
+\|g_{\mathcal C}\|\le\E\Bigl[\sum_{i:\,o_i\in\mathcal C}|A_i|\,\|\score(a_i\mid o_i)\|\Bigr]\le A_{\max}S\,\E[N_{\mathcal C}]\le\varepsilon A_{\max}S .
+\]
+由马尔可夫不等式，$\Prob(N_{\mathcal C}\ge1)\le\E[N_{\mathcal C}]\le\varepsilon$；$n$ 次 rollout 里至少一次出现的概率不超过各次概率之和 $n\varepsilon$。
+
+(c) 观测不属于 $\mathcal C$ 时，$\log\pol(a\mid o)$ 不依赖 $\theta_{\mathcal C}$，所以 $\partial J/\partial\theta_{\mathcal C}$ 里只剩观测属于 $\mathcal C$ 的项。在 (a) 的条件下这些项的期望为零。
+\end{proof}
+
+共用一套参数时，策略在 $\mathcal C$ 上的行为仍会随更新而变，但那是别的状态上的梯度带来的副作用，没有任何一项在衡量它在 $\mathcal C$ 上做得对不对。
+
+\begin{remark}[造出来的状态与运行时的状态]\label{rem:estep:shift}
+补救的办法是在训练时把 $\mathcal C$ 里的观测摆出来，让策略在上面写。这样得到的是角色在“摆出来的观测分布” $P_{\text{造}}$ 下的成功率，运行时起作用的是它在“实际出现的观测分布” $P_{\text{跑}}$ 下的成功率，即定理~\ref{thm:logj}(c) 里的 $q_h$。$r_h(o)$ 取值在 $[0,1]$ 内，所以
+\[
+\bigl|\E_{P_{\text{造}}}[r_h(o)]-\E_{P_{\text{跑}}}[r_h(o)]\bigr|\le d_{\mathrm{TV}}\bigl(P_{\text{造}},P_{\text{跑}}\bigr).
+\]
+摆状态时要用运行时会出现的卡片格式和黑板内容。
+\end{remark}
+
+\begin{proof}[备注~\ref{rem:estep:shift} 中不等式的证明]
+对任意取值在 $[0,1]$ 内的函数 $r$ 和两个分布 $P,P'$，
+\[
+\E_P[r]-\E_{P'}[r]=\sum_o r(o)\bigl(P(o)-P'(o)\bigr)\le\sum_{o:\,P(o)>P'(o)}\bigl(P(o)-P'(o)\bigr)=d_{\mathrm{TV}}(P,P').
+\]
+交换 $P$ 和 $P'$ 得另一个方向。
+\end{proof}
+
+\section{数据：接力的状态几乎没有出现}
+
+取 $\mathcal C$ 为“我手里有最后一跳的段落，前一跳的事实已经在黑板上，我的事实还没上板”，即接力要学的状态。属于 $\mathcal C$ 的输出极少，而且都是重试（事实~\ref{fact:guided}）；最后一跳的事实绝大多数是在第一波、黑板还空着的时候上板的（事实~\ref{fact:blind}）。按定理~\ref{thm:starve}，在线的策略梯度里几乎没有来自这个状态的项。训练时要用已经验证过的前序结果摆出这个状态（命题~\ref{prop:inject}）。
+
+\section{接力链为什么饿着}
+
+把严格接力看成一条链：状态是已经完成的跳数，每一波由当前这一跳的持有者写，成功就前进一步。
+
+\begin{proposition}[接力链]\label{prop:estep:relay}
+\begin{enumerate}
+\item[(a)] 独立重试。设每一波里当前这一跳以概率 $v$ 完成，各波独立。则 $W_{\max}$ 波之内 $H$ 跳全部完成的概率是 $\Prob\bigl(\Bin(W_{\max},v)\ge H\bigr)$；角色 $h$ 在第 $w$ 波开始时已经进入自己的状态的概率是 $\Prob\bigl(\Bin(w-1,v)\ge h-1\bigr)$。
+\item[(b)] 一次定成败。设角色 $j$ 第一次写以概率 $p_j$ 做对，做不对则重试也做不对。则角色 $h$ 进入自己的状态的概率是 $\prod_{j<h}p_j$，整条链完成的概率是 $\prod_jp_j$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) 取相互独立的 $\xi_1,\dots,\xi_{W_{\max}}\sim\Bern(v)$，$\xi_w=1$ 表示“第 $w$ 波里当前这一跳会完成”。链没走完时，每遇到一个 $\xi_w=1$ 就前进一步，所以 $W_{\max}$ 波之后完成的跳数是 $\min(H,\sum_w\xi_w)$，全部完成当且仅当 $\sum_{w\le W_{\max}}\xi_w\ge H$。角色 $h$ 在第 $w$ 波开始时已进入自己的状态，当且仅当 $\sum_{w'\le w-1}\xi_{w'}\ge h-1$。
+
+(b) 角色 $h$ 进入自己的状态，当且仅当前面每个角色第一次写都做对。各角色独立，概率相乘。
+\end{proof}
+
+(a) 的闭式与逐波递推的数值一致，例如两跳、四波、$v=0.5$ 时为 $0.6875$\chk{S15}。数据更接近 (b)：第一波没上板的，重试基本也上不了板（事实~\ref{fact:retry}）。

@@ -1,0 +1,66 @@
+\chapter{编程题上的落地}\label{ch:code}
+
+\begin{essence}
+接口相当于键：按约定的签名写函数，不必等它调用的函数先写好，每个角色每一波都能动手。
+每个函数有自己的测试时验证自底向上，通过率 $Q_v=\prod_{u\in\mathrm{cl}(v)}\Prob(C_u=1)$，叶子函数没有擦除；只有整程序测试时靠跨 rollout 重组。
+\end{essence}
+
+\section{角色、最后一步、接口}
+
+一道编程题被分成 $H$ 个函数。调用关系是一张无环图：$v$ 调用的函数是它的父节点，入口函数是答案节点。这是定义~\ref{def:ch16:dag} 的对象，“值”换成了“函数在接口上的行为”。
+
+\begin{itemize}
+\item 一块做对，$t_v=1$，指函数 $v$ 在它调用的函数都正确时满足自己的接口说明。
+\item 最后一步是链接并运行测试，由机器完成。团队结果 $Y=1$ 指整个程序通过隐藏测试。
+\item 分解这一步定下有哪些函数、各自的签名和说明，成功率记为 $p_0$。
+\end{itemize}
+
+按式~\eqref{eq:essence}，$\log J=\log s+\log p_0+\sum_{v}\log p_v$。
+
+函数 $v$ 只需要它调用的函数的签名和说明，不需要它们的实现。签名在分解那一步就定了，所有函数可以在同一波里同时写，命题~\ref{prop:rates} 里的 $\Prob(\mathrm{Act}_h)$ 对每个角色都是 $1$。代价是分解出错时所有函数一起失败，从结果上分不清责任；分解的输出要单独验证，例如检查各签名之间类型是否对得上。
+
+\section{每个函数都有测试：自底向上}
+
+设每个函数有自己的一组测试，是它接口上的输入输出对。
+
+\begin{assumption}[测试是准的]\label{assume:ch17:tests}
+一个函数的候选在调用的函数都正确时通过自己的全部测试，当且仅当这个候选做对。
+\end{assumption}
+
+\begin{proposition}[自底向上的验证]\label{prop:ch17:bottomup}
+设各函数的候选相互独立地产生，各次 rollout 独立，假设~\ref{assume:ch17:tests} 成立。同一道题的 $G$ 次 rollout 给每个函数 $G$ 个候选。记 $\mathrm{cl}(v)$ 为从 $v$ 出发沿调用关系能到达的全部函数（不含 $v$）；$C_u$ 同第~\ref{ch:math}~章开头，$\Prob(C_u=1)=1-(1-p_u)^{G}$。则函数 $v$ 的候选能被检查，当且仅当 $\mathrm{cl}(v)$ 里的每个函数都有 $C_u=1$。这个事件与 $t_v$ 独立，概率为
+\[
+Q_v=\prod_{u\in\mathrm{cl}(v)}\Prob(C_u=1) ,
+\]
+信号对 $t_v$ 解释的方差比例是 $Q_v$。叶子函数的 $\mathrm{cl}(v)$ 为空，$Q_v=1$。全部验证需要的测试运行次数不超过 $G\cdot H$。
+\end{proposition}
+
+\begin{proof}
+对调用深度做归纳。叶子函数直接运行测试，由假设~\ref{assume:ch17:tests}，每个候选的对错都被揭示。设结论对深度更小的函数成立。函数 $v$ 的候选能被运行，当且仅当它直接调用的每个函数 $c$ 都有一个已验证为对的候选，即 $c$ 的候选能被检查并且其中至少一个做对；由归纳假设，这等价于 $\mathrm{cl}(c)\cup\{c\}$ 里的每个函数都被覆盖。对所有 $c$ 取交，得到 $\mathrm{cl}(v)$ 里的每个函数都被覆盖。此时把每个被调用的函数固定为一个已验证为对的候选，$v$ 的每个候选各运行一次测试，由假设~\ref{assume:ch17:tests} 得到它的对错；全部函数合计至多 $G\cdot H$ 次。
+
+图无环，$v\notin\mathrm{cl}(v)$，各函数独立，所以这个事件与 $t_v$ 独立，概率是各 $\Prob(C_u=1)$ 的连乘。事件发生时 $t_v$ 被揭示，不发生时信号与 $t_v$ 无关，$\Var(\E[t_v\mid\text{信号}])=Q_v\,p_v(1-p_v)$。
+\end{proof}
+
+数据集为每个函数提供参考桩时，内层函数也能脱离池子单独测，每个角色都有 $Q_v=1$，团队问题拆成 $H$ 个互不相干的单角色问题。
+
+\section{只有整程序测试：重组}
+
+多数题只给整个程序的输入输出测试。在假设~\ref{ch10:assume:and} 和“整程序测试是准的”之下，一次 rollout 里程序通过当且仅当所有函数都对，这就是只看团队结果（定理~\ref{thm:ceiling}）。测试覆盖不全或两个函数的错互相抵消时，这个等价不成立。
+
+出路是重组：每个函数从池子里取一个候选，拼成一个程序，运行测试。三种结果的概率、$\Rsq$ 和至多 $G^{H}$ 次的执行次数由命题~\ref{prop:recombine} 给出，都在 CPU 上。和自底向上相比，这里要求其余全部函数被覆盖，不只是被 $v$ 调用的那些。重组还要求不同 rollout 写出的函数能互换，所以分解一步必须在同一道题的各次 rollout 之间共用。
+
+\section{编程题上的 rubric}
+
+可机检的特征：代码能被解析和编译；签名与约定的接口一致；类型检查通过；通过公开测试。评论家 $c(\phi)$ 给出“这个函数在隐藏测试意义下做对”的概率，运行时决定一个候选交不交（命题~\ref{prop:threshold}）。
+
+公开测试通过是最强的特征，但它与隐藏测试结果的关系要量：公开测试通过的候选里隐藏测试过与不过的差别，就是定理~\ref{thm:critic} 的偏差项 $\E[\Cov(t,\score\mid\phi)]$ 的来源。
+
+\begin{openitem}
+编程题上没有任何测量。服务器 \texttt{data/raw} 下有 \texttt{apps\_train.jsonl} 和 \texttt{livecodebench\_lite} 两份数据。除第~\ref{ch:math}~章开头的两个量之外，要先量的，按代价从低到高：
+\begin{enumerate}
+\item 测试按函数给还是按整个程序给，决定用命题~\ref{prop:ch17:bottomup} 还是命题~\ref{prop:recombine}。
+\item 各次 rollout 的函数遵守约定签名、能互换的比例。
+\item 池子里存在通过的重组的题的比例，与单次 rollout 通过率的差。
+\item 公开测试通过与隐藏测试通过的一致程度。
+\end{enumerate}
+\end{openitem}

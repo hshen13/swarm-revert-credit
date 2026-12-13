@@ -1,0 +1,49 @@
+% Section 2: the runtime (I8'''' in the server records), notation, and the identity that organizes the results.
+% Sources: amend_drafts/AMENDMENT_13_relay_direction.md section 2, AMENDMENT_15 R1/R2, code swarm/ours_v4.py
+% (READER_CAP 32, ANSWER_CAP 16, MAX_WAVES 4), TRAIN_A13_REPORT.md Amendment 22 table (D0' (a') row).
+\begin{figure*}[t]
+\centering
+\figph{4.6cm}{Figure 1 (framework figure)}
+\caption{A swarm on one GPU and the credit it is trained with. Readers write one-span cards in waves, and the router
+wakes the reader whose evidence contains a posted value. Revert credit compares the final board with the board that
+lacks one card and every card it caused, both scored with the router's acceptance rule.}
+\label{fig:overview}
+\end{figure*}
+
+A task is a question $x$ with its evidence paragraphs and a gold answer that has one or more aliases. The paragraphs
+are dealt into $K=16$ shares, one per reader. Every reader and the answerer run one base model with one LoRA adapter,
+served by vLLM~\citep{arx230906180} on one GPU, so the swarm has a single policy $\pi_\theta$ that acts in different
+roles.
+
+\paragraph{Waves, cards and the router.} In wave 1 each reader sees the question, the empty board and its own share,
+and writes either \texttt{VALUE: <span>} or \texttt{NONE} in at most 32 tokens. A machine check, with no model call,
+posts the value as a card when it occurs in the reader's share and does not repeat a value already on the board; the
+card also carries the title and the sentence of the paragraph that contains the value. From wave 2 on, the router wakes
+reader $r$ only when a value posted in the previous wave by another reader occurs in $r$'s share, and it tells $r$
+which values woke it. After wave 2 and after each later wave, the answerer reads the question and the board and writes
+\texttt{ANSWER: <span>} or \texttt{MORE}. It must answer when no reader is woken or after wave 4. The outcome $Y$ is
+exact match (EM) between the answer and an alias.
+
+Take a two-hop question that asks where the founder of company $c$ was born. The reader whose share describes $c$
+posts the founder's name in wave 1. The router then wakes the reader whose paragraph mentions that name, and that
+reader posts the birthplace. We call a reader whose share contains the paragraph of a hop the holder of that hop. The
+relay works only if each holder writes the exact span that occurs in the next holder's paragraph; a sentence around the
+span is not a substring of any other paragraph and wakes nobody.
+
+\paragraph{One GPU.} The readers of a wave form one batch. Their prompts start with the question and the board and
+end with the reader's own share, so the wave shares one cached prefix and the answerer's prompt extends it. A task
+generates little text: each reader writes one value per wave, and the longest output of a wave sets its decoding time.
+
+\paragraph{Cones and the relay.} Let $B$ be the final board. The cone $\cone(m)$ of card $m$ holds $m$ and every card
+written by a reader that only cards of the cone woke. Let $L$ be the event
+that a card whose value is a gold alias reaches the board, $q_L=\Pr(Y=1\mid L)$ and $q_{\neg L}=\Pr(Y=1\mid\neg L)$.
+Then
+\begin{equation}\label{eq:em}
+\mathrm{EM}=\Pr(L)\,q_L+\bigl(1-\Pr(L)\bigr)\,q_{\neg L}.
+\end{equation}
+The last-hop card reaches the board in two ways. Its holder can post it blind in wave 1, or the relay can deliver it
+when the previous hop's card wakes the holder. The relay fill $\rho$ is the share of tasks that lack the last hop after
+wave 1 and have it at the end. Untrained, the swarm has the last hop on the board in 11 of 50 development tasks and
+answers all 11 correctly, while the relay fills 3 of 42. Holders woken by the previous hop write the exact span of their
+hop in 2 of 18 cases and a longer value that contains it in 6. Equation~\ref{eq:em} sets the target of training: it has
+to raise $\Pr(L)$, in wave 1 or through the relay.

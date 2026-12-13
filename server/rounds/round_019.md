@@ -1,0 +1,3 @@
+Qwen R2 passed both smoke updates and the reloaded adapter evaluation. R3 timed out after saving one update. Smoke used 9.993 of 10 GPU-hours, leaving no time for another launch. I marked 242 unrun cells as budget-limited pending Q15. [Smoke report](/workspace/arr_swarm/SMOKE_REPORT.md)
+
+The detached Qwen P-1 pilot holds the GPU lock. I kept Qwen ArXivMath I2 development qualification on hold pending Q14. All 16 swarm CPU tests passed. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

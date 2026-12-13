@@ -1,0 +1,90 @@
+S36  accuracy ledger: EM = P(L) q_L + (1 - P(L)) q_notL on the same 50 development items
+   one agent, default: EM 23/50;  one-agent RL (1A) after 4 updates: 21/50
+   U0  : EM 10/50 = 0.200;  P(L) 8/50 = 0.16;  q_L 7/8 = 0.875;  q_notL 3/42 = 0.071;  last hop in wave 1 7;  whole chain 4;  cards on board 4.9, of which hop facts 0.82
+   [pass] U0: P(L) q_L + (1-P(L)) q_notL reproduces EM
+   GT4 : EM 12/50 = 0.240;  P(L) 8/50 = 0.16;  q_L 6/8 = 0.750;  q_notL 6/42 = 0.143;  last hop in wave 1 8;  whole chain 4;  cards on board 6.8, of which hop facts 1.14
+   [pass] GT4: P(L) q_L + (1-P(L)) q_notL reproduces EM
+   O2  : EM 17/50 = 0.340;  P(L) 19/50 = 0.38;  q_L 12/19 = 0.632;  q_notL 5/31 = 0.161;  last hop in wave 1 18;  whole chain 7;  cards on board 9.9, of which hop facts 1.30
+   [pass] O2: P(L) q_L + (1-P(L)) q_notL reproduces EM
+   O4  : EM 17/50 = 0.340;  P(L) 24/50 = 0.48;  q_L 15/24 = 0.625;  q_notL 2/26 = 0.077;  last hop in wave 1 23;  whole chain 12;  cards on board 12.5, of which hop facts 1.40
+   [pass] O4: P(L) q_L + (1-P(L)) q_notL reproduces EM
+   O4 split: no last hop 26 items EM 2; last hop without whole chain 12 items EM 8; whole chain 12 items EM 7
+   paired with one agent (one agent, swarm): {(1, 0): 11, (1, 1): 12, (0, 0): 22, (0, 1): 5};  one agent right and swarm wrong: {'noL': 7, 'L': 4}
+S37  wave 1: posting is barely selective, and the last-hop reader picks the right span about half the time
+   U0  : wave-1 posts 4.5 per task (of 16 readers), NONE 4.3;  last-hop reader posted 19/50, of which right span 7 -> sigma 0.37;  selectivity P(post|last reader)/P(post|any reader) 1.35;  hits per post 0.031 vs sigma*sel/K 0.031
+         last-hop reader in wave 1: {'other_span_same_paragraph': 10, 'value_equals_key': 5, 'sentence_not_located': 21, 'right': 7, 'none': 5, 'other_paragraph_in_share': 2}
+   [pass] U0: hits per post equals sigma * selectivity / K
+   GT4 : wave-1 posts 6.1 per task (of 16 readers), NONE 3.4;  last-hop reader posted 23/50, of which right span 8 -> sigma 0.35;  selectivity P(post|last reader)/P(post|any reader) 1.21;  hits per post 0.026 vs sigma*sel/K 0.026
+         last-hop reader in wave 1: {'other_span_same_paragraph': 12, 'value_equals_key': 4, 'sentence_not_located': 18, 'right': 8, 'none': 5, 'other_paragraph_in_share': 3}
+   [pass] GT4: hits per post equals sigma * selectivity / K
+   O2  : wave-1 posts 9.5 per task (of 16 readers), NONE 1.2;  last-hop reader posted 42/50, of which right span 18 -> sigma 0.43;  selectivity P(post|last reader)/P(post|any reader) 1.41;  hits per post 0.038 vs sigma*sel/K 0.038
+         last-hop reader in wave 1: {'other_span_same_paragraph': 19, 'value_equals_key': 4, 'right': 18, 'sentence_not_located': 4, 'other_paragraph_in_share': 5}
+   [pass] O2: hits per post equals sigma * selectivity / K
+   O4  : wave-1 posts 12.4 per task (of 16 readers), NONE 0.6;  last-hop reader posted 45/50, of which right span 23 -> sigma 0.51;  selectivity P(post|last reader)/P(post|any reader) 1.16;  hits per post 0.037 vs sigma*sel/K 0.037
+         last-hop reader in wave 1: {'other_span_same_paragraph': 18, 'value_equals_key': 4, 'right': 23, 'other_paragraph_in_share': 4, 'sentence_not_located': 1}
+   [pass] O4: hits per post equals sigma * selectivity / K
+   from U0 to O4: posts x2.76, wave-1 last-hop hits x3.29, hits per post 0.031 -> 0.037
+   U0: wave-1 structure ceiling sigma q_L + (1 - sigma) q_notL = 0.367 (18.4/50); measured EM 0.200
+   O4: wave-1 structure ceiling sigma q_L + (1 - sigma) q_notL = 0.357 (17.9/50); measured EM 0.340
+   [pass] O4 EM is within 1/50 of the wave-1 ceiling at its own sigma, q_L, q_notL
+S38  why updates 2 -> 4 did not move EM: dEM = dP(L)(q_L - q_notL) + P(L) dq_L + (1 - P(L)) dq_notL
+   O2 -> O4: P(L) 0.38 -> 0.48, q_L 0.632 -> 0.625, q_notL 0.161 -> 0.077, cards 9.9 -> 12.5
+   terms: more last hops +0.047, q_L -0.003, q_notL -0.044; sum +0.000; measured dEM +0.000
+   [pass] the three terms sum to the measured change
+S39  by number of hops: one agent decays with hops, the swarm does not
+   2 hops: n 25;  one agent 15;  1A 10;  swarm O4 7;  O4 P(L) 13/25;  one agent tokens 373
+   3 hops: n 17;  one agent 5;  1A 7;  swarm O4 7;  O4 P(L) 8/17;  one agent tokens 699
+   4 hops: n 8;  one agent 3;  1A 4;  swarm O4 3;  O4 P(L) 3/8;  one agent tokens 504
+   swarm minus one agent: 2 hops -8, 3-4 hops +2
+S40  the frozen answerer, and what 1.5x needs
+   O4, last hop on board but answer wrong (9): {'other': 2, 'earlier_hop_entity': 3, 'span': 2, 'abstain': 2}
+   1.5x of one agent = 0.69
+   q_L = 0.625, q_notL = 0.077: P(L) needed for 1.5x 1.12; to equal one agent 0.70
+   q_L = 0.875, q_notL = 0.077: P(L) needed for 1.5x 0.77; to equal one agent 0.48
+   with q_L = 0.875: the relay must post the missing last hop in r >= 0.57 of the tasks it is missing after wave 1 (wave-1 P(L) 0.46)
+   with today's q_L: equalling one agent needs r >= 0.44
+   [pass] with today's q_L, 1.5x is out of reach even with P(L) = 1
+   measured relay: last hops added after wave 1 1 of 27 missing -> r = 0.037
+S41  what readers do once a board exists (waves >= 2), and how much of it is thrown away
+   U0: waves >= 2 reader outputs 1024: not located in own share 684 (0.67), posted 43 (0.042), NONE 221;  tasks answered at wave 2: 25/50;  reader outputs discarded because the answerer answered in the same batch: 480 of 1824
+   O4: waves >= 2 reader outputs 848: not located in own share 673 (0.79), posted 26 (0.031), NONE 18;  tasks answered at wave 2: 38/50;  reader outputs discarded because the answerer answered in the same batch: 624 of 1648
+   A3'' probe (TRAIN_A12_REPORT.md, restart): wave-1 last hop unassisted / with the penultimate card injected: update 0 4/36 / 2/36, update 2 14/36 / 7/36, update 4 15/36 / 12/36
+S42  where the learning signal of arm O goes (role masses from the update summaries) and what the critic rewards
+   update 1: 2224 reader outputs, positive mass 226.4: last 215 outputs / 65 constructed / mass 19.0 (0.084), none 26 outputs / 13 constructed / mass 3.0 (0.013), undetermined 1983 outputs / 0 constructed / mass 204.4 (0.903)
+   update 2: 2240 reader outputs, positive mass 297.1: last 216 outputs / 65 constructed / mass 36.0 (0.121), undetermined 2024 outputs / 0 constructed / mass 261.1 (0.879)
+   update 3: 2224 reader outputs, positive mass 344.3: before_last 4 outputs / 0 constructed / mass 2.0 (0.006), last 213 outputs / 65 constructed / mass 51.0 (0.148), none 26 outputs / 13 constructed / mass 2.0 (0.006), undetermined 1981 outputs / 0 constructed / mass 289.3 (0.840)
+   update 4: 2192 reader outputs, positive mass 368.8: before_last 8 outputs / 0 constructed / mass 4.0 (0.011), last 211 outputs / 65 constructed / mass 46.0 (0.125), undetermined 1973 outputs / 0 constructed / mass 318.8 (0.864)
+   critic after update 4: intercept -1.284, weights posted +0.849, question_key_match +0.620, board_key_matches +1.239, wave -0.563, completion_tokens -0.048, share_chars -0.000
+   critic probability, wave 1, NONE: 0.112
+   critic probability, wave 1, posted, question match: 0.312
+   critic probability, wave 2, value not in own share: 0.051
+   critic probability, wave 2, NONE: 0.067
+   critic probability, wave 2, posted, question match, links to a board value: 0.471
+   [pass] in wave 2 the critic hardly separates NONE from a value that is not in the reader's share
+S43  speed ledger: one agent against the trained swarm O4
+   one agent: 8.22 s mean, 4.82 s median; prompt 2622 tokens, prefill 0.478 s; output 505 tokens, decoding 7.74 s (15.4 ms per token)
+   one agent per hop: 190 output tokens, 3.09 s;  mean hops 2.66
+   swarm O4: 2.41 s mean, 2.29 s median; -> 3.4x (mean), 2.1x (median)
+   wave 1: 0.689 s;  reader prompt 4365 tokens (cached 0), longest output 15.9 tokens, prefill 0.467 s, decoding 0.357 s
+   wave 2: 1.752 s;  reader prompt 15460 tokens (cached 169), longest output 22.4 tokens, prefill 1.429 s, decoding 0.495 s
+      answerer in the same batch: prompt 786 tokens, prefill 1.422 s, decoding 0.091 s
+   waves 3+: 0.080 s per task on average
+   prompt tokens per task: swarm 21783, one agent 2622 -> x8.3; served from cache 0.039
+   attention block size set by vLLM for this hybrid model (log lines): {'528': 144, '544': 1, '784': 1}
+   prompt per reader: wave 1 273 tokens, wave 2 966 tokens; the board adds 693 (0.72 of the wave-2 prompt)
+   prefill rate: wave 1 9347 tokens/s, wave 2 11421 tokens/s, one agent 5488 tokens/s; decoding with 16 readers 23.9 ms per step
+   time before the first token in waves 1-2: 1.89 s of 2.44 s
+   arithmetic: the wave-2 answerer submitted alone, from the S35 line 0.224 s + 0.0519 ms per token: 0.265 s before its first token (measured in the batch 1.422 s)
+   tasks answered at wave 2: 38/50; their wave-2 reader prompt tokens are discarded: 15497 per task
+S44  arithmetic: speed per hop, the cost of a working relay at today's wave price, and throughput under load
+   per hop one agent spends 3.09 s; a swarm wave per hop gives speed 3.09 / T_wave; 5x needs T_wave <= 0.62 s
+   relay that works, one reader wave per hop, answerer in every later batch, today's wave cost (0.69 s, then 1.75 s): 5.35 s -> 1.5x
+   same relay at the lean wave cost of S35: 1.53 s -> 5.4x
+   [pass] a working relay at today's wave cost is below 2x
+   under load, B = 16 concurrent sequences (23.9 ms per step): GPU seconds per task, swarm prefill alone 1.91, one agent 0.98 -> swarm costs x1.9
+S45  arithmetic: proposition prop:speculate (ch25) with the trained board: answerer alone first, readers only after MORE
+   a (answer at wave 2) = 0.76;  t_batch = 1.752 s;  t_alone = 0.356 s (S35 line + measured answerer decoding);  batching is faster only if a < t_alone / t_batch = 0.20
+   expected saving per task 0.98 s (reader wave time taken equal to t_batch) -> 1.43 s, 5.7x (mean) of one agent; accuracy unchanged because the reader outputs that are kept are the same
+   [pass] with the trained board, the answerer should be submitted alone first
+
+14 of 14 checks passed

@@ -1,0 +1,91 @@
+\chapter{接力：后一跳读前一跳时，功劳怎么算}\label{ch:relay}
+
+\begin{essence}
+后面的 reader 和回答者只读卡片上被检查过的内容时，一条输出的动作价值只取决于它发出了什么内容。它对梯度的贡献是对各种内容求和：（这种内容的价值 $-$ 不发的价值）$\times\nabla\Prob(\text{发出这种内容})$，式子里没有别的 agent 的输出。
+
+做对的内容只有一种，它的一项是 $\Delta^{+}\nabla\Prob(\text{做对})$。发错的内容不止一种，各有各的代价。
+
+读得到措辞时，做对的卡片之间还多出一项，由下游成功率在它们之间的差别决定。
+\end{essence}
+
+\section{对象}
+
+一道题的各块排成一条链。第 $h$ 块的正确内容是一对（键，值）$(k^\star_h,v^\star_h)$：$k^\star_1$ 出自题目，$k^\star_h=v^\star_{h-1}$，$v^\star_H=\gold$。持有第 $h$ 块证据的 reader，在黑板上已有第 $h-1$ 块的正确卡片时写，叫引导情形；没有时写，叫盲写。两种情形下写对的概率是第~\ref{ch:qa}~章的 $q^{\Gamma}_h$ 和 $\beta_h$，第 $h$ 块最终在板上的概率满足式~\eqref{eq:qa:recursion}。
+
+\begin{definition}[被检查过的内容]\label{def:content}
+机检把一条输出 $a$ 映到 $g(a)$：没有通过检查的映到“无”，通过的映到卡片上被检查的字段。记 $z_i=g(a_i)$。
+\end{definition}
+
+\begin{assumption}[接口充分]\label{assume:interface}
+给定第 $i$ 条输出之前的全部历史 $\mathrm{pre}(i)$，之后发生的一切（包括 $Y$）的分布只通过 $z_i$ 依赖 $a_i$。
+\end{assumption}
+
+后面各波的提示和回答者的提示里只放 $g(\cdot)$ 的结果、检查是确定的，这条假设就由构造成立。现在的卡片把整句引文原样放上黑板，引文的措辞没有被检查，假设只是近似。
+
+\section{动作价值只取决于发出的内容}
+
+记 $U_i=\E[Y\mid\mathrm{pre}(i),a_i]$。它以此前的全部历史为条件，比第~\ref{ch:pg}~章以观测为条件的动作价值细。
+
+\begin{theorem}[接口充分时功劳是局部的]\label{thm:relay}
+设假设~\ref{assume:interface} 成立。则 $U_i=\bar U(\mathrm{pre}(i),z_i)$，第 $i$ 条输出对 $\nabla_\theta J$ 的贡献是
+\begin{equation}\label{eq:relay:local}
+\E\bigl[U_i\,\score(a_i\mid o_i)\bigm|\mathrm{pre}(i)\bigr]
+=\sum_{z\ne\text{无}}\bigl(\bar U(\mathrm{pre}(i),z)-\bar U(\mathrm{pre}(i),\text{无})\bigr)\,\nabla_\theta\Prob(z_i=z\mid o_i).
+\end{equation}
+\end{theorem}
+\begin{proof}
+由假设，$\E[Y\mid\mathrm{pre}(i),a_i]$ 只是 $(\mathrm{pre}(i),z_i)$ 的函数。于是 $\E[U_i\,\score\mid\mathrm{pre}(i)]=\sum_z\bar U(\cdot,z)\sum_{a:g(a)=z}\nabla_\theta\pol(a\mid o_i)=\sum_z\bar U(\cdot,z)\nabla_\theta\Prob(z_i=z\mid o_i)$。各 $z$ 的概率之和为一，梯度之和为零，减去 $\bar U(\cdot,\text{无})$ 即得。对全体输出求和并取期望，由定理~\ref{thm:pg} 得到 $\nabla_\theta J$。
+\end{proof}
+
+前一跳的卡片改变后一跳面对什么情形，这个影响已经含在前一跳自己的 $\bar U$ 里，没有重复计算，也不需要从后一跳的成败里再分功劳。
+
+把内容分成两类来读式~\eqref{eq:relay:local}。
+\begin{itemize}
+\item 做对：正确的那一对键和值，只有一种内容。记 $\Delta^{+}=\bar U(\text{对})-\bar U(\text{无})$，这一项是 $\Delta^{+}\nabla_\theta\Prob(z_i=\text{对}\mid o_i)$，没有近似。
+\item 发错：不止一种内容。键对值错的卡片会把下一个 reader 引到错的地方，无关的卡片只是和正确的卡片争回答者的选择，两者代价不同。记 $\Delta^{-}(z)=\bar U(\text{无})-\bar U(z)$，这一部分是 $-\sum_{z\,\text{错}}\Delta^{-}(z)\nabla_\theta\Prob(z_i=z\mid o_i)$。
+\end{itemize}
+把发错的内容并成一类、用同一个 $\Delta^{-}$，就丢掉了它们之间的差别。小例子里，逐内容求和与精确梯度的差是 $7\times10^{-11}$，并成一类的差是 $2\times10^{-4}$\chk{S29}。
+
+各量现在是多少：
+\begin{itemize}
+\item $\Delta^{+}_h$ 是第 $h$ 块此刻做对比不发多出的答对概率。严格接力、每块只写一次时，它是后面各块都接上并被回答者选中的概率。现在的结构里，最后一跳的事实在板上的运行答对 $0.61$ 和 $0.60$，不在板上的是零（事实~\ref{fact:onefactor}），可以当作最后一跳 $\Delta^{+}$ 的粗略值；靠前各跳在不在板上，答对的比例看不出差别，样本少，排除不了较大的差别。
+\item $\Delta^{-}$ 没有测准过（事实~\ref{fact:rivals}）。
+\end{itemize}
+把同一跳位的 $\Delta^{\pm}$ 当作相同、跨题估计，是一条假设，与命题~\ref{prop:logj:tasks} 的条件同类。
+
+\section{读得到措辞时多出的一项}
+
+不设假设~\ref{assume:interface} 时，备注~\ref{rem:logj:relay} 里的协方差项不为零。按做对的输出来写：
+
+\begin{proposition}[可用性项的大小]\label{prop:usability}
+把做对的输出归成一类，$\bar U(\text{对})=\E[U_i\mid z_i\ \text{对},\mathrm{pre}(i)]$。相对于用 $\bar U(\text{对})$ 记功，精确的贡献多出
+\[
+\E\bigl[\ind{z_i\ \text{对}}\,(U_i-\bar U(\text{对}))\,\score(a_i\mid o_i)\bigm|\mathrm{pre}(i)\bigr],
+\]
+它的范数不超过 $\Prob(\text{对})\cdot\operatorname{sd}(U_i\mid\text{对})\cdot\sqrt{\E[\|\score\|^2\mid\text{对}]}$。
+\end{proposition}
+\begin{proof}
+把 $U_i$ 写成类均值加偏差，偏差的部分就是所加的项；范数的界是柯西不等式\chk{S29}。
+\end{proof}
+
+这一项是做对的卡片里，好用的比不好用的多得的功劳。估计它要把后面的 reader 在放着这张卡的黑板上重放，这是 C3 的做法（第~\ref{ch:baselines}~章）；重放只多算黑板之后的部分（命题~\ref{prop:order}）。$\operatorname{sd}(U_i\mid\text{对})$ 没有测过；它小的时候不必估。黑板上只显示被检查的字段时，这一项按构造为零。
+
+\section{情形要出现}
+
+后一跳在引导情形下的那一项，前面乘着这个情形出现的概率\chk{S29}，前一跳弱的时候它按比例缩小（定理~\ref{thm:starve}）。注入提高引导情形出现的频率；它优化的是给定情形分布下的 $q^{\Gamma}_h$，不是 $\nabla_\theta J$ 本身（命题~\ref{prop:inject}）。
+
+能注入的正确卡片来自链验证通过的题，而链验证通过要求后一跳已经在板上（事实~\ref{fact:verify}）。所以这些题正是后一跳盲写就能成的题。在它们上练出的 $q^{\Gamma}_h$ 搬到其余的题上差多少，没有数据。反推的值不依赖后一跳是否上板，但只在三分之一多的题上是对的（事实~\ref{fact:hindsight}）。
+
+\section{发错卡片的那一项}
+
+命题~\ref{prop:threshold} 用同样两个量给出运行时的门槛 $c^\star=\Delta^{-}/(\Delta^{+}+\Delta^{-})$\chk{S30}。训练时，一条上了板的输出做对的后验概率是 $c_i$、发错时的平均代价是 $\Delta^{-}$，它的期望动作价值相对于不发是
+\begin{equation}\label{eq:relay:coef}
+\Delta^{+}c_i-\Delta^{-}(1-c_i);
+\end{equation}
+没上板的输出是零。$c_i$ 是真后验时，以它为系数的策略梯度是无偏的。
+
+算法~\ref{alg:update} 的第一个梯度步对应 $\Delta^{-}=0$：发错和不发的系数相同（式~\eqref{eq:c13:pg}）。严格接力时 $J$ 是“情形出现的概率 $\times\Delta^{+}\times q$”的和，同样的归一化给出该角色每条采样输出要加的系数
+\begin{equation}\label{eq:relay:extra}
+-\frac{\kappa_h}{N_h\,\hat p_h}\cdot\frac{\Delta^{-}_h}{\Delta^{+}_h}\,\bigl(\ind{\text{上板}}(1-c_i)-\hat w_h\bigr),
+\end{equation}
+$\hat w_h$ 是 $\ind{\text{上板}}(1-c_j)$ 在该角色采样输出上的均值，起基线的作用。盲写也能成的时候，$1/\hat p_h$ 这个归一化偏大，应当直接用式~\eqref{eq:relay:coef}。负系数与基线一样只在第一个梯度步保留（引理~\ref{lem:update:negative}）。$\Delta^{-}/\Delta^{+}$ 量出来之前这一项取零。

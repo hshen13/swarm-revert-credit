@@ -1,0 +1,137 @@
+{
+  "previous_checker_commit": "d98156fa67822629b7554faabeeea5682f4ad0ca",
+  "checker_commit": "d98156fa67822629b7554faabeeea5682f4ad0ca",
+  "gold_check": "results/runner/t2/gold_check.json",
+  "gold_check_sha256": "fcd6357730b089edf6fc4c6ebb102f775c3a26c6fdad220d2c1ebe3f5ea6f187",
+  "sets": {
+    "arxivmath_0126/test": {
+      "original": 23,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_0226/test": {
+      "original": 32,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_0326/test": {
+      "original": 30,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_0426/test": {
+      "original": 40,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_0526/test": {
+      "original": 40,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_0626/test": {
+      "original": 48,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_0826/test": {
+      "original": 57,
+      "excluded": 1,
+      "excluded_ids": [
+        "arxivmath_0826:6"
+      ],
+      "scorable": true
+    },
+    "arxivmath_0926/test": {
+      "original": 53,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_1026/test": {
+      "original": 47,
+      "excluded": 28,
+      "excluded_ids": [
+        "arxivmath_1026:1",
+        "arxivmath_1026:11",
+        "arxivmath_1026:13",
+        "arxivmath_1026:15",
+        "arxivmath_1026:16",
+        "arxivmath_1026:17",
+        "arxivmath_1026:2",
+        "arxivmath_1026:20",
+        "arxivmath_1026:21",
+        "arxivmath_1026:24",
+        "arxivmath_1026:27",
+        "arxivmath_1026:3",
+        "arxivmath_1026:30",
+        "arxivmath_1026:31",
+        "arxivmath_1026:32",
+        "arxivmath_1026:36",
+        "arxivmath_1026:37",
+        "arxivmath_1026:38",
+        "arxivmath_1026:4",
+        "arxivmath_1026:40",
+        "arxivmath_1026:41",
+        "arxivmath_1026:44",
+        "arxivmath_1026:45",
+        "arxivmath_1026:46",
+        "arxivmath_1026:47",
+        "arxivmath_1026:6",
+        "arxivmath_1026:7",
+        "arxivmath_1026:9"
+      ],
+      "scorable": false
+    },
+    "AIME26/test": {
+      "original": 22,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "HMMT26/test": {
+      "original": 25,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "smallmath/test": {
+      "original": 600,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "AIME26/smoke": {
+      "original": 8,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "HMMT26/smoke": {
+      "original": 8,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_training/dev": {
+      "original": 200,
+      "excluded": 0,
+      "excluded_ids": [],
+      "scorable": true
+    },
+    "arxivmath_training/train": {
+      "original": 2405,
+      "excluded": 1,
+      "excluded_ids": [
+        "arxivmath_training:2201.06736:820"
+      ],
+      "scorable": true
+    }
+  }
+}

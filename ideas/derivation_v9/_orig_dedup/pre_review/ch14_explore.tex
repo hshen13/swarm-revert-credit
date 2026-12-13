@@ -1,0 +1,109 @@
+\chapter{探索：差别在题与题之间}\label{ch:explore}
+
+\begin{essence}
+同一道题的第二次 rollout 第一次做对的概率是 $(1-\icc)\,p(1-p)$；新题的一次 rollout 做对的概率是 $p$。
+rollout 总数固定时，每题只采一次得到的“至少做对一次”的题与角色配对最多。
+\end{essence}
+
+\section{同一道题再采一次值多少}
+
+第~\ref{ch:update}~章的更新需要每个角色有做对的输出。负项造不出它们（引理~\ref{lem:update:negative}），构造只覆盖可反解的角色（命题~\ref{prop:construct}），其余的要靠策略自己采样写出来。同一道题重复采样时，输出的文字在变，对错基本不变（事实~\ref{fact:retry}、事实~\ref{fact:icc}）。
+
+沿用定理~\ref{thm:frailty} 的模型：一道题上一个角色的成功率 $\lambda$ 不随 rollout 变，在题与题之间服从分布 $F$，均值 $p=\E\lambda$；给定 $\lambda$，各次 rollout 独立地以概率 $\lambda$ 做对。$G$ 次里至少一次做对的概率记为 $C(G)=1-\E[(1-\lambda)^G]$。
+
+\begin{proposition}[再采一次的价值]\label{prop:explore}
+\begin{enumerate}
+\item 一道题的第 $G+1$ 次 rollout 是第一次做对的概率为
+\[
+\E\big[\lambda(1-\lambda)^{G}\big]=C(G+1)-C(G).
+\]
+\item $G=1$ 时它等于 $(1-\icc)\,p(1-p)$，其中 $\icc=\Var(\lambda)/\big(p(1-p)\big)$ 是组内相关。
+\item $\lambda\sim\BetaD(\alpha,\beta)$ 时，
+\[
+\E\big[\lambda(1-\lambda)^{G}\big]=\frac{\alpha}{\alpha+\beta+G}\prod_{i=0}^{G-1}\frac{\beta+i}{\alpha+\beta+i}.
+\]
+\item 一道新题的一次 rollout 做对的概率是 $p$。两者之比 $r(G)=\E[\lambda(1-\lambda)^G]/p$ 满足 $r(0)=1$，对 $G$ 单调不增，并且 $r(1)=(1-\icc)(1-p)$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+结论 1：给定 $\lambda$，前 $G$ 次都没做对、第 $G+1$ 次做对的概率是 $(1-\lambda)^G\lambda$；$C(G+1)-C(G)=\E[(1-\lambda)^G]-\E[(1-\lambda)^{G+1}]$ 是同一个量。
+
+结论 2：两次 rollout 的结果的协方差是 $\Var(\lambda)$，所以组内相关是 $\Var(\lambda)/(p(1-p))$，而 $\E[\lambda(1-\lambda)]=p-p^2-\Var(\lambda)$。
+
+结论 3：记 $\mathrm{B}(\cdot,\cdot)$ 为 Beta 函数，
+\[
+\E\big[\lambda(1-\lambda)^G\big]=\frac{\mathrm{B}(\alpha+1,\beta+G)}{\mathrm{B}(\alpha,\beta)}=\alpha\cdot\frac{\prod_{i=0}^{G-1}(\beta+i)}{\prod_{i=0}^{G}(\alpha+\beta+i)} .
+\]
+
+结论 4：新题的 $\lambda$ 从 $F$ 新取，做对的概率是 $\E\lambda=p$。$\lambda(1-\lambda)^{G+1}\le\lambda(1-\lambda)^{G}$ 逐点成立，取期望得单调性；$r(1)$ 由结论 2 除以 $p$ 得到。
+\end{proof}
+
+结论 2 里的因子 $1-\icc$ 与定理~\ref{thm:within} 里组基线能用的方差份额是同一个量。
+
+\begin{corollary}[预算固定时]\label{cor:explore:budget}
+一共做 $N$ 次 rollout，分给 $N/G$ 道题、每题 $G$ 次。至少有一次做对的题与角色配对的期望个数是 $(N/G)\,C(G)$，它对 $G$ 单调不增，在 $G=1$ 时最大，等于 $Np$。
+\end{corollary}
+
+\begin{proof}
+由命题~\ref{prop:explore} 的结论 1，$C(G)=p\sum_{k=0}^{G-1}r(k)$，所以 $(N/G)\,C(G)=Np\cdot\frac1G\sum_{k=0}^{G-1}r(k)$。$r$ 单调不增，它的前 $G$ 项平均值对 $G$ 也不增，$G=1$ 时为 $r(0)=1$。
+\end{proof}
+
+一组 $G$ 次 rollout 里有对有错，组内的比较才有信号。这种组的概率是 $1-\E[\lambda^G]-\E[(1-\lambda)^G]$，$G=2$ 时等于 $2(1-\icc)\,p(1-p)$。
+
+推论只数做对的输出，没有数“做对并且被验证”。较前角色的输出要被验证，后面各角色都得被覆盖，每次 rollout 平均可用的配对数是 $\frac1G\,C_h(G)\prod_{j>h}C_j(G)$，它对 $G$ 不一定单调：各次独立、两个角色、$p=0.1$ 时，$G=1$ 是 $0.010$，$G=2$ 是 $0.018$。$G>1$ 还有两处用处：合并同题的卡片做倒推验证（定理~\ref{thm:frailty}），给一阶那一步提供角色基线（命题~\ref{prop:firstorder}）。两处需要的 $G$ 都不大。
+
+\section{新的正确输出从哪里来}
+
+按测量支持的程度排列。
+
+\paragraph{一、新题。}每次 rollout 做对的概率就是 $p$。只需要批次里题多、每题的 rollout 少。
+
+\paragraph{二、换一种证据划分。}段落分给 reader 的方式不同，reader 看到的东西不同，$\lambda$ 可能跟着变。现有记录里能比的只有不同宽度。
+
+\begin{datacheck}
+合并后的覆盖率与独立值之比（事实~\ref{fact:pool}）：换宽度是 $0.48/0.65=0.74$（\qwen{}）和 $0.48/0.60=0.80$（\gemma{}），同一划分重复四次是 $0.562/0.905=0.62$。
+\end{datacheck}
+
+\paragraph{三、同一个模型的慢速单 agent 模式。}单个 agent 拿到全部段落、允许写出推理时，答对率高于 swarm 的每次 rollout（事实~\ref{fact:oneagent}）。它答对的一次运行不是 swarm 策略成功后验的样本：观测和输出格式都不同，定理~\ref{thm:posterior} 不适用，答对也不保证每一跳都对。它只能当外来的监督目标，前提是能把它的文字对到各角色的卡片上。
+
+\paragraph{四、采样温度。}记录里 reader 的采样温度是 $0.7$。提高温度可能降低组内相关，也可能同时降低 $p$。
+
+\section{自举的一个模型}
+
+把策略能做对的题与角色配对所占的份额记为 $u_n$，$n$ 是已做过的更新次数。假设每次更新把还不会做的配对转化掉固定的比例 $g$，则
+\[
+u_{n+1}=u_n+g\,(1-u_n)\quad\Longrightarrow\quad u_n=1-(1-u_0)(1-g)^n ,
+\]
+达到份额 $u$ 需要 $n=\log\frac{1-u}{1-u_0}\big/\log(1-g)$ 次更新。$g$ 是训练里第一个要量的量。
+
+\paragraph{量 $g$ 时要扣掉什么。}更新之后，把更新前 $G$ 次都没做对的配对再跑 $G'-G$ 次，量到做对的比例 $a$。不做更新、只换随机种子再跑，这些配对里也有一部分做对，比例是
+\[
+b=\frac{C(G')-C(G)}{1-C(G)} .
+\]
+设被转化的配对在重跑里做对的概率是 $q$，按上面的模型 $a=g\,q+(1-g)\,b$，所以
+\[
+g=\frac{a-b}{q-b},
+\]
+$q=1$ 时 $g=(a-b)/(1-b)$。$q$ 也要量；只报 $a-b$ 会低估 $g$。
+
+$g$ 明显大于零时，新题这一个来源就够。$g$ 接近零时，不会做的那部分需要外来的正样本：构造（第~\ref{ch:construct}~章）和慢速模式。
+
+\begin{prediction}
+\begin{itemize}
+\item 按最后一跳的拟合 $\BetaD(0.238,0.296)$\chk{S2}，第 $2$ 次、第 $3$ 到 $4$ 次、第 $5$ 到 $8$ 次、第 $9$ 到 $16$ 次 rollout 平均每次新增的覆盖是 $0.086$、$0.036$、$0.015$、$0.006$，新题的一次 rollout 是 $0.445$。
+\item 同样 $128$ 次 rollout：$32$ 道题各 $4$ 次，最后一跳至少上板一次的是 $0.562\times32=18$ 道（实测）；$128$ 道题各 $1$ 次，比例不变时是 $0.445\times128\approx57$ 道。
+\item 两跳的题按量到的覆盖率算 $\frac1G\,C_1(G)\,C_2(G)$，$G=1,2,4$ 时是 $0.25$、$0.17$、$0.10$（理想链接下的上限），仍是 $G=1$ 最大。
+\item 四次都没做对的配对再跑四次，不做更新时做对的比例按拟合是 $(0.665-0.604)/(1-0.604)\approx0.15$；量 $g$ 时要同时跑一组不更新的对照。
+\item $u_0$ 可用四次里至少上板一次的比例近似（事实~\ref{fact:pool}）；$g$ 未知，也没有理由是常数。
+\end{itemize}
+\end{prediction}
+
+\begin{openitem}
+\begin{itemize}
+\item 换宽度同时改变了每个 reader 的证据量，两组数据的题也不同；固定宽度、只换划分的测量没有做过。
+\item 慢速模式的输出是一段连续的文字，把它对到各角色的 reader 和句子上的准确率未知。
+\item 慢速模式答对的题与 swarm 做不出的题重合多少，没有量过。
+\item 温度对 $\icc$ 和 $p$ 的影响没有对照运行。
+\end{itemize}
+\end{openitem}

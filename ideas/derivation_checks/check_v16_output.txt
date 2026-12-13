@@ -1,0 +1,14 @@
+S1 D=1: max|E[LCO]-gradJ| = 8.65e-12  max|E[broadcast]-gradJ| = 8.65e-12
+S2 D=1 lambda=0.3: max|E[LCO]-gradJ_lambda| = 7.79e-12
+S5 D=1: max |credit| on NONE/ECHO outputs = 0.00e+00
+S1 D=2: max|E[LCO]-gradJ| = 1.19e-11  max|E[broadcast]-gradJ| = 1.19e-11
+S2 D=2 lambda=0.3: max|E[LCO]-gradJ_lambda| = 1.27e-11
+S5 D=2: max |credit| on NONE/ECHO outputs = 0.00e+00
+S3 gamma=0.5: max|bias| = 1.778e-03; bias norm on D row = 3.557e-03, on other rows = 4.810e-11
+S3 gamma=1.5: max|bias| = 5.687e-03; bias norm on D row = 1.137e-02, on other rows = 5.583e-11
+S4 D=0: Var(broadcast) = 0.1272  Var(LCO) = 0.1332  ratio = 0.96
+S4 D=1: Var(broadcast) = 0.2120  Var(LCO) = 0.1329  ratio = 1.59
+S4 D=2: Var(broadcast) = 0.2891  Var(LCO) = 0.1301  ratio = 2.22
+S4 D=3: Var(broadcast) = 0.3552  Var(LCO) = 0.1250  ratio = 2.84
+S4 D=4: Var(broadcast) = 0.4125  Var(LCO) = 0.1187  ratio = 3.48
+S6 D=1: max|E[sibling RLOO]-gradJ| on W row = 2.35e-12; other rows of the sibling estimator = 0.0e+00

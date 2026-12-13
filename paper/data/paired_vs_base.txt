@@ -1,0 +1,5 @@
+OURS vs BASE EM: n=50 diff +0.160 [+0.020, +0.300] | OURS only right 12, BASE only right 4
+MAGRPO8 vs BASE EM: n=50 diff +0.000 [-0.100, +0.100] | MAGRPO8 only right 4, BASE only right 4
+CCPO vs BASE EM: n=50 diff +0.040 [-0.080, +0.160] | CCPO only right 6, BASE only right 4
+SHARP4 vs BASE EM: n=50 diff +0.060 [-0.100, +0.220] | SHARP4 only right 9, BASE only right 6
+MAPPO vs BASE EM: n=50 diff -0.060 [-0.180, +0.060] | MAPPO only right 4, BASE only right 7

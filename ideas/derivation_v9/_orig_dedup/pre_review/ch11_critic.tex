@@ -1,0 +1,227 @@
+\chapter{Rubric 是评论家}\label{ch:critic}
+
+\begin{essence}
+rubric 是评论家 $c_\theta(\phi)=\Prob_\theta(t=1\mid\phi)$。$\nabla_\theta p_h=\E[c_\theta(\phi)\,\score]+\E[\Cov_\theta(t,\score\mid\phi)]$，rubric 奖励只拿到第一项；特征充分时第二项为零。
+已验证的输出用来校准评论家，条件是给定特征时“能不能被验证”与“做没做对”无关。
+运行时一张卡片在 $c>c^{\star}=\Delta^{-}/(\Delta^{+}+\Delta^{-})$ 时发出，用的是同一个条件概率。
+\end{essence}
+
+\section{特征与评论家的定义}
+
+\begin{definition}[rubric 的特征]\label{ch11:def:features}
+一条输出的 rubric 特征 $\phi$ 是一组由机器从这条输出、它的作者手里的证据和黑板算出的量。本稿用到的有：
+\begin{itemize}
+\item 机检结果：通过，或者未通过及其原因（格式、引文不在自己的证据里、答案片段不在引文里、重复）；
+\item 键是否与题目里的某个实体或黑板上某张卡片的值相同；
+\item 板上有没有答案卡片，这条输出是否接到了已验证的链上；
+\item 这条输出的答案片段是否被后来的卡片引用。
+\end{itemize}
+前两项在这条输出写出时就能算，运行时也有。第三项用到标准答案，只在训练时有；它本身就是验证的结果，决定了下文的验证指示 $e$，所以不进入命题~\ref{prop:calib} 里拿来校准的特征。第四项要等这一回合结束才知道。
+\end{definition}
+
+特征不读逐跳标注，也不读正确答案是哪一段证据给出的。
+
+固定一个角色 $h$。一次决策是一对 $(x,a)$：$x$ 是这道题连同这一回合里除本条输出以外的全部随机性（其他输出用的参数固定），$o_x$ 是其中本角色行动时看得到的部分，$a\sim\pol(\cdot\mid o_x)$ 是输出。做对与否 $t=t(x,a)\in\{0,1\}$ 和特征 $\phi=\phi(x,a)$ 都是 $(x,a)$ 的函数，$\phi$ 取有限多个值。
+
+\begin{definition}[评论家]\label{ch11:def:critic}
+在当前策略 $\pol$ 下，
+\[
+c_\theta(\phi_0)=\Prob_\theta\big(t=1\mid\phi=\phi_0\big)=\frac{\sum_{(x,a):\,\phi(x,a)=\phi_0}\Prob(x)\,\pol(a\mid o_x)\,t(x,a)}{\sum_{(x,a):\,\phi(x,a)=\phi_0}\Prob(x)\,\pol(a\mid o_x)} .
+\]
+\end{definition}
+
+评论家依赖 $\theta$：同一个特征格子里装着哪些输出，由当前策略决定。本章的梯度都是对参数在角色 $h$ 自己这一步里的出现求导，$x$ 的分布固定（定理~\ref{thm:pg}）。
+
+\section{用 rubric 当奖励时，梯度是什么}
+
+\begin{theorem}[rubric 梯度的分解]\label{thm:critic}
+设 $(x,a)$ 取有限多个值，$\pol$ 对 $\theta$ 可微，每个特征值在当前策略下出现的概率为正。记 $\score=\nabla_\theta\log\pol(a\mid o_x)$。则
+\begin{enumerate}
+\item $p_h(\theta)=\E_\theta\big[c_\theta(\phi)\big]$；
+\item $\nabla_\theta p_h=\E_\theta\big[c_\theta(\phi)\,\score\big]+\E_\theta\big[\nabla_\theta c_\theta(\phi)\big]$；
+\item $\nabla_\theta c_\theta(\phi_0)=\Cov_\theta\big(t,\score\mid\phi=\phi_0\big)$，所以第二项等于 $\E_\theta\big[\Cov_\theta(t,\score\mid\phi)\big]$；
+\item 若 $t(x,a)$ 只通过 $\phi(x,a)$ 依赖于 $(x,a)$，则 $c_\theta$ 不依赖 $\theta$，第二项为零，$\nabla_\theta p_h=\E_\theta[c(\phi)\,\score]$。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+记 $D_\theta(\phi_0)=\sum_{\phi(x,a)=\phi_0}\Prob(x)\pol(a\mid o_x)$，$N_\theta(\phi_0)=\sum_{\phi(x,a)=\phi_0}\Prob(x)\pol(a\mid o_x)t(x,a)$，于是 $c_\theta=N_\theta/D_\theta$，$D_\theta(\phi_0)>0$。
+
+第 1 条。$p_h(\theta)=\sum_{\phi_0}N_\theta(\phi_0)=\sum_{\phi_0}D_\theta(\phi_0)c_\theta(\phi_0)=\E_\theta[c_\theta(\phi)]$。
+
+第 2 条。对上式求导，$\nabla p_h=\sum_{\phi_0}c_\theta(\phi_0)\nabla D_\theta(\phi_0)+\sum_{\phi_0}D_\theta(\phi_0)\nabla c_\theta(\phi_0)$。由 $\nabla\pol=\pol\,\score$，$\nabla D_\theta(\phi_0)=\E_\theta\big[\score\,\ind{\phi=\phi_0}\big]$，所以第一个和是 $\E_\theta[c_\theta(\phi)\,\score]$，第二个和是 $\E_\theta[\nabla_\theta c_\theta(\phi)]$。
+
+第 3 条。同理 $\nabla N_\theta(\phi_0)=\E_\theta[t\,\score\,\ind{\phi=\phi_0}]$。于是
+\begin{align*}
+\nabla c_\theta(\phi_0)&=\frac{\nabla N_\theta}{D_\theta}-\frac{N_\theta}{D_\theta}\cdot\frac{\nabla D_\theta}{D_\theta}
+=\E_\theta[t\,\score\mid\phi_0]-c_\theta(\phi_0)\,\E_\theta[\score\mid\phi_0]\\
+&=\Cov_\theta(t,\score\mid\phi=\phi_0).
+\end{align*}
+
+第 4 条。若 $t(x,a)=\tau(\phi(x,a))$，则 $N_\theta(\phi_0)=\tau(\phi_0)D_\theta(\phi_0)$，$c_\theta(\phi_0)=\tau(\phi_0)$ 对所有 $\theta$ 成立。
+\end{proof}
+
+第一项是把 $c_\theta(\phi)$ 冻结当奖励时的策略梯度，第二项是校准随策略的漂移。rubric 对同一个格子里的输出一视同仁，所以只拿到 $\E[t\,\score]$ 里格子之间的部分。
+
+把“机检通过”记为 $1$ 是把一个特征当成了概率：宽度 $16$ 时通过机检上板的卡片里，带标注事实的是 $51/191$（\qwen）和 $50/124$（\gemma）\meas{A6}。评论家把这个比例本身当作功劳，并随策略更新。
+
+\begin{corollary}[验证与 rubric 合用时的偏差]\label{ch11:cor:bias}
+设一条输出以概率 $Q$ 被验证，验证与否和 $(x,a)$ 独立。功劳取为：已验证时用 $t$，未验证时用 $c_\theta(\phi)$。则
+\[
+\E_\theta\big[\text{功劳}\cdot\score\big]=\nabla_\theta p_h-(1-Q)\,\E_\theta\big[\Cov_\theta(t,\score\mid\phi)\big].
+\]
+\end{corollary}
+
+\begin{proof}
+期望是 $Q\,\E[t\,\score]+(1-Q)\,\E[c_\theta(\phi)\,\score]$。$\E[t\,\score]=\nabla p_h$。由定理第 2、3 条，$\E[c_\theta(\phi)\,\score]=\nabla p_h-\E[\Cov(t,\score\mid\phi)]$。
+\end{proof}
+
+\begin{remark}[格子取多细]\label{ch11:rem:cells}
+特征分得越细，$\Rsq_\phi=\Var(\E[t\mid\phi])/\Var(t)$ 不减。代价在估计上：一个格子里做对的比例要从落在这个格子里的已验证输出估计，$n$ 条输出里这样的样本平均有 $n\,Q\,\Prob(\phi=\phi_0)$ 条，估计值的方差约为 $c(\phi_0)\big(1-c(\phi_0)\big)/\big(n\,Q\,\Prob(\phi=\phi_0)\big)$。$Q$ 小的角色最需要评论家，也是标签最少的角色。
+\end{remark}
+
+只用 rubric 当奖励而不重新校准时，策略可以学着产出特征好看的输出，格子里做对的比例下降而不被察觉。
+
+\section{后验记功：均值不变，方差不增}
+
+设 $\mathcal{G}$ 是记功时拿来取条件的一组量（输出本身、它的特征等），得分 $\score$ 是它们的函数。$\mathcal{G}$ 是 $\obs$ 的一部分；$\obs$ 里的验证结果单独用 $e$ 和 $e\,t$ 表示。验证指示 $e$ 与 $(t,\mathcal{G})$ 独立，$\Prob(e=1)=Q$。考虑三种功劳：
+\[
+C^{\mathrm{o}}=t,\qquad C^{\mathrm{p}}=e\,t+(1-e)\,\E[t\mid\mathcal{G}],\qquad C^{\mathrm{r}}=e\,t+(1-e)\,\E[t\mid\phi],
+\]
+其中 $\phi$ 是 $\mathcal{G}$ 的函数，一般比 $\mathcal{G}$ 粗。$C^{\mathrm{o}}$ 是对错全知时的功劳，$C^{\mathrm{p}}$ 是后验记功，$C^{\mathrm{r}}$ 是只按 rubric 特征取条件的记功。
+
+\begin{proposition}[后验记功]\label{prop:rb}
+对得分的每个分量 $\sigma$：
+\begin{enumerate}
+\item $\E[C^{\mathrm{p}}\sigma]=\E[C^{\mathrm{o}}\sigma]$；
+\item $\Var(C^{\mathrm{p}}\sigma)=\Var(C^{\mathrm{o}}\sigma)-(1-Q)\,\E\big[\sigma^2\,\Var(t\mid\mathcal{G})\big]$。因此后验记功的方差不超过全知记功的方差，随 $Q$ 线性上升，$Q=1$ 时两者相等，这时 $C^{\mathrm{p}}=C^{\mathrm{o}}$；
+\item $\E[C^{\mathrm{r}}\sigma]=\E[C^{\mathrm{o}}\sigma]-(1-Q)\,\E\big[\Cov(t,\sigma\mid\phi)\big]$。只要同一个特征值下的各条输出做对的机会不同，并且这种差别与得分相关，$C^{\mathrm{r}}$ 就有偏。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+记 $\mathcal{G}'$ 为 $\mathcal{G}$、$e$、$et$ 合起来的信息。在 $\{e=1\}$ 上 $\E[t\mid\mathcal{G}']=t$；在 $\{e=0\}$ 上，由 $e$ 的独立性 $\E[t\mid\mathcal{G}']=\E[t\mid\mathcal{G}]$。所以 $C^{\mathrm{p}}=\E[t\mid\mathcal{G}']$，$C^{\mathrm{p}}\sigma=\E[t\sigma\mid\mathcal{G}']$。
+
+第 1 条是全期望性质。第 2 条用全方差公式，$\{e=1\}$ 上条件方差为零，
+\[
+\Var(t\sigma)-\Var\big(\E[t\sigma\mid\mathcal{G}']\big)=\E\big[\sigma^2(1-e)\Var(t\mid\mathcal{G})\big]=(1-Q)\,\E\big[\sigma^2\Var(t\mid\mathcal{G})\big].
+\]
+第 3 条，
+\begin{align*}
+\E[C^{\mathrm{r}}\sigma]&=Q\,\E[t\sigma]+(1-Q)\,\E\big[\E[t\mid\phi]\,\sigma\big],\\
+\E\big[\E[t\mid\phi]\,\sigma\big]&=\E\big[\E[t\mid\phi]\,\E[\sigma\mid\phi]\big]=\E[t\sigma]-\E\big[\Cov(t,\sigma\mid\phi)\big].
+\end{align*}
+\end{proof}
+
+给定题目和输出，$t$ 是确定的，$\E[t\mid\mathcal{G}]$ 在未验证时算不出来。能算的是 $C^{\mathrm{r}}$，代价是第 3 条里的偏差；第 1、2 条描述的是评论家逼近的目标。
+
+\begin{proposition}[融合记功的 $\Rsq$]\label{prop:fused}
+在命题~\ref{prop:rb} 的设定下，$C^{\mathrm{p}}$ 对 $t$ 的解释比例是
+\[
+\Rsq(C^{\mathrm{p}})=\frac{\Var(C^{\mathrm{p}})}{\Var(t)}=Q+(1-Q)\,\Rsq_{\mathcal{G}},\qquad \Rsq_{\mathcal{G}}=\frac{\Var(\E[t\mid\mathcal{G}])}{\Var(t)} .
+\]
+把 $\mathcal{G}$ 换成 $\phi$，同一个式子对 $C^{\mathrm{r}}$ 成立，$\Rsq_{\mathcal{G}}$ 换成 $\Rsq_{\phi}$。
+\end{proposition}
+
+\begin{proof}
+记 $p=\E t$。$C^{\mathrm{p}}-p=e\,(t-p)+(1-e)\big(\E[t\mid\mathcal{G}]-p\big)$。因为 $e(1-e)=0$，平方后交叉项消失；再用 $e$ 的独立性，
+\[
+\Var(C^{\mathrm{p}})=Q\,\Var(t)+(1-Q)\,\Var\big(\E[t\mid\mathcal{G}]\big).
+\]
+对 $C^{\mathrm{r}}$ 的证明相同。
+\end{proof}
+
+两个命题与精确枚举一致 \chk{S10}：$Q=0,\,0.3,\,0.6,\,1$ 时，只按特征记功的偏差是 $0.0294$、$0.0206$、$0.0118$、$0$，$\Rsq(C^{\mathrm{p}})$ 是 $0.2720$、$0.4904$、$0.7088$、$1.0000$。
+
+$Q$ 由第~\ref{ch:erasure}~章和第~\ref{ch:pooling}~章给出，rubric 填的是剩下的 $(1-Q)\Rsq_\phi$：最后一个角色 $Q=1$，用不上 rubric；第一个角色 $Q$ 最小，靠它最多。两个命题都假定 $e$ 与 $(t,\mathcal{G})$ 独立。后面的角色读得到本角色输出时（备注~\ref{ch09:rem:reads}），没被验证本身是做错的证据，未验证时的功劳应当取 $\E[t\mid\mathcal{G},e=0]$，它低于 $\E[t\mid\mathcal{G}]$。
+
+\section{用已验证的输出校准}
+
+\begin{proposition}[在已验证的输出上校准]\label{prop:calib}
+设 $\Prob(e=1\mid\phi)>0$。记 $\hat c(\phi)=\Prob(t=1\mid\phi,e=1)$ 为只在已验证的输出上估计出的评论家，$r_1(\phi)=\Prob(e=1\mid t=1,\phi)$，$r_0(\phi)=\Prob(e=1\mid t=0,\phi)$。则
+\[
+\hat c=\frac{c\,r_1}{c\,r_1+(1-c)\,r_0},\qquad \hat c-c=\frac{c\,(1-c)\,(r_1-r_0)}{c\,r_1+(1-c)\,r_0}.
+\]
+$0<c<1$ 时，$\hat c=c$ 当且仅当 $r_1=r_0$，即给定特征时能否被验证与做没做对无关。$r_1>r_0$ 时 $\hat c>c$。
+\end{proposition}
+
+\begin{proof}
+由贝叶斯公式，$\Prob(t=1\mid\phi,e=1)=c\,r_1/\Prob(e=1\mid\phi)$，分母是 $c\,r_1+(1-c)\,r_0$。相减，分子是 $c\,r_1-c\,\big(c\,r_1+(1-c)\,r_0\big)=c\,(1-c)\,(r_1-r_0)$。分母为正，$0<c<1$ 时符号由 $r_1-r_0$ 决定。
+\end{proof}
+
+倒推验证里 $e=E_h$。在定理~\ref{thm:erasure} 的设定下，对不依赖后面角色的特征有 $r_1=r_0=Q_h$，校准无偏。三种情形里这个等式不成立。
+\begin{itemize}
+\item 特征本身决定了 $e$。定义~\ref{ch11:def:features} 的第三项取定以后 $\Prob(e=1\mid\phi)$ 只能是 $0$ 或 $1$，没被验证的格子里 $\hat c$ 没有定义。理想设定下“有起点却没接上”就是验证为错；“没有起点”的格子用其余特征 $\phi^{-}$ 上的 $\hat c(\phi^{-})$，依据是 $E_h$ 与 $(t_h,\phi^{-})$ 独立。
+\item 后面的角色读得到本角色的输出（备注~\ref{ch09:rem:reads}）。这时 $r_1=q_1>r_0=q_0$；按那条备注的算例 $q_1=0.72$、$q_0=0.30$，$c=0.5$ 的格子被估成 $0.36/0.51\approx0.71$。
+\item 题目有难易。容易的题上本角色和后面的角色都更容易对，同样有 $r_1>r_0$。玩具算例 \chk{S11}：真实的 $\Prob(t=1\mid\phi=1)$ 是 $0.711$，估计值是 $0.811$。已保存的记录里第一跳和最后一跳上板的相关弱而偏正（事实~\ref{fact:indephops}），幅度没有测量。
+\end{itemize}
+
+\section{已保存的黑板上的一次探索性核对}
+
+\begin{datacheck}
+六组记录上四种功劳与“这条输出是否带来一个标注的事实”的题内中心化相关系数 \meas{A6}；标注只用来算相关。四种功劳依次是：机检通过记 $1$；被倒推验证记 $1$（第~\ref{ch09:sec:data}~节的替代版本）；已验证记 $1$、上板未验证记 $0.25$；同上但记 $0.5$。后两种是 $C^{\mathrm{r}}$ 的最粗形式。最后一列是上板而未验证的卡片里带标注事实的比例。
+\begin{center}\small
+\begin{tabular}{lc|cccc|c}
+\toprule
+模型 & 宽度 & 机检 & 只算验证 & 加 $0.25$ & 加 $0.5$ & 未验证里带事实的 \\
+\midrule
+\qwen & 2 & 0.709 & 0.298 & 0.655 & 0.724 & 40/69（0.58） \\
+\qwen & 4 & 0.641 & 0.209 & 0.626 & 0.655 & 43/91（0.47） \\
+\qwen & 8 & 0.628 & 0.339 & 0.591 & 0.645 & 44/110（0.40） \\
+\qwen & 16 & 0.490 & 0.442 & 0.562 & 0.553 & 35/166（0.21） \\
+\gemma & 4 & 0.687 & 0.559 & 0.732 & 0.756 & 26/64（0.41） \\
+\gemma & 16 & 0.607 & 0.575 & 0.689 & 0.687 & 29/98（0.30） \\
+\bottomrule
+\end{tabular}
+\end{center}
+只算已验证的一列在六格里都低于机检：$Q$ 小时 $\Rsq$ 主要靠 $(1-Q)\Rsq_\phi$（命题~\ref{prop:fused}）。常数取 $0.5$ 时六格都高于机检，取 $0.25$ 时三格高、三格低。按命题这个常数应当是最后一列的比例，它在 $0.21$ 到 $0.58$ 之间。两个常数是事先随手取的，相关系数没有算区间。
+\end{datacheck}
+
+特征再分细一步：宽度 $16$ 时，板上有答案卡片而自己没接上的未验证卡片里，带标注事实的是 $5/36$（\qwen）和 $6/34$（\gemma）；板上没有答案卡片时是 $30/130$ 和 $23/64$。这两个格子里没有一条输出被验证，命题~\ref{prop:calib} 的办法估计不出它们。
+
+\section{运行时：一张卡片发不发}
+
+发错的卡片有代价：黑板上多一张无关的卡片，回答者选中正确那张的机会可能下降（事实~\ref{fact:rivals}）。
+
+\begin{proposition}[发卡门槛]\label{prop:threshold}
+设不发这张卡片时团队答对的概率是 $J_0$。发出之后，若它是需要的，答对的概率是 $J_0+\Delta^{+}$；若不是，答对的概率是 $J_0-\Delta^{-}$；$\Delta^{+},\Delta^{-}\ge0$ 且不同时为零。这里“需要”指它做对并且它的角色属于 $\needed$。设根据写出时可见的特征，它是需要的概率为 $c$。则发出这张卡片使答对的概率上升，当且仅当
+\[
+c>c^{\star}=\frac{\Delta^{-}}{\Delta^{+}+\Delta^{-}} .
+\]
+\end{proposition}
+
+\begin{proof}
+发出后答对的概率是 $c\,(J_0+\Delta^{+})+(1-c)(J_0-\Delta^{-})=J_0+c\,\Delta^{+}-(1-c)\,\Delta^{-}$。它大于 $J_0$ 等价于 $c\,(\Delta^{+}+\Delta^{-})>\Delta^{-}$。
+\end{proof}
+
+要算 $\Delta^{-}$，需要一个“回答者在多少张无关卡片里还能选对”的模型。取最简单的一种：板上有 $R$ 张无关卡片时选对的概率是 $s(R)=1/(1+\omega R)$，$\omega>0$。多发一张无关卡片的代价是 $s(R)-s(R+1)$ 乘以正确卡片在板上的概率；$R$ 是随机的，要对它取期望。
+
+\begin{lemma}[对无关卡片数取期望]\label{ch11:lem:luce}
+设 $R\sim\Bin(n,f)$，$\omega>0$。则
+\[
+\E\Big[\frac{1}{1+\omega R}\Big]=\int_0^1\big(1-f+f\,u^{\omega}\big)^{n}\,du .
+\]
+$\omega=1$ 时右端等于 $\dfrac{1-(1-f)^{n+1}}{(n+1)\,f}$。
+\end{lemma}
+
+\begin{proof}
+对 $r\ge0$，$\int_0^1u^{\omega r}\,du=1/(1+\omega r)$，所以 $\E[1/(1+\omega R)]=\E\int_0^1u^{\omega R}\,du$。被积函数非负，交换期望与积分；$\E[u^{\omega R}]$ 是二项分布的概率母函数在 $u^{\omega}$ 处的值 $(1-f+f\,u^{\omega})^n$。$\omega=1$ 时令 $w=1-f+fu$，$\int_0^1(1-f+fu)^n\,du=\frac1f\int_{1-f}^{1}w^n\,dw=\frac{1-(1-f)^{n+1}}{(n+1)f}$。五组 $(n,f,\omega)$ 上两端的最大绝对差是 $4.0\times10^{-9}$ \chk{S13}。
+\end{proof}
+
+\section{训练和运行用同一个量}
+
+训练时，一条没被验证的输出的功劳是 $c(\phi)$，$\phi$ 包含回合结束后才知道的特征。运行时，一张卡片发不发，看 $c^{\mathrm{run}}(\phi^{\mathrm{run}})=\Prob(t=1\mid\phi^{\mathrm{run}})$ 是否超过 $c^{\star}$，$\phi^{\mathrm{run}}$ 只含写出时就能算的特征（定义~\ref{ch11:def:features} 的前两项）；这里假定这个角色在 $\needed$ 里。$\phi^{\mathrm{run}}$ 是 $\phi$ 的一部分，所以
+\[
+c^{\mathrm{run}}(\phi^{\mathrm{run}})=\E\big[c(\phi)\mid\phi^{\mathrm{run}}\big].
+\]
+两处是同一个事件的条件概率，在同一批已验证的输出上校准，区别只在取条件的信息有多少。训练层面与运行层面的 rubric 同步，指的就是这一点。
+
+若运行时用另一套规则 $c'$，$c$ 高而 $c'$ 低的输出被训练鼓励却发不出去，$c'$ 高而 $c$ 低的输出发得出去却从未被鼓励。用同一个量时 $\E[c(\phi)-c^{\mathrm{run}}\mid\phi^{\mathrm{run}}]=0$，系统性的错位没有了；逐条输出上两者仍会不同。同步不保证 $c$ 校准得准，也不消除推论~\ref{ch11:cor:bias} 里的偏差。
+
+\begin{openitem}
+\begin{itemize}
+\item 现有卡片格式下已验证的输出全是正例，估计不出 $\Prob(t=1\mid\phi,e=1)$；两面的标签要靠带键字段的卡片格式或第~\ref{ch:construct}~章的事后构造。
+\item 评论家多久重估一次、每次需要多少已验证的输出，没有测量。
+\item $s(R)$ 没有在数据上检验（事实~\ref{fact:rivals}）。$\Delta^{+}$ 和 $\Delta^{-}$ 可以直接测：对同一块黑板加上或拿掉一张卡片，让回答者重新作答。
+\end{itemize}
+\end{openitem}

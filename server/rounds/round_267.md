@@ -1,0 +1,3 @@
+Amendment 25 E0 is complete. I froze the [H300 manifest](/workspace/arr_swarm/results/a25/H300.json) and recorded that deleting a card made a saved duplicate pass validation for 599 of 4,592 cards (13.04%). R2’s 5% prediction failed. The [report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) documents the sample’s overlap with earlier project splits and how the CPU audit classified changes to MORE calls.
+
+E1 is queued after 26 CPU tests passed. E2 is staged to follow it. [Q42](/workspace/arr_swarm/QUESTIONS.md:159) records the E3 sampling shortfall, with one eligible wave-3+ card out of the 40 planned. Stage 2B remains on hold.

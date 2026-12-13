@@ -1,0 +1,1 @@
+The A79 GPU release marker is still absent. Amendment 31’s initial Qwen3.5-9B runs remain staged, and no job was launched. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

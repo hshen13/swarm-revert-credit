@@ -1,0 +1,87 @@
+=== z1 200 ['"own behavior"', 'predict*', 'language model*'] total 6
+2611.18747 | November 2026 | Video-as-Experience: Learning Computer Use via Audio-Visual Understanding
+2610.12872 | October 2026 | Collaborative Theory of Mind: Learning to Self-Revise by Anticipating User Responses
+2609.09899 | September 2026 | Strangers to Themselves: What Language Models Say About Themselves Is Generic
+2607.25816 | July 2026 | Speculate While You Reason: Teaching Agents to Predict Their Next Tool Call via Joint Agent-Speculator RL
+2606.18327 | June 2026 | Self-CTRL: Self-Consistency Training with Reinforcement Learning
+2604.06422 | April 2026 | When to Call an Apple Red: Humans Follow Introspective Rules, VLMs Don't
+=== z2 200 ['"own behaviour"', 'predict*'] total 0
+=== z3 200 ['"self-prediction"'] total 23
+2611.28632 | November 2026 | Self-prediction residuals improve single-pass detection of wrong-object boxes in grounded vision-language models
+2611.02476 | November 2026 | GigaSpeech 3: Scaling Multi-Dialect Arabic Speech Recognition with Weakly Labeled Data
+2610.38901 | October 2026 | Geometric Time Score Estimators: Bridging Self-Predictive Representations and Generative Occupancy Models For Reinforcement Learning
+2610.33310 | October 2026 | Exploring Joint-Embedding Predictive Architectures for Self-Supervised Representation Learning of Powder X-ray Diffraction Patterns
+2610.20592 | October 2026 | GeoThinker-$F$: Endogenous Predictive World Representations for Fast Spatial Intelligence
+2610.06545 | October 2026 | Empirical Variational Autoencoder
+2610.04566 | October 2026 | RiskFly: Frustum-Aligned Spatio-Temporal Risk Fields for One-Stage Agile Flight in Dynamic Clutter
+2609.18034 | September 2026 | IRIS: Implicit Rendering Matters for Pose-Free Novel View Synthesis
+2609.17251 | September 2026 | Persistent Recurrent Memory Between Transformer Layers - Improves Language Model Generalization
+2609.09899 | September 2026 | Strangers to Themselves: What Language Models Say About Themselves Is Generic
+2608.24044 | August 2026 | JEPA-x: Cross-Predictive Physics Grounding for Forecastable Latent Dynamics
+2608.15573 | August 2026 | Not All History Helps: Velocity-Aware Selective Memory for Long-Horizon End-to-End Autonomous Driving
+2608.12719 | August 2026 | Error-Aware Reverse Auction Mechanism for Large Language Model Routing
+2608.09355 | August 2026 | Alpha as an Efficiency Signal: Visibility-Routed RGBA Image-to-Video Generation
+2608.05989 | August 2026 | Observation-Grounded Self-Predictive Reinforcement Learning for Visual Continuous Control
+2607.23565 | July 2026 | Anticipatory Risk-Guided Reinforcement Learning for Safe Flight Through Dynamic Clutter
+2606.21297 | June 2026 | NASDAQ: Normalized Observation Space Dynamics-Augmented Q-Learning
+2606.13848 | June 2026 | Temporally Consistent Graph Q-Networks for Intelligent Network Control
+2603.27455 | March 2026 | From None to All: Self-Supervised 3D Reconstruction via Novel View Synthesis
+2602.05845 | February 2026 | Self-Supervised Learning with a Multi-Task Latent Space Objective
+2602.04411 | February 2026 | Self-evolving Embodied AI
+2601.13155 | January 2026 | Probe and Skip: Self-Predictive Token Skipping for Efficient Long-Context LLM Inference
+2511.22226 | November 2025 | Embedded Universal Predictive Intelligence: a coherent framework for multi-agent learning
+=== z4 200 ['"own accuracy"'] total 7
+2611.32940 | November 2026 | Do Vision-Language Models Know Their Own Visual Weaknesses? Probing Capability-Level Metacognition
+2610.22016 | October 2026 | Close Enough is Nowhere Near: Fidelity-Consumability Decoupling in KV Caches
+2610.09371 | October 2026 | The Confidence Game: Strategic Miscalibration in Human-AI Delegation
+2610.03827 | October 2026 | The Score Is Not the Structure: Brain Alignment and Cross-Lingual Transfer
+2609.33886 | September 2026 | LLMs learn different forms of metacognition when trained to predict their own accuracy
+2609.01985 | September 2026 | When Agents Implement Systems: A Case Study in Defects, Detection, and Evaluation Rigor
+2605.06240 | May 2026 | Cumulative-Goodness Free-Riding in Forward-Forward Networks: Real, Repairable, but Not Accuracy-Dominant
+=== z5 200 ['"own performance"', 'language model*'] total 4
+2610.18010 | October 2026 | Fish Audio Drama 3 Technical Report
+2609.00549 | September 2026 | Skill Following: Evaluating Actual Skill Use in Retrieval-Enabled LLM Agents
+2604.10466 | April 2026 | ExpertEdit: Learning Skill-Aware Motion Editing from Expert Videos
+2603.18325 | March 2026 | Learning to Reason with Curriculum I: Provable Benefits of Autocurriculum
+=== z6 200 ['"self-knowledge"', 'benchmark'] total 8
+2611.10483 | November 2026 | They Can See It but Not Say It: Iterative Self Knowledge Re-expression in Visual Reasoning Relative Pose Identification
+2607.17765 | July 2026 | FIFA World Cup 2026 as a Contamination-Free Benchmark for LLM Forecasting Agents: Four Models, a Bookmaker, and 104 Matches
+2607.12125 | July 2026 | Faster AI, Uneven Frontier: Rapid Crossings, a Jagged Frontier, and the Repositioning of Human Judgment
+2605.10064 | May 2026 | MAGE: Multi-Agent Self-Evolution with Co-Evolutionary Knowledge Graphs
+2604.06422 | April 2026 | When to Call an Apple Red: Humans Follow Introspective Rules, VLMs Don't
+2604.04788 | April 2026 | From Sycophancy to Deception: A Unified Taxonomy for LLM Spontaneous Misalignment
+2509.20377 | September 2025 | SKILL-RAG: Self-Knowledge Induced Learning and Filtering for Retrieval-Augmented Generation
+2308.01030 | August 2023 | Optimizing Three Critical Factors for Practical and Effective OOD Detection Fine-Tuning
+=== z7 200 ['"privileged access"'] total 30
+2611.23330 | November 2026 | Training for sustainable scientific software in the AI era: from code production to scientific stewardship
+2611.20223 | November 2026 | Understanding Users' Security, Privacy, and Trust Concerns in Healthcare AI Systems
+2610.33671 | October 2026 | Extraction meets Distillation - cryptanalytic techniques to recover parameters from a Deep Neural Network
+2610.32226 | October 2026 | Democratic Accountability for Autonomous Systems: A Legislative Notification Framework and Comparative Institutional Design
+2610.31051 | October 2026 | Tilt-Rotor Quadcopter with Learned Residual Control and Mode-Dependent State Estimation
+2610.26671 | October 2026 | PACT: Plan-Augmented Coordination via Trace-Graphs for Dynamic Multi-Agent Combinatorial Optimization
+2610.20179 | October 2026 | Cross-Model In-Context Neurofeedback Reveals (Limited) Activation Control in LLMs
+2610.15995 | October 2026 | AutoSec-RAN: Specification-Grounded LLM Fine-Tuning for Automated Security Analysis of O-RAN
+2610.15513 | October 2026 | REPRO: Reflective Evolutionary Prompt Optimizer for Automated LLM Red-Teaming
+2610.03470 | October 2026 | CorrectGuard: Eyes-Off Correctness Estimation for Black-Box Security Guardrails
+2610.00557 | October 2026 | No One Architecture Fits All: A Cross-Environment Evaluation of Hierarchical Red Team Agents
+2609.18158 | September 2026 | Bridging the Opacity: Evidence-Backed Cross-Chain Transaction Correspondence Reconstruction Across Heterogeneous Blockchains
+2609.10627 | September 2026 | SoK: Privacy Attacks on Machine Learning via Explainable AI
+2609.09647 | September 2026 | Black-Box Red Teaming of Agentic AI: A Taxonomy-Driven Framework for Automated Risk Discovery
+2609.00904 | September 2026 | In-Context Neurofeedback: Can LLMs Control Their Internal Representations through Privileged Access?
+2608.30980 | August 2026 | Evaluating and Improving LLM Self-Modeling
+2608.02336 | August 2026 | Lost in Permissions: Exploring the Microsoft 365 App Ecosystem
+2607.16543 | July 2026 | A Control-Driven Framework for Secure SaaS Onboarding in Regulated Enterprises
+2606.29377 | June 2026 | Diagnosing and Repairing Factual Errors in RAG under Budget Constraints
+2606.24934 | June 2026 | Unprivileged Topology Certificates for Cloud GPU Attestation
+2606.16372 | June 2026 | MIPSBLEED: Uncovering Microarchitectural Timing Leaks in Pervasive Embedded Processors
+2606.06028 | June 2026 | Misaligned AI as a New Insider Risk
+2606.03714 | June 2026 | Don't Trust Us: A privacy-by-design android malware detection pipeline
+2605.26242 | May 2026 | Can LLMs Introspect? A Reality Check
+2605.13740 | May 2026 | Learning POMDP World Models from Observations with Language-Model Priors
+2603.12498 | March 2026 | Keys on Doormats: Exposed API Credentials on the Web
+2603.10937 | March 2026 | Quantifying Membership Disclosure Risk for Tabular Synthetic Data Using Kernel Density Estimators
+2601.21233 | January 2026 | Just Ask: Curious Code Agents Reveal System Prompts in Frontier LLMs
+2601.09232 | January 2026 | The Tragedy of Convenience: Cascading User-Data Leakage from SMS-Delivered URLs
+2412.06700 | December 2024 | Facade: High-Precision Insider Threat Detection Using Deep Contextual Anomaly Detection
+=== z8 200 ['"other models"', '"themselves"', 'predict*'] total 1
+2609.09899 | September 2026 | Strangers to Themselves: What Language Models Say About Themselves Is Generic

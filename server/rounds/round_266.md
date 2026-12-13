@@ -1,0 +1,1 @@
+A68 timing is complete in both reports. Stage 2B remains on hold under A49 because the pilot reached its cap before completing the required P‑1 screens and P‑5 R2 cost projections. No jobs were queued. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

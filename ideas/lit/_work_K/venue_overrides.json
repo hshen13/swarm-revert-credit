@@ -1,0 +1,3 @@
+{
+ "2103.03874": {"kind": "math", "rec": {"title": "Measuring Mathematical Problem Solving With the MATH Dataset", "authors": ["Dan Hendrycks", "Collin Burns", "Saurav Kadavath", "Akul Arora", "Steven Basart", "Eric Tang", "Dawn Song", "Jacob Steinhardt"], "booktitle": "Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks 1 (NeurIPS Datasets and Benchmarks 2021)", "year": "2021", "url": "https://datasets-benchmarks-proceedings.neurips.cc/paper_files/paper/2021/hash/be83ab3ecd0db773eb2dc1b0a17836a1-Abstract-round2.html", "src": "NeurIPS Datasets and Benchmarks 2021 proceedings index page"}}
+}

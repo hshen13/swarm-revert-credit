@@ -1,0 +1,25 @@
+1. Hard AND (lo = 0, hi = 1): the exact change of the success probability when one part is removed
+   has the same ceiling as the outcome itself, odds(p^K) / odds(p)
+   K    p     R2 enumerated   odds(p^K)/odds(p)
+   2  0.75     0.4286          0.4286
+   2  0.90     0.4737          0.4737
+   4  0.75     0.1543          0.1543
+   4  0.90     0.2120          0.2120
+   8  0.75     0.0371          0.0371
+   8  0.90     0.0840          0.0840
+  16  0.75     0.0034          0.0034
+  16  0.90     0.0253          0.0253
+
+2. Graded answerer (a part that is wrong multiplies the answer probability by lo/hi instead of 0)
+   observed with a small relative noise the probability-domain credit is not usable; here it is exact,
+   so both domains identify t_k. What differs is the SIZE of the signal the gradient sees:
+   K    lo/hi   mean |prob-domain credit| when part k is right   log-domain credit when right
+   4   0.5     0.20098                                         0.693
+   4   0.1     0.25136                                         2.303
+   4   0.01    0.25311                                         4.605
+  16   0.5     0.04048                                         0.693
+  16   0.1     0.01180                                         2.303
+  16   0.01    0.00834                                         4.605
+
+3. Additivity: sum of log-domain leave-one-out credits equals log P(B) - log P(empty board) exactly
+   max abs gap over all 2^6 boards: 1.1e-15

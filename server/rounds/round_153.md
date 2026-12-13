@@ -1,0 +1,1 @@
+BL-C3-8 saved one update and eight optimizer steps before its first link timed out. The second link is running. The remaining Amendment 24 baselines and A68 timing are staged in order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

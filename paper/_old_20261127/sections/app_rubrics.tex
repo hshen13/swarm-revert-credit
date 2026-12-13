@@ -1,0 +1,101 @@
+% sections/app_rubrics.tex  (Appendix F)
+% STUB. The candidate list and the estimator are fixed by the design (sections 5.1-5.3, 11.1 and 12.1).
+% The rubric wording, the judge prompts and all measured columns are filled from plan/rubrics/ and the pilot report.
+% FILL = an item that comes from the code, plan/ or a result JSON.
+
+\section{Rubrics, Judge and Calibration}
+\label{app:rubrics}
+
+\subsection{Candidate Rubrics}
+\label{app:rubrics-list}
+Table~\ref{tab:rubric-list} lists the \NRubrics{} candidates.
+A judge call grades one post, except for the round ranking, which reads the $N$ posts of a round together.
+The \NRubricsFree{} reference-free candidates are open to selection.
+Length and the problem checklist are measured as reference points: the first ignores content, and the second reads
+the reference solution.
+% Note: q_5 reads the other posts of the round and q_6 has an item on use in later rounds, so their output is not a
+% function of (p_r, m_{r,i}) alone, and the "used later" item is unavailable when the board is filtered right after
+% a round. See OUTLINE.md, issue D6.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llp{0.45\columnwidth}@{}}
+\toprule
+ & Rubric & Judge output \\
+\midrule
+$q_0$ & Length$^{\dagger}$ & number of tokens of the post, counted directly \\
+$q_1$ & Overall score & one score for the post \\
+$q_2$ & Useful & one yes/no answer \\
+$q_3$ & Fixed checklist & \ChecklistItems{} yes/no items: new information, verifiable, corrects an error,
+        avoids repetition, on task, moves toward the answer \\
+$q_4$ & Problem checklist$^{\dagger}$ & one yes/no item per step of the reference solution: does the post establish it \\
+$q_5$ & Round ranking & rank of the post among the $N$ posts of its round \\
+$q_6$ & Claims & claims extracted from the post, each judged correct, new, and used in later rounds \\
+\bottomrule
+\end{tabular}
+\caption{Candidate rubrics. A dagger marks the two reference points that are measured and reported but closed to
+selection: length is the trivial baseline, and the problem checklist is written from the reference solution of each
+training problem. The other rubrics use one wording for all problems.}
+\label{tab:rubric-list}
+\end{table}
+
+\subsection{Rubric Wording and Judge Prompts}
+\label{app:rubrics-wording}
+The wording of every rubric is written once on development problems and frozen.
+The frozen judge supplies the reward, and the judge role of the served model scores posts while the swarm runs
+(Section~\ref{sec:sync}).
+% FILL F.2.1  verbatim wording of q_1 .. q_6 and the output format the judge must follow.
+% FILL F.2.2  how the items of q_4 are derived from the reference solution (prompt and model), with one example.
+% FILL F.2.3  parsing rule for judge output and the share of outputs that parse, per rubric and judge.
+% FILL F.2.4  the two frozen judges: the base itself (say whether the adapter is on) and Qwen3.8-27B.
+% FILL F.2.5  the judge role: prompt layout, how ties are broken when the board keeps its posts, how scores reach the
+%             aggregator, and the target text of the judge-training loss (Equation eq:judge) with its weight.
+% FILL F.2.6  agreement between the judge role and the frozen judge over training.
+\pending{rubric wording; item derivation; parse rates; judge settings; judge-role agreement}
+
+\subsection{Measured Contribution}
+\label{app:rubrics-contribution}
+The main definition is substitution (Equation~\ref{eq:contrib}): the success rate over $K=\KCont$ continuations that
+keep the post, minus the success rate over $K$ resampled posts from the same prompt, each continued once.
+Removal is the second definition, measured on the same posts: the success rate with the post, minus the success rate
+of $K$ continuations from the round with the post deleted.
+Rubric information and calibration use substitution.
+% FILL F.3.1  how each branch is built, and how the board filter applies inside a branch.
+% FILL F.3.2  seeds of the resamples and continuations (distinct per call) and whether the realized episode counts.
+% FILL F.3.3  the calibration set: \CalibPosts{} posts from \CalibEpisodes{} development episodes per base and task,
+%             drawn by seed; any reduction applied under the cost rule.
+% FILL F.3.4  distribution of the measured contribution, class frequencies of its sign, and the agreement between the
+%             two definitions (sign agreement and rank correlation).
+\pending{branch construction; seeds; calibration set; agreement of the two definitions}
+
+\subsection{Information Estimator}
+\label{app:rubrics-info}
+The information of a rubric follows Equation~\ref{eq:info}: the entropy of the sign class minus the cross-entropy of a
+multinomial logistic regression under \CVFolds{}-fold cross-validation grouped by problem, floored at zero.
+% FILL F.4.1  the feature map from judge output to regression input for each rubric (one-hot, counts, raw score).
+% FILL F.4.2  regularization of the regression and how it is chosen inside the training folds.
+% FILL F.4.3  the interval: bootstrap over problems.
+% FILL F.4.4  full table for every base, task and judge: bits per post, bits per thousand judge tokens, Spearman and
+%             R^2 against measured contribution, mutual information with the outcome, judge cost share.
+\pending{feature maps; regularization; full information table}
+
+\subsection{Selection Rule and Calibration Map}
+\label{app:rubrics-selection}
+Among the reference-free rubrics whose judge cost is at most \JudgeCostCap{} of the generation cost, the selected rubric
+has the most bits per post on Qwen3.5-9B and question answering, and a tie goes to the cheaper rubric.
+The calibration map is the ridge regression of Section~\ref{sec:rubric}, refitted every \RecalEvery{} episodes on a
+share of \CfShare{} of the new posts.
+% FILL F.5.1  the selected rubric and the runner-up, with their costs.
+% FILL F.5.2  ridge strength alpha and the feature map.
+% FILL F.5.3  R^2 of the calibrated score against measured contribution before and after calibration, and its course
+%             over training.
+% FILL F.5.4  the doubly robust alternative of the calibration ablation: predictor, selection probabilities, estimator.
+\pending{selected rubric; ridge settings; calibration quality over training; doubly robust variant}
+
+\subsection{Synchronization Ablation}
+\label{app:rubrics-sync}
+% FILL F.6.1  the five settings: reward alone; reward and instruction; reward, instruction and board filter;
+%             all four uses; training and running rubrics that differ (which rubric runs where).
+% FILL F.6.2  tokens and time of the run-time judge calls, charged to the method.
+\pending{settings and costs of the synchronization ablation}

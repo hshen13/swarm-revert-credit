@@ -1,0 +1,1 @@
+H2 link 3 is running under the GPU lock, with five saved results in the first validation block. Amendment 28 is staged to start when H2 closes. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

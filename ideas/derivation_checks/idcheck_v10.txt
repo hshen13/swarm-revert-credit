@@ -1,0 +1,97 @@
+ok      2510.12872  2025-10  Hancheng Ye (+10)  |  KVCOMM: Online Cross-context KV-cache Communication for Efficient LLM-based Multi-agent Systems
+ok      2507.07400  2025-07  Zaifeng Pan (+8)  |  KVFlow: Efficient Prefix Caching for Accelerating LLM-Based Multi-Agent Workflows
+ok      2411.02820  2024-11  Yuhan Liu (+11)  |  DroidSpeak: KV Cache Sharing for Cross-LLM Communication and Multi-LLM Serving
+ok      2510.03215  2025-10  Tianyu Fu (+6)  |  Cache-to-Cache: Direct Semantic Communication Between Large Language Models
+ok      2504.12397  2025-04  Kristjan Greenewald (+8)  |  Activated LoRA: Fine-tuned LLMs for Intrinsics
+ok      2512.17910  2025-11  Allison Li (+3)  |  Efficient Multi-Adapter LLM Serving via Cross-Model KV-Cache Reuse with Activated LoRA
+ok      2603.13281  2026-02  Sunghyeon Woo (+11)  |  ICaRus: Identical Cache Reuse for Efficient Multi Model Inference
+ok      2602.01053  2026-02  Hyesung Jeon (+2)  |  LRAgent: Efficient KV Cache Sharing for Multi-LoRA LLM Agents
+ok      2604.06370  2026-04  Shao Wang (+2)  |  ForkKV: Scaling Multi-LoRA Agent Serving via Copy-on-Write Disaggregated KV Cache
+ok      2609.34054  2026-09  Hyesung Jeon (+2)  |  PReCache: Efficient KV Cache Sharing for Multi-LoRA Agents via Low-Rank Precomputation and Neutral Reconstruct
+ok      2609.17109  2026-09  Dushyant Rajput (+0)  |  Shared-Prefix KV Reuse Across Standard LoRA Adapters: Quality and Serving Tradeoffs
+ok      2604.03143  2026-04  Zhuohang Bian (+5)  |  TokenDance: Scaling Multi-Agent LLM Serving via Collective KV Cache Sharing
+ok      2402.05099  2024-02  Jordan Juravsky (+5)  |  Hydragen: High-Throughput LLM Inference with Shared Prefixes
+ok      2312.07104  2023-12  Lianmin Zheng (+11)  |  SGLang: Efficient Execution of Structured Language Model Programs
+ok      2611.03899  2026-11  Hieu Tran (+1)  |  EpiLoRA: Fusing Many LoRA Adapters into Low-Precision GEMMs for Serving and RL
+ok      2506.05433  2025-06  Zikang Liu (+7)  |  Prefix Grouper: Efficient GRPO Training through Shared-Prefix Forward
+ok      2511.00413  2025-11  Jinghui Wang (+11)  |  Tree Training: Accelerating Agentic LLMs Training via Shared Prefix Reuse
+ok      2605.15422  2026-05  Jiading Gai (+4)  |  DualKV: Shared-Prompt Flash Attention for Efficient RL Training with Large Rollouts and Long Contexts
+ok      2606.01143  2026-05  Pengbo Li (+10)  |  PrefixFlow: Training-Time KV Caching for Schedule-Level Prefix Reuse in LLM RL Training
+ok      2602.00482  2026-01  Jiarui Zhang (+10)  |  AREAL-DTA: Dynamic Tree Attention for Efficient Reinforcement Learning of Large Language Models
+ok      2608.28158  2026-08  Boyuan Meng (+6)  |  HARTS: A Prefix-Sharing Training System for Agentic RL with Hybrid-Attention Models
+ok      2611.06956  2026-11  Tianming Sha (+2)  |  Octopus: One Brain, Many Branches for Latent-KV Multi-Agent Reinforcement Learning
+ok      2609.00865  2026-09  Zinco J (+5)  |  MemoryWalker: Stop Training Agents on Contexts They Never Saw
+ok      2410.20305  2024-10  Franklin Wang (+1)  |  Accelerating Direct Preference Optimization with Prefix Sharing
+ok      2505.24298  2025-05  Wei Fu (+12)  |  AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning
+ok      2409.19256  2024-09  Guangming Sheng (+8)  |  HybridFlow: A Flexible and Efficient RLHF Framework
+ok      2512.23075  2025-12  Yingru Li (+6)  |  Trust Region Masking for Long-Horizon LLM Reinforcement Learning
+ok      2510.26788  2025-10  Penghui Qi (+6)  |  Defeating the Training-Inference Mismatch via FP16
+ok      2605.14220  2026-05  Tianle Zhong (+7)  |  Diagnosing Training Inference Mismatch in LLM Reinforcement Learning via a Zero-Mismatch Reference
+ok      2609.32444  2026-09  Tianrun Yu (+6)  |  Rethinking Training-Inference Mismatch in LLM Reinforcement Learning: Where It Arises and How to Correct It
+ok      2610.40945  2026-10  Yu Li (+2)  |  On the Origin and Evolution of Training-Inference Mismatch in LLM Reinforcement Learning
+ok      2609.20807  2026-09  Martin Marek (+1)  |  Score Centering Stabilizes Off-policy Reinforcement Learning
+ok      2611.10611  2026-11  Peixu Xin (+4)  |  Detent: Batch-Invariant LLM Serving and RL Rollouts at Near-Stock Speed
+ok      2511.17826  2025-11  Ziyang Zhang (+6)  |  Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch
+ok      2606.15621  2026-06  Nils Matteson (+0)  |  Re-feeding Is Not Replaying: Measuring Replay Noise in Counterfactual Token-Credit Estimation
+ok      2602.19362  2026-02  Daniel Ritter (+5)  |  LLMs Can Learn to Reason Via Off-Policy RL
+ok      2611.15404  2026-11  Shuibai Zhang (+3)  |  Is the Importance Ratio Necessary for Stable Reinforcement Learning in LLMs?
+ok      2603.01162  2026-03  Hongyi Zhou (+6)  |  Demystifying Group Relative Policy Optimization: Its Policy Gradient is a U-Statistic
+ok      2603.12151  2026-03  Zhoujun Cheng (+14)  |  IsoCompute Playbook: Optimally Scaling Sampling Compute for LLM RL
+ok      2510.00977  2025-10  Yihong Wu (+11)  |  It Takes Two: Your GRPO Is Secretly DPO
+ok      2602.01601  2026-02  Hieu Trung Nguyen (+5)  |  Adaptive Rollout Allocation for Online Reinforcement Learning with Verifiable Rewards
+ok      2609.06386  2026-09  Esther Xin (+0)  |  Are Verifier Errors Independent Within a GRPO Group? Evidence from Qwen2.5 Rollouts
+ok      2611.26592  2026-11  Terence D. Agbeyegbe (+1)  |  Realized versus Population Reliability: Anytime-Valid Self-Consistency Certification under Correlated Reasonin
+ok      2508.04652  2025-08  Shuo Liu (+4)  |  LLM Collaboration With Multi-Agent Reinforcement Learning
+ok      2510.11062  2025-10  Yujie Zhao (+6)  |  Stronger-MAS: Multi-Agent Reinforcement Learning for Collaborative LLMs
+ok      2602.08847  2026-02  Lang Feng (+4)  |  Dr. MAS: Stable Reinforcement Learning for Multi-Agent LLM Systems
+ok      2511.13288  2025-11  Haoyang Hong (+16)  |  Multi-Agent Deep Research: Training Multi-Agent Systems with M-GRPO
+ok      2510.04678  2025-10  Zhanfeng Mo (+3)  |  Multi-Agent Tool-Integrated Policy Optimization
+ok      2502.18439  2025-02  Chanwoo Park (+5)  |  MAPoRL: Multi-Agent Post-Co-Training for Collaborative Large Language Models with Reinforcement Learning
+ok      2504.16129  2025-04  Junwei Liao (+3)  |  MARFT: Multi-Agent Reinforcement Fine-Tuning
+ok      2503.09501  2025-03  Ziyu Wan (+10)  |  ReMA: Learning to Meta-think for LLMs with Multi-Agent Reinforcement Learning
+ok      2510.05592  2025-10  Zhuofeng Li (+8)  |  In-the-Flow Agentic System Optimization for Effective Planning and Tool Use
+ok      2605.24202  2026-05  Yifan Zeng (+6)  |  When Does Multi-Agent RL Improve LLM Workflows? Workflow, Scale, and Policy-Sharing Tradeoffs
+ok      2605.26646  2026-05  Yiqun Chen (+16)  |  UnityMAS-O: A General RL Optimization Framework for LLM-Based Multi-Agent Systems
+ok      2603.21563  2026-03  Zhongyi Li (+6)  |  Counterfactual Credit Policy Optimization for Multi-Agent Collaboration
+ok      2603.06859  2026-03  Yanjun Chen (+7)  |  The Trace Is the State: Exact Credit Assignment for LLM Agent Teams
+ok      2604.17693  2026-04  Shripad V. Deshmukh (+3)  |  COSAC: Counterfactual Credit Assignment in Sequential Cooperative Teams
+ok      2604.22785  2026-04  Elai Ben-Gal (+1)  |  Marginal-Contribution Policy Gradients under Filtered Feedback for Multi-Agent LLMs
+ok      2602.08335  2026-02  Yanming Li (+13)  |  Who Deserves the Reward? SHARP: Shapley Credit-based Optimization for Multi-Agent System
+ok      2602.04634  2026-02  Zelai Xu (+9)  |  WideSeek-R1: Exploring Width Scaling for Broad Information Seeking via Multi-Agent Reinforcement Learning
+ok      2602.02276  2026-02   Kimi Team (+336)  |  Kimi K2.5: Visual Agentic Intelligence
+ok      2605.06639  2026-05  Apurva Gandhi (+4)  |  Recursive Agent Optimization
+ok      2610.04902  2026-10  TianYi Lyu (+9)  |  Self-Evaluating Recursive Agents
+ok      2608.09251  2026-08  Peiwen Li (+5)  |  MoRSE: Task-Oriented Multi-Agent System with Mixture of Role-Subtask Experts
+ok      2611.17041  2026-11  Yuyang Wu (+10)  |  From Delegation to Coordination: Learning Efficient Multi-Agent Deep Research
+ok      2611.16206  2026-11  Zixu Wang (+9)  |  Turning Multi-Agent Communication into Token-Level Credit with On Policy Self Distillation
+ok      2607.02390  2026-07  Juliette Decugis (+4)  |  DecompRL: Solving Harder Problems by Learning Modular Code Generation
+ok      2508.16438  2025-08  Yu Liu (+8)  |  OPERA: A Reinforcement Learning--Enhanced Orchestrated Planner-Executor Architecture for Reasoning-Oriented Mu
+ok      2510.08529  2025-10  Xiangyuan Xue (+9)  |  CoMAS: Co-Evolving Multi-Agent Systems via Interaction Rewards
+ok      2601.23228  2026-01  Ed Li (+2)  |  Scaling Multiagent Systems with Process Rewards
+ok      2510.15414  2025-10  Huining Yuan (+12)  |  MARSHAL: Incentivizing Multi-Agent Reasoning via Self-Play with Strategic LLMs
+ok      2602.09578  2026-02  Zhida Jiang (+15)  |  FlexMARL: Graph-Driven Rollout-Training Co-Design for LLM-Based Multi-Agent Reinforcement Learning
+ok      2505.14146  2025-05  Pengcheng Jiang (+6)  |  s3: You Don't Need That Much Data to Train a Search Agent via RL
+ok      2602.00759  2026-01  Zhipeng Chen (+4)  |  Adaptive Ability Decomposing for Unlocking Large Reasoning Model Effective Reinforcement Learning
+ok      2509.24193  2025-09  Ran Xu (+9)  |  AceSearcher: Bootstrapping Reasoning and Search for LLMs via Reinforced Self-Play
+ok      2502.04780  2025-02  Wanjia Zhao (+3)  |  SiriuS: Self-improving Multi-agent Systems via Bootstrapped Reasoning
+ok      2412.01928  2024-12  Sumeet Ramesh Motwani (+8)  |  MALT: Improving Reasoning with Multi-Agent LLM Training
+ok      2501.05707  2025-01  Vighnesh Subramaniam (+5)  |  Multiagent Finetuning: Self Improvement with Diverse Reasoning Chains
+ok      2507.17746  2025-07  Anisha Gunjal (+6)  |  Rubrics as Rewards: Reinforcement Learning Beyond Verifiable Domains
+ok      2508.12790  2025-08  Zenan Huang (+20)  |  Reinforcement Learning with Rubric Anchors
+ok      2510.07743  2025-10  Tianci Liu (+6)  |  OpenRubrics: Towards Scalable Synthetic Rubric Generation for Reward Modeling and LLM Alignment
+ok      2511.19399  2025-11  Rulin Shao (+20)  |  DR Tulu: Reinforcement Learning with Evolving Rubrics for Deep Research
+ok      2511.12344  2025-11  Baolong Bi (+8)  |  Reward and Guidance through Rubrics: Promoting Exploration to Improve Multi-Domain Reasoning
+ok      2605.30244  2026-05  Ya-Qi Yu (+17)  |  Reinforcement Learning with Robust Rubric Rewards
+CHECK   2605.08061  2026-05  Manish Bhattarai (+4)  |  Rubric-Grounded RL: Structured Judge Rewards for Generalizable Reasoning
+ok      2402.03300  2024-02  Zhihong Shao (+10)  |  DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models
+ok      2503.14476  2025-03  Qiying Yu (+34)  |  DAPO: An Open-Source LLM Reinforcement Learning System at Scale
+CHECK   2503.20783  2025-03  Zichen Liu (+7)  |  Understanding R1-Zero-Like Training: A Critical Perspective
+ok      2507.18071  2025-07  Chujie Zheng (+11)  |  Group Sequence Policy Optimization
+ok      2602.02710  2026-02  Fahim Tajwar (+9)  |  Maximum Likelihood Reinforcement Learning
+ok      2402.14740  2024-02  Arash Ahmadian (+7)  |  Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs
+ok      2501.03262  2025-01  Jian Hu (+3)  |  REINFORCE++: Stabilizing Critic-Free Policy Optimization with Global Advantage Normalization
+ok      2503.09516  2025-03  Bowen Jin (+7)  |  Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning
+ok      1707.06347  2017-07  John Schulman (+4)  |  Proximal Policy Optimization Algorithms
+ok      2103.01955  2021-03  Chao Yu (+6)  |  The Surprising Effectiveness of PPO in Cooperative, Multi-Agent Games
+
+matched 93, to check 2, total 95

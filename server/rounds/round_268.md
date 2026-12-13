@@ -1,0 +1,3 @@
+Froze the Amendment 25 E3 sample at 161 cards under A71, with 100 from wave 1, 60 from wave 2, and one from wave 3+. Staged the exact board reproduction check and credit reporting. Wave-3+ credit metrics will be marked unavailable. All 35 targeted CPU tests passed. [E3 sample](/workspace/arr_swarm/results/a25/E3/sample.json)
+
+E1 is waiting for the shared GPU lock. E2 and E3 are staged in order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

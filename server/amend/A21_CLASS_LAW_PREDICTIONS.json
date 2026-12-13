@@ -1,0 +1,93 @@
+{
+ "slopes": {
+  "P1 VALUE \u2212 NONE": 0.8242403796454744,
+  "P2 VALUE \u2212 NONE": 0.012286447250109554,
+  "P3 exact \u2212 sentence": 0.477952811497025,
+  "P3 exact \u2212 echo": 0.21773866356128088,
+  "P3 exact \u2212 NONE": 0.9480635243242366
+ },
+ "predictions": {
+  "E5_S8": {
+   "P1 VALUE \u2212 NONE": {
+    "S_times_share": 6.128668770493332,
+    "predicted": 5.051496274112786,
+    "existing_result": false
+   },
+   "P2 VALUE \u2212 NONE": {
+    "S_times_share": 0.09862433314874258,
+    "predicted": 0.0012117426668092567,
+    "existing_result": false
+   },
+   "P3 exact \u2212 sentence": {
+    "S_times_share": 0.031915299758965454,
+    "predicted": 0.015254007249567863,
+    "existing_result": false
+   },
+   "P3 exact \u2212 echo": {
+    "S_times_share": 0.000740057848216567,
+    "predicted": 0.00016113920682871255,
+    "existing_result": false
+   },
+   "P3 exact \u2212 NONE": {
+    "S_times_share": 0.000740057848216567,
+    "predicted": 0.0007016218517840095,
+    "existing_result": false
+   }
+  },
+  "E6_S8": {
+   "P1 VALUE \u2212 NONE": {
+    "S_times_share": -1.0709724337962496,
+    "predicted": -0.8827387254220584,
+    "existing_result": false
+   },
+   "P2 VALUE \u2212 NONE": {
+    "S_times_share": -1.512686870776732,
+    "predicted": -0.018585547443731604,
+    "existing_result": false
+   },
+   "P3 exact \u2212 sentence": {
+    "S_times_share": -0.4462385140817706,
+    "predicted": -0.21328095240363706,
+    "existing_result": false
+   },
+   "P3 exact \u2212 echo": {
+    "S_times_share": -0.5354862168981249,
+    "predicted": -0.11659605322288391,
+    "existing_result": false
+   },
+   "P3 exact \u2212 NONE": {
+    "S_times_share": -0.35699081126541654,
+    "predicted": -0.3384499666796592,
+    "existing_result": false
+   }
+  },
+  "E7_S8": {
+   "P1 VALUE \u2212 NONE": {
+    "S_times_share": 0.6570115739856363,
+    "predicted": 0.5415354691733915,
+    "existing_result": false
+   },
+   "P2 VALUE \u2212 NONE": {
+    "S_times_share": -1.6190485594627206,
+    "predicted": -0.01989235472120458,
+    "existing_result": false
+   },
+   "P3 exact \u2212 sentence": {
+    "S_times_share": 0.17970628943748038,
+    "predicted": 0.08589112628034187,
+    "existing_result": false
+   },
+   "P3 exact \u2212 echo": {
+    "S_times_share": -0.010068883383581001,
+    "predicted": -0.002192385211495315,
+    "existing_result": false
+   },
+   "P3 exact \u2212 NONE": {
+    "S_times_share": -0.0706227329107155,
+    "predicted": -0.06695483706074218,
+    "existing_result": false
+   }
+  }
+ },
+ "note": "post-hoc class-level law; own-class share only; S8 cells of E1-E4 used for slopes"
+}

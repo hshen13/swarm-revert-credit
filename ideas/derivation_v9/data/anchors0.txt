@@ -1,0 +1,77 @@
+A0a. stage A2 scores by what a card carries (a2_diagnosis.py)
+
+===== qwen35_9b, B = 16, 50 tasks =====
+1. D of posted cards by what the card carries (nats)
+   gold, LAST hop (its span is the final answer)              n= 18  mean +10.37  median  +8.98  share>0 1.00  share<0 0.00
+   gold, last hop | earlier hops all on board                 n=  7  mean +11.44  median  +8.61  share>0 1.00  share<0 0.00
+   gold, last hop | an earlier hop missing                    n= 11  mean  +9.68  median  +9.34  share>0 1.00  share<0 0.00
+   gold, EARLIER hop (bridge fact)                            n= 33  mean  -0.50  median  -0.29  share>0 0.48  share<0 0.52
+   gold, earlier hop | last hop on board                      n= 12  mean  -1.22  median  -0.14  share>0 0.50  share<0 0.50
+   gold, earlier hop | last hop NOT on board                  n= 21  mean  -0.09  median  -0.30  share>0 0.48  share<0 0.52
+   other posted card (not a gold hop fact)                    n=140  mean  -0.24  median  -0.01  share>0 0.46  share<0 0.54
+2. l(board) - l(empty board) and additivity gap by coverage (nats)
+   all hops on board                            tasks  7  gain mean  +8.79 median  +9.31  |gap| mean 3.93
+   last hop on board, an earlier one missing    tasks 11  gain mean +10.27 median  +7.21  |gap| mean 4.29
+   last hop not on board                        tasks 32  gain mean  -3.69 median  -4.04  |gap| mean 3.10
+3. task-centred correlation with the oracle (same routine as the report)
+   posted indicator (C1)                                    r = 0.490 [0.416, 0.567]
+   D                                                        r = 0.377 [0.225, 0.502]
+   D clipped to [-2, 2]                                     r = 0.206 [0.035, 0.374]
+   1[D > 0]                                                 r = 0.454 [0.348, 0.569]
+   1[D > 0.5]                                               r = 0.484 [0.371, 0.600]
+   posted - 1[D < 0]  (posted, minus cards that lower l)    r = 0.454 [0.348, 0.569]
+
+===== gemma4_12b, B = 16, 50 tasks =====
+1. D of posted cards by what the card carries (nats)
+   gold, LAST hop (its span is the final answer)              n= 21  mean +14.75  median +14.54  share>0 1.00  share<0 0.00
+   gold, last hop | earlier hops all on board                 n=  5  mean +16.37  median +16.52  share>0 1.00  share<0 0.00
+   gold, last hop | an earlier hop missing                    n= 16  mean +14.24  median +14.19  share>0 1.00  share<0 0.00
+   gold, EARLIER hop (bridge fact)                            n= 29  mean  -0.94  median  +0.00  share>0 0.52  share<0 0.48
+   gold, earlier hop | last hop on board                      n= 16  mean  +0.91  median  +0.00  share>0 0.62  share<0 0.38
+   gold, earlier hop | last hop NOT on board                  n= 13  mean  -3.22  median  -1.88  share>0 0.38  share<0 0.62
+   other posted card (not a gold hop fact)                    n= 74  mean  +0.23  median  +0.14  share>0 0.57  share<0 0.43
+2. l(board) - l(empty board) and additivity gap by coverage (nats)
+   all hops on board                            tasks  5  gain mean +26.09 median +28.68  |gap| mean 10.11
+   last hop on board, an earlier one missing    tasks 15  gain mean +24.56 median +22.96  |gap| mean 8.76
+   last hop not on board                        tasks 30  gain mean  -1.29 median  +0.00  |gap| mean 2.98
+3. task-centred correlation with the oracle (same routine as the report)
+   posted indicator (C1)                                    r = 0.607 [0.513, 0.699]
+   D                                                        r = 0.387 [0.204, 0.540]
+   D clipped to [-2, 2]                                     r = 0.266 [0.069, 0.443]
+   1[D > 0]                                                 r = 0.546 [0.401, 0.677]
+   1[D > 0.5]                                               r = 0.506 [0.366, 0.639]
+   posted - 1[D < 0]  (posted, minus cards that lower l)    r = 0.546 [0.401, 0.677]
+
+A0b. is the task a chain as structure I7 runs it (a2_chain_check.py)
+
+===== qwen35_9b, B = 16, 50 tasks =====
+1. EM by gold facts on the final board
+   all hops on board                                    EM 4/7 (0.57)
+   last hop on board, an earlier one missing            EM 7/11 (0.64)
+   last hop not on board, some earlier hop on board     EM 0/17 (0.00)
+   no gold hop fact on board                            EM 0/15 (0.00)
+2. wave in which the last-hop fact was first posted: wave 1: 15, wave 2: 2, wave 4: 1
+   bridge fact already on the board at that moment: 1/18 (0.06)
+3. last-hop owner posts the last-hop fact, per output
+   bridge not visible               17/87 (0.20)
+   bridge visible to the owner      1/14 (0.07)
+4. EM when the last-hop card is on board, by number of other posted cards
+   0-3 other cards    EM 10/12 (0.83)
+   4-7 other cards    EM 1/5 (0.20)
+   8+ other cards     EM 0/1 (0.00)
+
+===== gemma4_12b, B = 16, 50 tasks =====
+1. EM by gold facts on the final board
+   all hops on board                                    EM 3/5 (0.60)
+   last hop on board, an earlier one missing            EM 9/15 (0.60)
+   last hop not on board, some earlier hop on board     EM 0/9 (0.00)
+   no gold hop fact on board                            EM 0/21 (0.00)
+2. wave in which the last-hop fact was first posted: wave 1: 20
+   bridge fact already on the board at that moment: 0/20 (0.00)
+3. last-hop owner posts the last-hop fact, per output
+   bridge not visible               20/106 (0.19)
+   bridge visible to the owner      0/0
+4. EM when the last-hop card is on board, by number of other posted cards
+   0-3 other cards    EM 7/13 (0.54)
+   4-7 other cards    EM 5/5 (1.00)
+   8+ other cards     EM 0/2 (0.00)

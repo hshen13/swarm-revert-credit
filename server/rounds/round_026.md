@@ -1,0 +1,3 @@
+Qwen’s 13-sample vote scored 23.0% exact match on 200 ArXivMath development problems. The completion cap cut 45.7% of sample responses, and the checker timed out on one vote. I verified the result and updated the [pilot report](/workspace/arr_swarm/PILOT_REPORT.md) and [machine-readable results](/workspace/arr_swarm/results/report_data.json).
+
+The four-sample token-matched vote is running in the detached GPU job. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

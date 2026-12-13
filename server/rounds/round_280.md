@@ -1,0 +1,1 @@
+F-GU, the final Amendment 25 arm, is running. Five updates and all update-4 evaluations are saved. Update 6 has saved its rollouts, scores, and advantages. The driver will resume on job exit. [STATE.md](/workspace/arr_swarm/STATE.md)

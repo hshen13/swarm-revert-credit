@@ -1,0 +1,206 @@
+{
+  "T1": {
+    "dataset": "musique",
+    "problems": 200,
+    "eligible": true,
+    "seed_em": 0.395,
+    "seed_cut": 0,
+    "post_cap": 128,
+    "final_cap": 512,
+    "placement": "a",
+    "single_final_cap": 512,
+    "vote_samples": 103,
+    "baselines": {
+      "I2": {
+        "post_cap": 256,
+        "final_cap": 512,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I2_cap_post128_final512.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I2_cap_post256_final512.json"
+        ],
+        "turn_cut": 0.03833333333333333,
+        "readout_cut": null
+      },
+      "I3": {
+        "post_cap": 4096,
+        "final_cap": 1024,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I3_cap_post128_final512.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I3_cap_post256_final1024.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I3_cap_post512_final1024.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I3_cap_post1024_final1024.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I3_cap_post2048_final1024.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I3_cap_post4096_final1024.json"
+        ],
+        "turn_cut": 0.06936685288640596,
+        "readout_cut": 0.005
+      },
+      "I4": {
+        "post_cap": 6144,
+        "final_cap": 1024,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I4_cap_post128_final512.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I4_cap_post256_final512.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I4_cap_post512_final512.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I4_cap_post1024_final1024.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I4_cap_post2048_final1024.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I4_cap_post4096_final1024.json",
+          "results/pilot/seed/qwen35_9b/musique/cap_trials/I4_cap_post6144_final1024.json"
+        ],
+        "turn_cut": 0.035,
+        "readout_cut": 0.005
+      }
+    },
+    "held_baselines": {},
+    "think_cap": 1173,
+    "readout_caps": {
+      "I0-share": 512,
+      "I5-nc": 512
+    },
+    "single_attempts": [
+      "results/pilot/seed/qwen35_9b/musique/cap_trials/I0_post128_final512.json"
+    ],
+    "swarm_attempts": {
+      "a": [
+        "results/pilot/seed/qwen35_9b/musique/cap_trials/I5_a_post128_final512.json"
+      ],
+      "b": [
+        "results/pilot/seed/qwen35_9b/musique/cap_trials/I5_b_post128_final512.json"
+      ]
+    }
+  },
+  "T2": {
+    "dataset": "arxivmath_training",
+    "problems": 200,
+    "eligible": true,
+    "seed_em": 0.165,
+    "seed_cut": 0.445,
+    "post_cap": 2048,
+    "final_cap": 8192,
+    "placement": "a",
+    "single_final_cap": 8192,
+    "vote_samples": 4,
+    "baselines": {
+      "I3": {
+        "post_cap": 2048,
+        "final_cap": 8192,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I3_cap_post128_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I3_cap_post256_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I3_cap_post512_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I3_cap_post1024_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I3_cap_post2048_final8192.json"
+        ],
+        "turn_cut": 0.5425477050025787,
+        "readout_cut": 0.035
+      },
+      "I4": {
+        "post_cap": 4096,
+        "final_cap": 8192,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I4_cap_post128_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I4_cap_post256_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I4_cap_post512_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I4_cap_post1024_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I4_cap_post2048_final8192.json",
+          "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I4_cap_post4096_final8192.json"
+        ],
+        "turn_cut": 0.3525,
+        "readout_cut": 0.03
+      }
+    },
+    "held_baselines": {
+      "I2": "A24 /workspace/arr_swarm/results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I2_cap_post256_final8192.json: 8/427 checker failures; the hold stays."
+    },
+    "think_cap": 21240,
+    "readout_caps": {
+      "I5-nc": 8192
+    },
+    "single_attempts": [
+      "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I0_post128_final1024.json",
+      "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I0_post128_final2048.json",
+      "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I0_post128_final4096.json",
+      "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I0_post128_final8192.json"
+    ],
+    "swarm_attempts": {
+      "a": [
+        "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I5_a_post128_final8192.json",
+        "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I5_a_post256_final8192.json",
+        "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I5_a_post512_final8192.json",
+        "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I5_a_post1024_final8192.json",
+        "results/pilot/seed/qwen35_9b/arxivmath_training/cap_trials/I5_a_post2048_final8192.json"
+      ]
+    }
+  },
+  "T4": {
+    "dataset": "apps",
+    "problems": 200,
+    "eligible": false,
+    "seed_em": 0.045,
+    "seed_cut": 0.125,
+    "post_cap": 512,
+    "final_cap": 8192,
+    "placement": "a",
+    "single_final_cap": 8192,
+    "vote_samples": 4,
+    "baselines": {
+      "I2": {
+        "post_cap": 1024,
+        "final_cap": 8192,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I2_cap_post128_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I2_cap_post256_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I2_cap_post512_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I2_cap_post1024_final8192.json"
+        ],
+        "turn_cut": 0.25583333333333336,
+        "readout_cut": null
+      },
+      "I3": {
+        "post_cap": 2048,
+        "final_cap": 8192,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I3_cap_post128_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I3_cap_post256_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I3_cap_post512_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I3_cap_post1024_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I3_cap_post2048_final8192.json"
+        ],
+        "turn_cut": 0.23791540785498488,
+        "readout_cut": 0.05
+      },
+      "I4": {
+        "post_cap": 4096,
+        "final_cap": 8192,
+        "attempts": [
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I4_cap_post128_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I4_cap_post256_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I4_cap_post512_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I4_cap_post1024_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I4_cap_post2048_final8192.json",
+          "results/pilot/seed/qwen35_9b/apps/cap_trials/I4_cap_post4096_final8192.json"
+        ],
+        "turn_cut": 0.2075,
+        "readout_cut": 0.065
+      }
+    },
+    "held_baselines": {},
+    "think_cap": 7236,
+    "readout_caps": {
+      "I5-nc": 8192
+    },
+    "single_attempts": [
+      "results/pilot/seed/qwen35_9b/apps/cap_trials/I0_post128_final1024.json",
+      "results/pilot/seed/qwen35_9b/apps/cap_trials/I0_post128_final2048.json",
+      "results/pilot/seed/qwen35_9b/apps/cap_trials/I0_post128_final4096.json",
+      "results/pilot/seed/qwen35_9b/apps/cap_trials/I0_post128_final8192.json"
+    ],
+    "swarm_attempts": {
+      "a": [
+        "results/pilot/seed/qwen35_9b/apps/cap_trials/I5_a_post128_final8192.json",
+        "results/pilot/seed/qwen35_9b/apps/cap_trials/I5_a_post256_final8192.json",
+        "results/pilot/seed/qwen35_9b/apps/cap_trials/I5_a_post512_final8192.json"
+      ]
+    }
+  }
+}

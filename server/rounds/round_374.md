@@ -1,0 +1,1 @@
+Round 374 ended in `WAITING_GPU`. The A79 release marker is still absent, so Amendment 31’s initial Qwen3.5-9B runs remain staged. [STATE.md](/workspace/arr_swarm/STATE.md)

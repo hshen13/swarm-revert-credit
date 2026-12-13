@@ -1,0 +1,3 @@
+BL-C3-8 closed after a CUDA out-of-memory error during update 2. It completed one update and eight optimizer steps, using 8,863 of 14,400 GPU-lock seconds. It never reached an evaluation checkpoint. Both reports reproduced from the saved manifest, and all six focused CPU tests passed.
+
+BL-ATGRPO-8 is queued behind a persistent 22,264 MiB GPU allocation. I recorded the blocker for the GPU owner in [QUESTIONS.md](/workspace/arr_swarm/QUESTIONS.md). [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

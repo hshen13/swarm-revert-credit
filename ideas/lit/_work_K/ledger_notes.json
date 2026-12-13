@@ -1,0 +1,53 @@
+{
+ "arx230514325": "ICML 2024 Poster record.",
+ "arx230808155": "COLM 2024 title ends in \"Conversations\"; the arXiv title ends in \"Conversation\".",
+ "arx220311171": "Names as in the ICLR record (Quoc V Le, Ed H. Chi); arXiv lists Quoc Le, Ed Chi.",
+ "arx250817536": "Proceedings list the second author as Jerry Zhu; arXiv lists Xiaojin Zhu.",
+ "arx250218439": "ACL record: Asuman E. Ozdaglar (arXiv: Asuman Ozdaglar).",
+ "arx250416129": "OpenReview record \"DAI 2026 Oral\"; the arXiv version is the extended version of that paper (arXiv comment).",
+ "arx260202276": "arXiv record lists \"Kimi Team\" first, followed by 336 individual names; the corporate author is used.",
+ "arx260417693": "Acceptance record; proceedings volume and pages not yet published.",
+ "arx260208847": "Acceptance record; proceedings volume and pages not yet published.",
+ "arx250804652": "An OpenReview Archive record (self-uploaded) lists AAAI 2026 with four authors; no Crossref record found, so the entry stays a preprint with the five arXiv authors.",
+ "arx260605263": "arXiv comment says accepted at ACML 2026; no venue record found on OpenReview or Crossref, so the entry stays a preprint.",
+ "arx250717746": "ICLR record: Sean M. Hendryx (arXiv: Sean Hendryx).",
+ "arx230605685": "Proceedings record omits two middle initials that the arXiv record has (Eric P. Xing, Joseph E. Gonzalez).",
+ "arx230906180": "Also an OpenReview record \"SOSP 2023\". Proceedings list Joseph Gonzalez without the middle initial.",
+ "arx231207104": "Proceedings list Cody Yu and Joseph Gonzalez (arXiv: Cody Hao Yu, Joseph E. Gonzalez).",
+ "arx240519888": "Also an OpenReview record \"OSDI 2024\".",
+ "arx250213965": "Published title is \"Agentix: ...\"; the arXiv title \"Autellix: ...\" is kept in the note field. Also an OpenReview record \"NSDI 2026\".",
+ "arx241102820": "Published title differs from the arXiv title, which is kept in the note field.",
+ "arx210800573": "The TACL record title starts with a musical-note glyph, dropped here.",
+ "arx180909600": "ACL Anthology DOI record lists William Cohen (arXiv: William W. Cohen).",
+ "arx210303874": "Also an OpenReview record \"NeurIPS 2021 Datasets and Benchmarks Track (Round 2)\".",
+ "arx260702770": "arXiv record lists \"Gemma Team\" first, followed by 322 individual names; the corporate author is used. One report covers the whole suite, 2.3B to 31B, dense and MoE (abstract).",
+ "arx250509388": "All 60 authors of the arXiv record are listed.",
+ "wolpert2001optimal": "No arXiv id.",
+ "_unverified": [
+  [
+   "Technical report for the Qwen3.5 text models (Qwen3.5-9B)",
+   "arXiv title search for Qwen3.5 / Qwen 3.5 (11 hits) and an abstract search for Qwen3.5 with \"technical report\"",
+   "Not found. The only team report with that name is \"Qwen3.5-Omni Technical Report\" (arXiv:2604.15804), which describes the omni model. Cite the Qwen3 report (`arx250509388`) for the family and the model card for the checkpoint."
+  ],
+  [
+   "Technical report for Qwen3.8-27B",
+   "Same searches with Qwen3.8 / Qwen 3.8",
+   "Not found. arXiv:2608.30320 describes the architecture of Qwen3.8-Flash-Next (125B sparse MoE) and arXiv:2609.25611 describes Qwen3.8-Omni; neither is a report for the 27B model."
+  ],
+  [
+   "Holm (1979), the Holm correction (the placeholder needcite{Holm} in sections/setup.tex)",
+   "Two Crossref bibliographic queries for the title, with and without a 1980 date cap",
+   "Not found in Crossref; the journal issue appears to have no DOI. From memory and unchecked: S. Holm, \"A simple sequentially rejective multiple test procedure\", Scandinavian Journal of Statistics 6(2), 65-70, 1979. Needs a manual check on the journal's JSTOR page before it enters the bib."
+  ]
+ ],
+ "_venue_unconfirmed": [
+  "`arx260605263` (PCCC-RL): ACML 2026 is stated only in the arXiv comment.",
+  "`arx250804652` (MAGRPO): AAAI 2026 is stated only in a self-uploaded OpenReview Archive record whose author list has four names where arXiv has five.",
+  "Entries verified only through the arXiv API were also searched on OpenReview and Crossref by title; where the table says nothing, no accepted-venue record was found on 2026-11-26. OpenReview returned HTTP 429 on some second-endpoint calls, so a missing venue record is weak evidence."
+ ],
+ "_spare": "These were fetched and matched in this session and can be added with the same script: 2604.22785 (Ben-Gal and Tong), 2402.05120 (More Agents Is All You Need, TMLR 2024), 2311.17371 (Should we be going MAD?, ICML 2024), 2406.04692 (Mixture-of-Agents, ICLR 2025), 2308.00352 (MetaGPT, ICLR 2024), 2303.17760 (CAMEL, NeurIPS 2023), 2512.08296, 2510.01285, 2503.13657, 2103.01955 (MAPPO, NeurIPS 2022), 2505.00212 (Who and When, ICML 2025), 2410.01679 (VinePPO, ICML 2025), 2412.01928 (MALT, COLM 2025), 2311.04934 (Prompt Cache, MLSys 2024), 2507.07400 (KVFlow), 2602.01053 (LRAgent, ICML 2026), 2601.21473 (ScaleSim, ICML 2026), 2603.13281 (ICaRus, ICLR 2026), 2504.06261 (Hogwild! Inference, NeurIPS 2025), 2611.03899 (EpiLoRA), 2608.15241 (LOCAL), 2607.14171 (BPO), 2511.13288 (M-GRPO), 2506.02718 (MHGPO, ACL 2026), 2604.10660 (CPMI, ACL 2026), 2512.23049 (Prompt Choreography, TACL 2026), 2610.37571 (TeamGym), 2611.16206 (OPSD4MAS), 2610.23234 (MultiAgent-OPD), 2610.23246, 2607.29575 (SLIM), 2605.06046 (Feather), 2312.08935 (Math-Shepherd), 2609.38847, 2610.21179, 2611.06543 (ORSD), 2610.38220 (Rubricon), 2603.13289 (RelayCaching), 2609.34060 (KVCMAS), 2501.12948 (DeepSeek-R1; arXiv journal_ref gives Nature 645, 633-638, 2025), 2503.19786 (Gemma 3 Technical Report). Venue labels in parentheses come from OpenReview or Crossref records fetched in this session.",
+ "arx260512474": "Acceptance record; proceedings volume and pages not yet published.",
+ "arx241008146": "ICLR 2025 Spotlight record.",
+ "arx261004686": "Acceptance record; proceedings volume and pages not yet published.",
+ "arx260501566": "ACL 2026 Student Research Workshop volume."
+}

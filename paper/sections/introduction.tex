@@ -1,0 +1,67 @@
+% Introduction. Paragraph order fixed by the author (STORY.md); paragraph roles follow the CCFA writer's introduction
+% module: task and value, existing methods, gap and its technical reason, insight and method, evidence, contributions.
+% Numbers: TRAIN_A13_REPORT.md (Amendments 22, 24), BASELINES_REPORT.md, SMOKE_V3_REPORT.md, data/paired_*.txt,
+% data/holder_rate.txt.
+Splitting a problem among language-model agents that work at the same time promises answers sooner than one long
+chain of thought, and within reach of smaller models. The promise is easiest to keep on a single GPU. When every agent
+runs the same base model, the agents of one step decode as one batch, their prompts share a cached prefix, and they
+coordinate through a shared board. The measured gains of multi-agent systems are fragile, though. At a matched
+thinking budget a single agent often matches a multi-agent system on multi-hop reasoning~\citep{arx260402460}, and
+discussion among agents often adds little over voting~\citep{arx250817536}. One remedy is to train the team with
+reinforcement learning (RL).
+
+Multi-agent RL for language models assigns credit from sampled team outcomes: the team reward centered on a group
+mean~\citep{arx250804652}, normalized per agent~\citep{arx260208847} or per agent and turn~\citep{arx251011062},
+reduced by a learned value~\citep{arx210301955}, gated by a judge~\citep{arx261117041}, or compared with reruns of the
+team without an agent or with another message~\citep{arx260321563,arx260306859,arx260417693,arx260208335}.
+
+We study a swarm in which sixteen readers and one answerer share a base model and one LoRA adapter~\citep{arx210609685}.
+Each reader holds a share of the evidence and writes one-span cards to the board in synchronous waves, and a router
+wakes a reader in the next wave when a value posted in the last wave occurs in its evidence. Cards can thus relay a
+multi-hop question from the reader that holds one hop to the reader that holds the next. Untrained, a swarm of
+Qwen3.5-9B readers answers 17 of 50 MuSiQue development questions~\citep{arx210800573}; the same model reasoning alone
+answers 23. We reimplemented the methods above on this swarm at equal optimizer steps. MAGRPO, CCPO, SHARP, MaxRL,
+Dr.\,MAS and MAPPO end at 13 to 20 correct answers, and the relay completes in at most 15\% of the tasks that need it. Two properties of the swarm
+explain the stall (Section~\ref{sec:theory}). With four rollouts per task, 7 to 14 of the 16 tasks in a training update
+end with the same outcome in every rollout, so outcome credit centered within a task is exactly zero for all of their
+outputs. The direction of the expected gradient is unchanged, but its signal-to-noise ratio falls toward zero for behaviors the swarm
+already shows often. The reward also disagrees with the runtime about
+what a good card is. The answerer can read the answer out of a whole sentence, while the router wakes the next reader
+only on an exact span. A reader does not see which consumer a card is for, so the shared adapter learns the form that the more
+frequent consumer rewards, and woken readers come to write sentences that wake nobody.
+
+Both properties come from computing credit apart from the runtime that runs the swarm. The runtime already records
+which card woke which reader, and it already decides which values it can use. Revert credit lets the runtime compute
+the credit (Section~\ref{sec:method}). A posted card is credited with the score of the final board minus the score of
+the same board without the card and every card that the router's records show it caused. The score applies the
+router's acceptance rule to the answer: it is the answerer's probability of an answer that stands verbatim as a card
+value. Training thus rewards what the runtime uses: a sentence card is paid only through values that cards carry verbatim. Rescoring a recorded
+board involves no sampling, so the credit carries no outcome noise, and it is unbiased when nothing outside a card's
+consequences depends on the card. The cost is one prefill per posted card, with no additional rollouts.
+
+Before each training run we sealed predictions derived from this analysis (Appendix~\ref{app:predictions}). Revert
+credit met all seven predictions registered before its first run, including a point prediction of 25 correct answers that it met
+exactly. At equal optimizer steps it raises exact match from 17 to 25 of 50, against 13 to 20 for the ten published
+methods, four of which stopped before eight updates. Under revert credit, readers woken by the previous hop write the exact span they hold in 9 of
+20 cases, against at most 2 of 15 to 20 under those methods. The relay then completes in 24\% of the tasks that need it, though most of
+the gain arrives earlier: answering after the first wave, the trained swarm gets 20 right against 12. On 300 held-out
+questions EM rises from 0.31 to 0.41, 0.03 to 0.15 above the ten published methods, and the trained swarm of a
+nine-billion-parameter model comes within 0.04 of the same model with default thinking in a quarter of the time; long
+thinking remains more accurate. Replacing card removal and the acceptance rule by outcome-based counterparts
+leaves the swarm at its untrained accuracy, and replacing either cuts the woken readers' exact share from 0.30 to
+0.20 or less. On
+research problems from mathematics manuscripts released in 2026, the untrained swarm answers 0.44 of 94 held-out
+questions against 0.35 for a direct answer.
+
+Our contributions are as follows.
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item We show why RL stalls on a concurrent swarm on one GPU: credit computed apart from the runtime loses its signal
+once rollouts agree and rewards cards the router cannot use (Section~\ref{sec:theory}).
+\item We propose revert credit: the runtime removes a card with every card its wake records show it caused and
+rescores the board with its acceptance rule. It is unbiased under closed reads, free of outcome
+noise, and pays an answer only when a card carries it verbatim (Section~\ref{sec:method}).
+\item We adapt ten published multi-agent RL methods and single-agent GRPO to the same swarm at equal optimizer
+steps, and we test the analysis with predictions sealed before each run (Sections~\ref{sec:setup}
+and~\ref{sec:results}, Appendix~\ref{app:predictions}).
+\end{itemize}

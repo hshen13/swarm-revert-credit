@@ -1,0 +1,56 @@
+{
+  "provisional": true,
+  "problems": 8,
+  "swarm_post_cap": 128,
+  "swarm_post_cut": 0,
+  "swarm_final_cap": 2048,
+  "single_final_cap": 2048,
+  "seed_attempts": [
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_seed_post128_final512.json",
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_seed_post128_final1024.json",
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_seed_post128_final2048.json"
+  ],
+  "single_attempts": [
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I0_post128_final2048.json"
+  ],
+  "swarm_attempts": [
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I5_post128_final2048.json"
+  ],
+  "baselines": {
+    "I2": {
+      "post_cap": 1024,
+      "final_cap": 2048,
+      "turn_cut": 0.010416666666666666,
+      "readout_cut": null,
+      "attempts": [
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I2_post128_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I2_post256_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I2_post512_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I2_post1024_final2048.json"
+      ]
+    },
+    "I3": {
+      "post_cap": 512,
+      "final_cap": 2048,
+      "turn_cut": 0.012658227848101266,
+      "readout_cut": 0,
+      "attempts": [
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I3_post128_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I3_post256_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I3_post512_final2048.json"
+      ]
+    },
+    "I4": {
+      "post_cap": 1024,
+      "final_cap": 2048,
+      "turn_cut": 0,
+      "readout_cut": 0,
+      "attempts": [
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I4_post128_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I4_post256_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I4_post512_final2048.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/musique_I4_post1024_final2048.json"
+      ]
+    }
+  }
+}

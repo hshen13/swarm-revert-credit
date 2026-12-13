@@ -1,0 +1,68 @@
+\chapter{与已有工作的关系，以及局限}\label{ch:related}
+
+\begin{essence}
+本稿用到的每一样东西单独看都有人做过。检索里没有找到的几条列在第~\ref{sec:related:notfound}~节；没有找到不等于没有，本稿不作新颖性声明。
+\end{essence}
+
+本稿引用的 arXiv 编号都用 arXiv 的接口核对过标题和第一作者，四篇经典文献用 Crossref 核对了 DOI。MaxRL、AT-GRPO、Dr.~MAS、LEAD-RL、C3、Octopus、PrefixFlow、Activated LoRA 的方法一节和 arXiv:2611.26592 的命题 6.3 是我自己读的；其余各篇的细节来自摘要或检索时对正文的转述。各做法的更新规则见第~\ref{ch:baselines}~章，这里只说与本稿各结论的关系。
+
+\section{逐项对照}
+
+\paragraph{多 agent 的策略梯度。}Liu 等用团队回报的组平均当基线（arXiv:2508.04652）。Zhao 等按 agent 和轮次分组，奖励是团队项加本地项（arXiv:2510.11062）。Feng 等把全局归一化改成按 agent 归一化（arXiv:2602.08847）。Mo 等在一个模型里训练规划者和执行者（arXiv:2510.04678）。Zeng 等指出结果奖励不给单个角色记功，共用权重时按 token 平均会隐含地决定各角色的梯度份额（arXiv:2605.24202），与第~\ref{ch:update}~章关于共用参数的一节重合。Jha 等训练共用权重的 swarm，团队层面的优势加在每个成员的 token 上（arXiv:2611.08615）。综述见 arXiv:2605.02801。GRPO 出自 arXiv:2402.03300，DAPO 是 arXiv:2503.14476，策略梯度的原始形式见 Williams（DOI 10.1007/BF00992696）。
+
+\paragraph{去一、反事实、Shapley。}差分奖励出自 Wolpert 和 Tumer（DOI 10.1142/S0219525901000188）。用在语言模型团队上的有 arXiv:2603.21563、arXiv:2603.06859、arXiv:2604.17693、arXiv:2604.22785、arXiv:2602.08335，差分的量都是终局结果。命题~\ref{prop:diffprob} 说明，在每一块都必须对的任务里，这个量与团队结果有同一个信息上限。接力情形下，C3 的重放估计的是命题~\ref{prop:usability} 的可用性项。
+
+\paragraph{多次采样的一致性。}用同一道题多次采样的多数答案出自 Wang 等（arXiv:2203.11171）。第~\ref{ch:verdict}~章把“是否一致”当作评论家的一个特征，不用来投票。
+
+\paragraph{以对数成功率为目标。}Tajwar 等证明期望奖励的强化学习是成功似然的一阶近似，并给出逐题的最大似然目标（arXiv:2602.02710）。定理~\ref{thm:logj} 把同一个目标按角色拆开。Motwani 等把长程推理的成功写成各步成功率的连乘（arXiv:2510.07312）。理论方面有链式决策过程上梯度指数小的例子（arXiv:1908.00261），轨迹级标注的统计代价（arXiv:2606.18531），结果奖励下组合推理何时可学（arXiv:2602.07992、arXiv:2601.15158），课程把指数样本量降到多项式（arXiv:2511.07372），结果奖励下的隐式课程和平台（arXiv:2602.14872）。
+
+\paragraph{EM 与过滤式模仿。}把强化学习写成 EM 出自 Dayan 和 Hinton（DOI 10.1162/neco.1997.9.2.271），奖励加权回归出自 Peters 和 Schaal（DOI 10.1145/1273496.1273590）。只保留答对的样本再模仿：arXiv:2203.14465、arXiv:2308.01825、arXiv:1806.05635。Lee 等把推理过程当隐变量，推出按奖励过滤的 EM 目标（arXiv:2512.20169）；arXiv:2504.18587 给出奖励加权的 M 步。Min 等预先算出与答案一致的解的集合，每次更新取其中最可能的一个（arXiv:1909.04849），是“E 步只在与标准答案一致的输出里取”的直接先例，对象是单个模型。多 agent 上按整条轨迹的结果过滤的有 arXiv:2412.01928 和 arXiv:2502.04780。
+
+\paragraph{跨 rollout 重组。}Decugis 等把编程题拆成子函数，每个采样若干实现，重组成候选程序，用测试打分（arXiv:2607.02390）。命题~\ref{prop:recombine} 在编程题上的内容与它重合。相近的有 arXiv:2605.28814、arXiv:2611.02706、arXiv:2212.10561。
+
+\paragraph{从标准答案倒推。}Li 等的 KnowTrace 在答对之后从答案往回追，把有贡献的生成挑出来当过程监督（arXiv:2505.20245），与第~\ref{ch:erasure}~章最接近；这里把它写成强化学习的记功并给出通过率。相近的有 arXiv:2110.04889、arXiv:2608.01597、arXiv:2605.18299、arXiv:2611.16206；arXiv:2510.24694 需要中间实体的标注。
+
+\paragraph{逆向课程与状态注入。}arXiv:1707.05300、arXiv:2402.05808、arXiv:2506.17211、arXiv:2505.16984、arXiv:2611.24697 都需要正确示范或参考轨迹。命题~\ref{prop:inject} 的前序结果来自倒推验证和事后构造。
+
+\paragraph{事后记功。}arXiv:1912.02503、arXiv:2011.09464；用在语言模型上的有 arXiv:2610.12828 和 arXiv:2609.35084，都是单个 agent。
+
+\paragraph{rubric 当奖励。}arXiv:2507.17746、arXiv:2508.12790、arXiv:2511.19399、arXiv:2605.30244 用 rubric 条目的满足比例当奖励；arXiv:2606.21262 为多跳问答的每一步生成 rubric；arXiv:2502.01456 用只靠结果标注更新的隐式过程奖励。Wu 等最接近第~\ref{ch:critic}~章：共用策略，团队奖励只有最终答案对错，用看得到标准答案的裁判评价每份子 agent 报告，并用它给团队优势加门（arXiv:2611.17041）；它的裁判输出是三值标签，没有校准成概率。Chow 等让训练目标对齐运行时的选择规则（arXiv:2412.15287），对象不是 rubric。
+
+\paragraph{共享前缀的训练。}一条提示配多条输出：Prefix Grouper（arXiv:2506.05433）、DualKV（arXiv:2605.15422）、PrefixFlow（arXiv:2606.01143）。树形轨迹：Tree Training（arXiv:2511.00413）、AReaL-DTA（arXiv:2602.00482）。它们都保持梯度不变，定理~\ref{thm:tree} 是同一个事实。Octopus（arXiv:2611.06956）与本稿的设定最近：多个分支共用键值，训练时用前缀去重的核，功劳是团队结果的留一优势，读者的梯度经过共享的键值传回写者。它属于第~\ref{ch:baselines}~章的甲类。
+
+\paragraph{适配器与缓存。}Activated LoRA（arXiv:2504.12397）和 ICaRus（arXiv:2603.13281）使提示的键值与适配器无关，用于推理；vLLM 上的实现见 arXiv:2512.17910。普通适配器之间近似共享键值的有 arXiv:2602.01053 和 arXiv:2609.17109，后者量出了质量损失。跨上下文的近似复用见 KVCOMM（arXiv:2510.12872）。
+
+\paragraph{并发下的时间。}Kimi 的 PARL 用关键步数 $\sum_t(S_{\text{主}}+\max_i S_{\text{子},i})$ 度量并行下的时延（arXiv:2602.02276），LEAD-RL 报告关键路径的代价。式~\eqref{eq:conc:T} 是同一类量，多一个按 token 的项。
+
+\paragraph{采样与训练的概率不一致。}arXiv:2605.14220 用逐位对齐的引擎做参照，arXiv:2510.26788 归因于 BF16 的舍入，arXiv:2611.10611 给出批次无关的引擎，arXiv:2610.40945 把误差分成数值部分和策略滞后部分。
+
+\paragraph{每题采几次。}arXiv:2603.01162 推出 GRPO 的最优组大小，代价按 rollout 次数计；arXiv:2611.26592 的命题 6.3 在评测的设定下给出带每题固定代价的公式；arXiv:2603.12151 和 arXiv:2510.00977 是经验结果；arXiv:2609.06386 量出同组内验证器误差的相关是 $0.53$。
+
+\paragraph{反面证据。}Tran 和 Kiela 在思考 token 数相同的条件下比较，结论是单 agent 在多跳推理上不输多 agent（arXiv:2604.02460）。本项目的数据方向相同（事实~\ref{fact:oneagent}、事实~\ref{fact:onefactor}、事实~\ref{fact:thirdbase}）。
+
+\section{检索里没有找到的}\label{sec:related:notfound}
+
+\begin{itemize}
+\item 把 $\log J$ 按角色拆开、权重为 $1/p_h$，用于共用权重的语言模型团队（定理~\ref{thm:logj}）。逐题的 $1/p$ 加权已有。
+\item 用成功后验按角色分解说明各角色的正样本可以取自不同的 rollout（定理~\ref{thm:posterior}）。
+\item 把倒推验证写成擦除信道并给出通过率，以及后面的角色读得到这条输出时的修正（定理~\ref{thm:erasure}）。
+\item 同题多次采样的拼接按组内相关修正（定理~\ref{thm:frailty}）。
+\item rubric 作为用已验证样本校准的评论家，梯度分解成 rubric 梯度加校准漂移（定理~\ref{thm:critic}）。
+\item 用只作用在输出位置的适配器省掉强化学习里经过提示的反传（命题~\ref{prop:gate}）。
+\item 强化学习的梯度估计里，把共享前缀的代价放进每题采几次的公式（命题~\ref{prop:G}）。
+\end{itemize}
+
+\section{下结论之前要通读的}\label{sec:related:mustread}
+
+arXiv:2607.02390、arXiv:2505.20245、arXiv:1909.04849、arXiv:2605.24202、arXiv:2611.08615 的全文，以及 arXiv:2611.06956、arXiv:2602.02710、arXiv:2611.17041 方法一节之外的部分。
+
+\section{局限}
+
+\begin{enumerate}
+\item 本稿的更新规则没有被执行过。执行过的训练只有两次、各一步，用的是别的奖励，答对率都没有变（事实~\ref{fact:credits}）。在这批题上 swarm 的答对率约是单个 agent 的一半，准确率 $1.5$ 倍、速度 $5$ 倍的目标没有测量支持。
+\item 带键字段的卡片、看到前一跳再写、把已验证的前序结果放上黑板，都没有跑过。假设~\ref{assume:product} 和假设~\ref{assume:indep} 只在盲写结构上核对过。
+\item 测量只来自多跳问答的 $50$ 道开发题和 $32$ 道训练题，两个底座；训练题的分组数据只有一个底座。数学题和编程题两章没有对应的测量。
+\item “写出了需要的事实”按归一化后的别名匹配判定，会把句子对、跨度不对的卡片算作做对（事实~\ref{fact:verify}）。
+\item 贝塔分布的参数来自 $32$ 组、每组 $4$ 次；$G=8$、$16$ 的数是外推。
+\item 第~\ref{ch:kvcache}~章和第~\ref{ch:budget}~章里前缀树回放和输出位置适配器的秒数是算术，没有实现过；$V/A$ 没有测过。
+\end{enumerate}

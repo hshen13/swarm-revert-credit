@@ -1,0 +1,104 @@
+update 1: rollouts 64
+   w1  sup: outputs  147  NONE   16 (0.11)
+        NONE  last:c=0 9  dropped 7
+        value dropped 65  last:c=0 49  last:c=1 9  none:c=0 4  bridge:c=1 4
+   w1  oth: outputs  877  NONE  298 (0.34)
+        NONE  dropped 243  none:c=1 50  last:c=0 5
+        value dropped 465  none:c=0 81  last:c=0 27  bridge:c=1 4  last:c=1 2
+   w2+ sup: outputs   66  NONE    5 (0.08)
+        NONE  last:c=0 3  dropped 2
+        value last:c=0 32  dropped 13  undetermined:c=0 13  last:c=1 3
+   w2+ oth: outputs  169  NONE   44 (0.26)
+        NONE  dropped 38  none:c=1 5  last:c=0 1
+        value undetermined:c=0 76  dropped 41  last:c=0 4  none:c=0 4
+update 2: rollouts 64
+   w1  sup: outputs  147  NONE   24 (0.16)
+        NONE  dropped 13  last:c=0 9  none:c=1 2
+        value dropped 56  last:c=0 44  last:c=1 14  bridge:c=1 7  none:c=0 2
+   w1  oth: outputs  877  NONE  360 (0.41)
+        NONE  dropped 287  none:c=1 62  last:c=0 11
+        value dropped 375  none:c=0 112  last:c=0 21  bridge:c=1 7  last:c=1 2
+   w2+ sup: outputs   71  NONE    2 (0.03)
+        NONE  last:c=0 2
+        value last:c=0 35  dropped 16  undetermined:c=0 13  last:c=1 5
+   w2+ oth: outputs  197  NONE   47 (0.24)
+        NONE  dropped 38  none:c=1 8  last:c=0 1
+        value undetermined:c=0 66  dropped 49  none:c=0 23  last:c=0 12
+update 3: rollouts 64
+   w1  sup: outputs  147  NONE   17 (0.12)
+        NONE  dropped 9  last:c=0 7  none:c=1 1
+        value dropped 55  last:c=0 38  last:c=1 22  bridge:c=1 9  none:c=0 6
+   w1  oth: outputs  877  NONE  446 (0.51)
+        NONE  dropped 278  none:c=1 160  last:c=0 8
+        value dropped 235  none:c=0 169  last:c=0 25  undetermined:c=0 1  last:c=1 1
+   w2+ sup: outputs   61  NONE    4 (0.07)
+        NONE  last:c=0 2  dropped 2
+        value last:c=0 33  undetermined:c=0 12  last:c=1 7  dropped 4  none:c=0 1
+   w2+ oth: outputs  174  NONE   46 (0.26)
+        NONE  dropped 29  none:c=1 15  last:c=0 2
+        value none:c=0 44  undetermined:c=0 44  dropped 34  last:c=0 6
+update 4: rollouts 64
+   w1  sup: outputs  147  NONE   25 (0.17)
+        NONE  dropped 14  last:c=0 7  none:c=1 4
+        value dropped 55  last:c=0 35  last:c=1 25  bridge:c=1 3  undetermined:c=0 2  none:c=0 2
+   w1  oth: outputs  877  NONE  547 (0.62)
+        NONE  dropped 322  none:c=1 212  last:c=0 13
+        value dropped 198  none:c=0 108  last:c=0 19  bridge:c=1 3  last:c=1 2
+   w2+ sup: outputs   57  NONE    4 (0.07)
+        NONE  last:c=0 3  dropped 1
+        value last:c=0 24  undetermined:c=0 11  dropped 10  last:c=1 7  bridge:c=1 1
+   w2+ oth: outputs  164  NONE   50 (0.30)
+        NONE  dropped 42  none:c=1 6  last:c=0 2
+        value dropped 44  undetermined:c=0 30  none:c=0 28  last:c=0 11  last:c=1 1
+update 5: rollouts 64
+   w1  sup: outputs  143  NONE   26 (0.18)
+        NONE  dropped 13  last:c=0 8  none:c=1 5
+        value dropped 48  last:c=0 35  last:c=1 22  bridge:c=1 6  none:c=0 6
+   w1  oth: outputs  881  NONE  597 (0.68)
+        NONE  dropped 325  none:c=1 260  last:c=0 12
+        value dropped 173  none:c=0 97  last:c=0 10  bridge:c=1 4
+   w2+ sup: outputs   71  NONE    8 (0.11)
+        NONE  dropped 4  last:c=0 3  none:c=1 1
+        value last:c=0 29  undetermined:c=0 13  last:c=1 11  dropped 9  bridge:c=1 1
+   w2+ oth: outputs  143  NONE   65 (0.45)
+        NONE  dropped 49  none:c=1 14  last:c=0 2
+        value dropped 40  undetermined:c=0 23  none:c=0 11  last:c=0 4
+update 6: rollouts 64
+   w1  sup: outputs  143  NONE   36 (0.25)
+        NONE  dropped 20  last:c=0 12  none:c=1 4
+        value dropped 43  last:c=0 31  last:c=1 22  bridge:c=1 6  none:c=0 4  undetermined:c=0 1
+   w1  oth: outputs  881  NONE  624 (0.71)
+        NONE  dropped 330  none:c=1 283  last:c=0 11
+        value dropped 164  none:c=0 77  last:c=0 10  bridge:c=1 5  last:c=1 1
+   w2+ sup: outputs   54  NONE    4 (0.07)
+        NONE  last:c=0 3  dropped 1
+        value last:c=0 20  undetermined:c=0 13  last:c=1 10  dropped 7
+   w2+ oth: outputs  115  NONE   37 (0.32)
+        NONE  dropped 26  none:c=1 9  last:c=0 2
+        value undetermined:c=0 38  dropped 24  none:c=0 11  last:c=0 5
+update 7: rollouts 64
+   w1  sup: outputs  143  NONE   36 (0.25)
+        NONE  dropped 21  last:c=0 10  none:c=1 5
+        value dropped 38  last:c=0 31  last:c=1 24  none:c=0 13  bridge:c=1 1
+   w1  oth: outputs  881  NONE  648 (0.74)
+        NONE  dropped 368  none:c=1 268  last:c=0 12
+        value dropped 156  none:c=0 67  last:c=0 10
+   w2+ sup: outputs   34  NONE    4 (0.12)
+        NONE  last:c=0 3  dropped 1
+        value last:c=0 14  undetermined:c=0 8  last:c=1 4  dropped 2  none:c=0 2
+   w2+ oth: outputs  112  NONE   36 (0.32)
+        NONE  dropped 28  none:c=1 8
+        value undetermined:c=0 29  dropped 26  none:c=0 14  last:c=0 7
+update 8: rollouts 64
+   w1  sup: outputs  143  NONE   43 (0.30)
+        NONE  dropped 23  none:c=1 12  last:c=0 8
+        value last:c=1 32  dropped 28  last:c=0 25  none:c=0 9  bridge:c=1 5  undetermined:c=0 1
+   w1  oth: outputs  881  NONE  687 (0.78)
+        NONE  dropped 339  none:c=1 336  last:c=0 12
+        value dropped 123  none:c=0 61  last:c=0 9  last:c=1 1
+   w2+ sup: outputs   33  NONE    2 (0.06)
+        NONE  last:c=0 2
+        value last:c=0 16  undetermined:c=0 9  last:c=1 4  dropped 1  none:c=0 1
+   w2+ oth: outputs   98  NONE   38 (0.39)
+        NONE  dropped 26  none:c=1 10  last:c=0 2
+        value undetermined:c=0 25  dropped 22  none:c=0 10  last:c=0 3

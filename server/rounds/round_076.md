@@ -1,0 +1,3 @@
+At update 4, Qwen arm O scored 17/50 exact matches with and without gating, up from 10/50 at initialization. The paired gain was 14 percentage points (95% CI −2 to +30). GT scored 12/50. The trained one-agent arm scored 25/50 at its midpoint, versus 23/50 at initialization.
+
+Updated the [training report](/workspace/arr_swarm/TRAIN_A12_REPORT.md) and verified all 54 CPU tests. The detached chain is continuing the one-agent arm, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

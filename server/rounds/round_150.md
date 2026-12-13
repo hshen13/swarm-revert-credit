@@ -1,0 +1,3 @@
+BL-MAPPO completed Amendment 24 with eight updates and 64 optimizer steps. At update 8, it scored 14/50 exact match, 0.360 F1, and 4/44 relay fill. Paired exact match was 6 percentage points below D0′ (95% CI −18 to +6).
+
+Both reports reproduced from the saved results, and all eight advantage files were verified. BL-COSAC is running, with the remaining baselines and common-session timing staged. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

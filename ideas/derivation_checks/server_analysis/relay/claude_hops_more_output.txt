@@ -1,0 +1,23 @@
+hop counts on the 50 items: {2: 25, 3: 17, 4: 8}
+D0' b':
+   2 hops: n 25  EM 14  L 14  waves 2.72  answerer calls 26  MORE 1  mean deepest hop on board 1.16
+   3 hops: n 17  EM 8  L 6  waves 2.71  answerer calls 18  MORE 1  mean deepest hop on board 1.41
+   4 hops: n  8  EM 3  L 3  waves 2.88  answerer calls 9  MORE 1  mean deepest hop on board 2.88
+P u8:
+   2 hops: n 25  EM 13  L 14  waves 2.56  answerer calls 26  MORE 1  mean deepest hop on board 1.16
+   3 hops: n 17  EM 8  L 9  waves 2.41  answerer calls 18  MORE 1  mean deepest hop on board 1.82
+   4 hops: n  8  EM 3  L 4  waves 2.88  answerer calls 9  MORE 1  mean deepest hop on board 2.38
+B u8:
+   2 hops: n 25  EM 10  L 11  waves 2.80  answerer calls 25  MORE 0  mean deepest hop on board 1.08
+   3 hops: n 17  EM 8  L 10  waves 2.94  answerer calls 17  MORE 0  mean deepest hop on board 2.35
+   4 hops: n  8  EM 3  L 3  waves 3.00  answerer calls 8  MORE 0  mean deepest hop on board 3.25
+B u4:
+   2 hops: n 25  EM 10  L 11  waves 2.80  answerer calls 25  MORE 0  mean deepest hop on board 1.04
+   3 hops: n 17  EM 6  L 6  waves 2.88  answerer calls 17  MORE 0  mean deepest hop on board 2.00
+   4 hops: n  8  EM 2  L 2  waves 3.00  answerer calls 8  MORE 0  mean deepest hop on board 2.75
+P update 1: answerer calls 64, sample-0 MORE 0, all samples 256, MORE samples 0
+P update 4: answerer calls 72, sample-0 MORE 8, all samples 288, MORE samples 33
+P update 8: answerer calls 65, sample-0 MORE 1, all samples 260, MORE samples 3
+B update 1: answerer calls 68, sample-0 MORE 4, all samples 272, MORE samples 14
+B update 4: answerer calls 66, sample-0 MORE 2, all samples 264, MORE samples 6
+B update 8: answerer calls 64, sample-0 MORE 0, all samples 256, MORE samples 1

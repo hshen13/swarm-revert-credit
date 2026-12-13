@@ -1,0 +1,3 @@
+Staged A68 to re-time 13 checkpoints in randomized order after Amendment 24 closes. Both reports will show the common-session timings and answer changes alongside the recorded EM and F1.
+
+Eight CPU tests passed, and 30 saved evaluations reproduced their recorded requests with the pinned tokenizer. BL-SHARP is still running. A68 has taken no GPU ticket, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

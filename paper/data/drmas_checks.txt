@@ -1,0 +1,26 @@
+arm BL-DrMAS-r2
+u1: holder-exact n=53 sum=-0.5418 | mean w1 adv +0.0158 | batch EM 0.391 | holder-exact rate 0.340 (S 0.340)
+u2: holder-exact n=37 sum=+0.2805 | mean w1 adv -0.0010 | batch EM 0.328 | holder-exact rate 0.250 (S 0.432)
+u3: holder-exact n=49 sum=+1.1588 | mean w1 adv -0.0020 | batch EM 0.391 | holder-exact rate 0.340 (S 0.535)
+u4: holder-exact n=44 sum=+6.4630 | mean w1 adv -0.0030 | batch EM 0.375 | holder-exact rate 0.314 (S 0.557)
+u5: holder-exact n=42 sum=+7.0154 | mean w1 adv -0.0109 | batch EM 0.391 | holder-exact rate 0.292 (S 0.639)
+u6: holder-exact n=35 sum=-2.5730 | mean w1 adv -0.0113 | batch EM 0.250 | holder-exact rate 0.257 (S 0.574)
+u7: holder-exact n=43 sum=+2.4900 | mean w1 adv -0.0024 | batch EM 0.422 | holder-exact rate 0.316 (S 0.596)
+u8: holder-exact n=43 sum=+1.8907 | mean w1 adv +0.0019 | batch EM 0.250 | holder-exact rate 0.276 (S 0.340)
+signs: + 6, - 2, 0 0
+mean holder-exact rate u2-u7: 0.295 (S 0.555); below S in 6/6 updates
+V5 (mean w1 advantage sign = sign of batch EM change): 3/7
+../results/train_a24/qwen35_9b/BL-DrMAS-r2
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.250  sentence 0.223  other 0.318  NONE 0.209  | tasks with constant EM 10/16  EM 21/64
+  u3: holder outputs 144  exact 0.340  sentence 0.139  other 0.299  NONE 0.222  | tasks with constant EM 12/16  EM 25/64
+  u4: holder outputs 140  exact 0.314  sentence 0.257  other 0.307  NONE 0.121  | tasks with constant EM 11/16  EM 24/64
+  u5: holder outputs 144  exact 0.292  sentence 0.174  other 0.354  NONE 0.181  | tasks with constant EM 7/16  EM 25/64
+  u6: holder outputs 136  exact 0.257  sentence 0.103  other 0.456  NONE 0.184  | tasks with constant EM 12/16  EM 16/64
+  u7: holder outputs 136  exact 0.316  sentence 0.140  other 0.338  NONE 0.206  | tasks with constant EM 10/16  EM 27/64
+  u8: holder outputs 156  exact 0.276  sentence 0.147  other 0.378  NONE 0.199  | tasks with constant EM 12/16  EM 16/64
+DRMAS vs BASE EM: n=50 diff -0.080 [-0.200, +0.040] | DRMAS only right 3, BASE only right 7
+OURS vs DRMAS EM: n=50 diff +0.240 [+0.080, +0.400] | OURS only right 15, DRMAS only right 3
+OURS vs DRMAS F1: n=50 diff +0.192 [+0.065, +0.321]
+| BL-DrMAS-r2 u8 | 0.260 [0.140, 0.380] | 0.361 [0.243, 0.486] | 2.063 | 13/50 | 7/13 | 6/37 | 4/41 | 1.040 | 5.680 | 7268.660 | 528.000 | 144.260 |
+| BL-DrMAS-r2 u8 | 9/50 | 15 | 10 | 1/15 (0.067) | 7/15 (0.467) | 4/15 (0.267) | 2/15 (0.133) | 1/15 (0.067) |

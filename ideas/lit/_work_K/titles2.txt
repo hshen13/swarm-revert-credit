@@ -1,0 +1,32 @@
+2103.03874	Measuring Mathematical Problem Solving With the MATH Dataset
+2603.06859	The Trace Is the State: Exact Credit Assignment for LLM Agent Teams
+2602.08335	Who Deserves the Reward? SHARP: Shapley Credit-based Optimization for Multi-Agent System
+2601.23228	Scaling Multiagent Systems with Process Rewards
+2602.02276	Kimi K2.5: Visual Agentic Intelligence
+2604.03143	TokenDance: Scaling Multi-Agent LLM Serving via Collective KV Cache Sharing
+2605.27621	Agents that Matter: How Subtle Choices Shape Agent Attribution in Multi-Agent Systems
+2607.18255	Semantic Cooperative Games for Contribution Attribution in LLM-Based Multi-Agent Systems
+2603.21563	Counterfactual Credit Policy Optimization for Multi-Agent Collaboration
+2508.04652	LLM Collaboration With Multi-Agent Reinforcement Learning
+2604.22785	Marginal-Contribution Policy Gradients under Filtered Feedback for Multi-Agent LLMs
+2605.24202	When Does Multi-Agent RL Improve LLM Workflows? Workflow, Scale, and Policy-Sharing Tradeoffs
+2608.14375	Wrong but Useful: Trajectory Value Beyond Answer Correctness in Multi-Agent Messages
+2610.17893	Training LLMs for Multi-Agent Collaboration with Verifiable Information Rewards
+2611.17041	From Delegation to Coordination: Learning Efficient Multi-Agent Deep Research
+2611.06956	Octopus: One Brain, Many Branches for Latent-KV Multi-Agent Reinforcement Learning
+2611.32539	Avalon-M1: Reinforcement Learning from Collective Rewards
+2610.26932	Expert-Guided Rubrics as Dense Reward Signals for Reinforcement Learning in Non-Verifiable Domains
+2606.04923	Reproducing, Analyzing, and Detecting Reward Hacking in Rubric-Based Reinforcement Learning
+2608.11669	Rubric Dropout: A Simple Way to Mitigate Reward Hacking in Rubric-Based RL
+2606.21262	ARCO: Adaptive Rubrics with Co-Evolution for Multi-Step LLM-Based Agents
+2607.01830	Many Voices, One Reward: Multi-Role Rubric Generation for LLM Judging and Reward Modeling
+2605.12474	Reward Hacking in Rubric-Based Reinforcement Learning
+2611.08638	MORTIS: Compiler-Guided KV-Cache Management for LLM Agent Programs
+2609.35875	Beyond Symmetric Agents: Cognitive Diversity and Multi-Agent Debate in Small Language Models
+2507.01701	Exploring Advanced LLM Multi-Agent Systems Based on Blackboard Architecture
+2610.16120	Scaling Multi-Agent Intelligence with Substrate-Centric Coordination
+2402.03300	DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models
+1707.06347	Proximal Policy Optimization Algorithms
+2505.09388	Qwen3 Technical Report
+2607.02770	Gemma 4 Technical Report
+2411.02820	DroidSpeak: KV Cache Sharing for Cross-LLM Communication and Multi-LLM Serving

@@ -1,0 +1,36 @@
+\chapter{数值核对的输出}\label{app:checks}
+
+正文里“核对 S$n$”指下面四个脚本输出的第 S$n$ 节。S1 到 S20 出自 \texttt{derivation\_checks/check\_v11.py}，S21 到 S28 出自 \texttt{check\_v12.py}。能精确枚举的都用精确枚举；用到随机小网络的两节（S23、S24）在输出里写明。标为 toy 的数字只是示意，不是结果。
+
+\section{S1--S20}
+\lstinputlisting{data/check_v11_output.txt}
+
+\section{S21--S28}
+\lstinputlisting{data/check_v12_output.txt}
+
+\section{S29--S32}
+出自 \texttt{check\_v13.py}。
+\lstinputlisting{data/check_v13_output.txt}
+
+\section{S33--S35}
+出自 \texttt{check\_v14.py}。时间表是把测得的常数代入的算术。
+\lstinputlisting{data/check_v14_output.txt}
+
+\section{S36--S45}
+出自 \texttt{check\_v15.py}，读 \texttt{server\_analysis/gap\_anchors.json}（由同目录的 \texttt{gap\_anchors.py} 从服务器原始记录导出）。标 arithmetic 的行是把测得的常数代入的算术。
+\lstinputlisting{data/check_v15_output.txt}
+
+\section{S46--S48}
+出自 \texttt{server\_analysis/relay/} 下的四个只读脚本：S46 是 \texttt{claude\_relay\_stats.py}，S47 是 \texttt{claude\_chain\_dir.py} 和 \texttt{claude\_title\_link.py}，S48 是 \texttt{claude\_stop.py}。金标准跳注释只用于测量。S46 的“没有答案卡”按板上有无值等于答案别名的卡来算，S48 按报告里的最后一跳定义来算，所以前者是 $31$ 道，后者是 $27$ 道。
+\lstinputlisting{data/relay_checks_output.txt}
+
+\section{S49}
+出自 \texttt{server\_analysis/relay/claude\_a13\_mass.py}：把旧记功（\texttt{ours\_v4\_credit}）和 Amendment 13 的记功（\texttt{ours\_a13\_credit}，codex 按 A43、A44 实现）分别套到 O 第 $1$、$4$ 轮已存的训练记录上，按角色和波次计数。
+\lstinputlisting{data/a13_mass_output.txt}
+
+\section{S50}
+出自 \texttt{server\_analysis/relay/} 下的两个只读脚本，读 Stage D0 三种设置在 $50$ 道开发题上的记录：\texttt{claude\_d0\_relay.py} 数第一波之后缺最后一跳时持有者在第二波的去向，\texttt{claude\_d0\_answerer.py} 数第二波持有者写错的类型、最后一跳在板上时回答者的错误类型，以及按链排序的最深卡是不是答案卡。金标准跳注释只用于测量。
+\lstinputlisting{data/d0_output.txt}
+
+\section{更早一版的核对}
+\lstinputlisting{data/check_v10_output.txt}

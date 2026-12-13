@@ -1,0 +1,267 @@
+\chapter{成功后验与 EM 下界}\label{ch:em}
+
+\begin{essence}
+在答对的那些 rollout 里，各角色的输出相互独立，每个角色的输出服从“自己这块做对”条件下的策略分布。
+所以一个角色的正样本可以取自任何一次它做对了的 rollout，不必等整条轨迹都对。
+对每个角色，新策略的对数成功率不小于旧值加上一项：旧策略做对的输出上，新旧对数似然之差的平均。
+让这个下界最大，就是在做对的输出上做加权最大似然，每个角色的样本总权重为一。
+它在当前参数处的梯度等于 $\nabla L$，$L=\sum_h\log p_h$；在命题~\ref{prop:logj:tasks} 第 (ii) 条的条件下，它才等于 $\nabla\log J$。
+这一章假定“哪些输出做对了”已知；这件事怎么知道，是下一章的问题。
+\end{essence}
+
+\section{设定}
+
+先固定一道题。只看 $\needed$ 里的角色，每个角色在一次 rollout 里有一条输出（第一波的那一条，或注入之后的那一条），合起来记作 $\tau=(a_h)_{h\in\needed}$。别的输出（没有需要的那一块的 reader 发的卡片、同一个角色的重试）在第~\ref{ch:critic}~章和第~\ref{ch:construct}~章处理。
+
+所有角色共用策略 $\pol$。角色 $h$ 的观测是 $o_h$，正确输出的集合是 $\Zset_h$，它由题目决定，训练时看不见。对集合 $\Zset$ 记
+\[
+\pol(\Zset\mid o)=\sum_{a\in\Zset}\pol(a\mid o),\qquad
+\pol(a\mid o,\Zset)=\frac{\pol(a\mid o)\,\ind{a\in\Zset}}{\pol(\Zset\mid o)} .
+\]
+后者是“做对”条件下的策略分布。角色 $h$ 在这道题上的成功率是 $p_h=\pol(\Zset_h\mid o_h)$。
+
+本章把假设~\ref{assume:product} 写在输出的层面上：
+\begin{equation}\label{eq:em:product}
+\Prob(Y=1\mid\tau)=s\prod_{h\in\needed}\ind{a_h\in\Zset_h},\qquad s\in(0,1]\ \text{与}\ \tau\ \text{无关}.
+\end{equation}
+它的意思是：能答对的输出组合构成一个乘积集 $\prod_h\Zset_h$。一个角色的输出对不对，不取决于别的角色写了什么。
+
+\section{成功后验按角色分解}
+
+\begin{theorem}[成功后验的分解]\label{thm:posterior}
+固定一道题。设各角色独立写各自的输出，即 $p_\theta(\tau)=\prod_{h\in\needed}\pol(a_h\mid o_h)$，且 $o_h$ 不含别的角色的输出；设式~\eqref{eq:em:product} 成立，且每个 $p_h>0$。则
+\begin{equation}\label{eq:em:posterior}
+p_\theta(\tau\mid Y=1)=\prod_{h\in\needed}\pol(a_h\mid o_h,\Zset_h).
+\end{equation}
+也就是说，在答对的条件下：
+\begin{enumerate}
+\item[(i)] 各角色的输出相互独立；
+\item[(ii)] 角色 $h$ 的输出的分布是 $\pol(\cdot\mid o_h,\Zset_h)$，它等于 $p_\theta(a_h\mid t_h=1)$；
+\item[(iii)] 这个分布与别的角色的策略、别的角色的成功率、以及 $s$ 都无关。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+由贝叶斯公式和式~\eqref{eq:em:product}，
+\[
+p_\theta(\tau\mid Y=1)=\frac{p_\theta(\tau)\,\Prob(Y=1\mid\tau)}{\Prob(Y=1)}
+=\frac{s\prod_h\pol(a_h\mid o_h)\,\ind{a_h\in\Zset_h}}{\Prob(Y=1)} .
+\]
+对 $\tau$ 求和得分母：$\Prob(Y=1)=s\prod_h\sum_{a\in\Zset_h}\pol(a\mid o_h)=s\prod_hp_h$。代入，$s$ 约掉，
+\[
+p_\theta(\tau\mid Y=1)=\prod_h\frac{\pol(a_h\mid o_h)\,\ind{a_h\in\Zset_h}}{p_h}=\prod_h\pol(a_h\mid o_h,\Zset_h).
+\]
+右边是各角色各自的分布的乘积，这就是 (i)。第 $h$ 个因子只含角色 $h$ 的策略和 $\Zset_h$，这就是 (iii)。只对事件 $t_h=1$ 取条件时，$p_\theta(a_h\mid t_h=1)=\pol(a_h\mid o_h)\ind{a_h\in\Zset_h}/p_h$，与第 $h$ 个因子相同，这就是 (ii)。
+\end{proof}
+
+\begin{datacheck}
+随机生成 $200$ 个实例（三个角色，每个角色四种输出，正确集合含一到两种输出），逐一枚举，$\Prob(a_h\mid Y=1)$ 与 $\pol(a_h\mid\Zset_h)$ 的最大差是 $4.4\times10^{-16}$\chk{S7}。
+\end{datacheck}
+
+\paragraph{这条定理的用处。}第 (ii) 条说，要从成功后验里取角色 $h$ 的样本，只需要一条“角色 $h$ 做对了”的输出。它来自哪一次 rollout、那一次里别的角色做对没有、团队最后答对没有，都不影响它的分布。第 (i) 条说，各角色的样本不需要来自同一次 rollout。把一次 rollout 里做对的第一跳和另一次 rollout 里做对的最后一跳放在一起，得到的仍然是成功后验的一个样本。跨 rollout 拼接正样本的依据就在这里。定理的三个条件（各角色独立、观测不含别人的输出、乘积集）缺一个，这个结论就要修正，下面逐个说明。
+
+\begin{example}[不是乘积集时分解不成立]\label{ex:em:counter}
+两个角色，每个角色的输出是 $0$ 或 $1$，各以 $1/2$ 的概率取值。能答对的组合是 $\{(0,0),(1,1)\}$：两条输出必须一致。这时 $\Prob(a_1=0\mid Y=1)=0.50$，与不加条件时相同\chk{S7}。每个角色单独看，答对的条件没有改变它的分布；两个角色合起来看，后验只落在两个一致的组合上。任何一对集合 $\Zset_1,\Zset_2$ 的乘积都不等于 $\{(0,0),(1,1)\}$，所以按角色取正样本表达不了这种依赖。
+\end{example}
+
+这个例子对应的实际情形是：一个角色的输出对不对，取决于另一个角色选了什么写法。比如两段代码要用同一个接口。处理的办法是把依赖排成顺序：让后一个角色看到前一个角色的输出，它的正确集合就可以随观测变化。
+
+\begin{proposition}[接力时的分解]\label{prop:em:relay}
+设各角色按顺序各写一条输出，$o_h$ 可以包含前面的输出，正确集合 $\Zset_h(o_h)$ 可以依赖 $o_h$，并且 $\Prob(Y=1\mid\tau)=s\prod_h\ind{a_h\in\Zset_h(o_h)}$。记 $r_h(o_h)=\pol(\Zset_h(o_h)\mid o_h)$。则
+\begin{equation}\label{eq:em:relay}
+p_\theta(\tau\mid Y=1)=\Bigl[\prod_{h}\pol\bigl(a_h\mid o_h,\Zset_h(o_h)\bigr)\Bigr]\cdot\frac{s\prod_hr_h(o_h)}{J}.
+\end{equation}
+若每个 $r_h(o_h)$ 在“前面各块都对”的观测上是常数，则第二个因子在答对的轨迹上恒等于一，成功后验分解为各角色在前序就位状态下的条件分布的乘积。
+\end{proposition}
+
+\begin{proof}
+$p_\theta(\tau)\Prob(Y=1\mid\tau)=s\prod_h\pol(a_h\mid o_h)\ind{a_h\in\Zset_h(o_h)}$。每个因子乘以并除以 $r_h(o_h)$，再除以 $J$，得式~\eqref{eq:em:relay}。若 $r_h(o_h)$ 在前序就位的观测上恒等于常数 $q_h$，由定理~\ref{thm:logj}(c)，$J=s\prod_hq_h$，在答对的轨迹上 $s\prod_hr_h(o_h)=s\prod_hq_h=J$。
+\end{proof}
+
+例~\ref{ex:em:counter} 排成顺序后，第二个角色的正确集合是 $\{a_1\}$，命题~\ref{prop:em:relay} 适用。第二个因子不为一时，它给“后面的角色更容易接着做对”的历史更大的权重。这与备注~\ref{rem:logj:relay} 里的协方差项是同一件事。
+
+\paragraph{定理用到的第三个条件：$s$ 与写法无关。}式~\eqref{eq:em:product} 要求各块都对时，最后一步的成功率不取决于各块具体怎么写。这个条件不成立时，成功后验会偏向最后一步更容易用上的写法。
+
+\begin{proposition}[最后一步有偏好时]\label{prop:em:tilt}
+设各角色独立写各自的输出，$\Prob(Y=1\mid\tau)=s(\tau)\prod_h\ind{a_h\in\Zset_h}$，其中 $s(\tau)$ 可以依赖 $\tau$。记 $\bar s_h(a)=\E\bigl[s(\tau)\mid a_h=a,\ \text{各块都对}\bigr]$，$\bar s=\E\bigl[s(\tau)\mid\text{各块都对}\bigr]$。则
+\begin{equation}\label{eq:em:tilt}
+p_\theta(a_h\mid Y=1)=\pol(a_h\mid o_h,\Zset_h)\cdot\frac{\bar s_h(a_h)}{\bar s}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+$p_\theta(\tau,Y=1)=s(\tau)\prod_j\pol(a_j\mid o_j)\ind{a_j\in\Zset_j}=s(\tau)\prod_jp_j\cdot\prod_j\pol(a_j\mid o_j,\Zset_j)$。固定 $a_h=a\in\Zset_h$，对其余角色的输出求和：其余角色在“各自做对”的条件下独立，求和的结果是 $\prod_jp_j\cdot\pol(a\mid o_h,\Zset_h)\,\bar s_h(a)$。再对 $a$ 求和得 $\Prob(Y=1)=\prod_jp_j\cdot\bar s$。两式相除。
+\end{proof}
+
+$\bar s_h(a)$ 对所有正确输出都相同时，式~\eqref{eq:em:tilt} 回到定理~\ref{thm:posterior}。不相同时，“整条答对的轨迹”里某种写法出现得更多，是因为最后一步更容易用上它。这种偏向本身有用，但它说明“做对”的口径要与最后一步实际用到的东西一致。
+
+\begin{datacheck}
+$K=16$ 的保存记录上，按逐跳标注带最后一跳事实的卡片有 $18$ 张（\qwen{}）和 $21$ 张（\gemma{}）。其中答案片段与 $\gold$ 匹配的是 $13$ 张和 $15$ 张，其余的卡片只在引文里出现了标准答案，答案片段写的是别的东西\meas{A6}。逐跳标注的口径是“答案片段或引文里出现这一跳的答案”，比回答者用得上的口径宽。对最后一跳，“答案片段与 $\gold$ 匹配”这个口径不需要逐跳标注，训练时可以直接用。
+\end{datacheck}
+
+\paragraph{一批题时的权重。}题目服从分布 $\varrho(x)$ 时，对每道题用定理~\ref{thm:posterior}，
+\begin{equation}\label{eq:em:tasks}
+\begin{aligned}
+p_\theta(x,a_h\mid Y=1)&=\frac{\varrho(x)\,J_x}{J}\,\pol\bigl(a_h\mid o_h,\Zset_h(x)\bigr),\\
+p_\theta(x,a_h\mid t_h=1)&=\frac{\varrho(x)\,p_{h,x}}{p_h}\,\pol\bigl(a_h\mid o_h,\Zset_h(x)\bigr).
+\end{aligned}
+\end{equation}
+同一道题内，两个分布相同。题与题之间，前者按 $J_x$ 加权，后者按 $p_{h,x}$ 加权，两者之比是命题~\ref{prop:logj:tasks} 里的 $\omega_h(x)$。按角色取“自己做对的输出”，得到的是后一个分布。它对应的目标是式~\eqref{eq:logj:L} 的 $L=\sum_h\log p_h$。
+
+\section{下界}
+
+先写不需要任何结构假设的一般形式，再写按角色的形式。
+
+\begin{lemma}[整条轨迹的下界]\label{lem:em:whole}
+设只有各条输出的分布依赖 $\theta$，且 $\pol$ 对每条输出的概率都为正。则对任意 $\theta'$，
+\begin{equation}\label{eq:em:whole}
+\log J(\theta')\ \ge\ \log J(\theta)+\E_{\tau\sim p_\theta(\cdot\mid Y=1)}\Bigl[\sum_i\log\frac{\pi_{\theta'}(a_i\mid o_i)}{\pol(a_i\mid o_i)}\Bigr].
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+把 $J(\theta')$ 写成在 $p_\theta$ 下的期望：
+\[
+J(\theta')=\sum_\tau p_{\theta'}(\tau)\Prob(Y=1\mid\tau)=\sum_\tau p_\theta(\tau)\Prob(Y=1\mid\tau)\,\frac{p_{\theta'}(\tau)}{p_\theta(\tau)}=J(\theta)\,\E_{p_\theta(\cdot\mid Y=1)}\Bigl[\frac{p_{\theta'}(\tau)}{p_\theta(\tau)}\Bigr].
+\]
+两种参数下，不依赖参数的因子相同，所以 $p_{\theta'}(\tau)/p_\theta(\tau)=\prod_i\pi_{\theta'}(a_i\mid o_i)/\pol(a_i\mid o_i)$。取对数，由对数的凹性（Jensen 不等式），期望的对数不小于对数的期望。
+\end{proof}
+
+式~\eqref{eq:em:whole} 右边的期望要在答对的整条轨迹上取。这样的轨迹每次 rollout 以概率 $J$ 出现。
+
+\begin{theorem}[按角色的下界]\label{thm:em}
+设角色 $h$ 的观测的分布不随参数变，$\pol$ 对每条输出的概率都为正。记
+\begin{equation}\label{eq:em:B}
+B_h(\theta';\theta)=\E_\theta\Bigl[\log\frac{\pi_{\theta'}(a_h\mid o_h)}{\pol(a_h\mid o_h)}\,\Big|\,t_h=1\Bigr],
+\end{equation}
+期望对题目和采样取。则：
+\begin{enumerate}
+\item[(i)] 对每个角色，$\log p_h(\theta')\ge\log p_h(\theta)+B_h(\theta';\theta)$。
+\item[(ii)] 对 $L=\sum_{h\in\needed}\log p_h$，$L(\theta')\ge L(\theta)+\sum_{h\in\needed}B_h(\theta';\theta)$。
+\item[(iii)] 若在 $\theta$ 和 $\theta'$ 处都有 $J=s\prod_hp_h$，则
+$\log J(\theta')\ge\log J(\theta)+\log\dfrac{s(\theta')}{s(\theta)}+\sum_{h\in\needed}B_h(\theta';\theta)$。
+\item[(iv)] $\theta'=\theta$ 时各式取等号。题目固定、$\Zset_h$ 只含一种输出时，(i) 对任意 $\theta'$ 取等号。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) 观测的分布不随参数变，所以
+\[
+p_h(\theta')=\E\Bigl[\sum_{a\in\Zset_h}\pi_{\theta'}(a\mid o_h)\Bigr]
+=\E_\theta\Bigl[\ind{a_h\in\Zset_h}\frac{\pi_{\theta'}(a_h\mid o_h)}{\pol(a_h\mid o_h)}\Bigr]
+=p_h(\theta)\cdot\E_\theta\Bigl[\frac{\pi_{\theta'}(a_h\mid o_h)}{\pol(a_h\mid o_h)}\,\Big|\,t_h=1\Bigr].
+\]
+第二个等号是把对 $a$ 的求和改写成在 $\pol$ 下的期望。取对数，再用 Jensen 不等式，得 $\log p_h(\theta')\ge\log p_h(\theta)+B_h(\theta';\theta)$。
+
+(ii) 对 $h\in\needed$ 求和。
+
+(iii) 由条件，$\log J=\log s+L$ 在两处都成立，相减后代入 (ii)。
+
+(iv) $\theta'=\theta$ 时比值恒为一，$B_h=0$。题目固定、$\Zset_h$ 只含一种输出 $z$ 时，条件 $t_h=1$ 下 $a_h=z$ 是确定的，比值不再随机，Jensen 不等式取等号。有多道题时，比值随题目变化，等号一般不成立。
+\end{proof}
+
+第 (iii) 条的前提 $J=s\prod_hp_h$ 对一批题不是自动成立的（命题~\ref{prop:logj:tasks}）。前提不成立时，这条定理只对 $L$ 说了话：$L$ 上升不保证 $J$ 上升（例~\ref{ex:update:lvsj}）。
+
+\begin{datacheck}
+随机生成 $300$ 个 softmax 策略的实例（三个角色，每个角色四种输出，$s=0.8$），旧参数加随机扰动得到新参数，计算 $\log J(\theta')-\bigl[\log J(\theta)+\sum_hB_h\bigr]$。$300$ 个实例里的最小值是 $-1.8\times10^{-15}$，在舍入误差内为零，没有出现超出舍入误差的负值\chk{S8}。每个实例只有一道题，正确集合含一种或两种输出；按 (iv)，正确集合都只含一种输出的实例取等号，所以最小值为零是预期之内的。
+\end{datacheck}
+
+\begin{remark}[下界在哪里取到最大]\label{rem:em:tight}
+固定一道题，把 $B_h$ 看成新策略在观测 $o_h$ 上的分布的泛函，$B_h=\E_\theta[\log\pi_{\theta'}(a_h\mid o_h)\mid t_h=1]+\text{常数}$。使它最大的分布是 $\pol(\cdot\mid o_h,\Zset_h)$。把它代进去，$B_h=-\log p_h(\theta)$，下界给出 $\log p_h(\theta')\ge0$，而这时新策略只在正确输出上有概率，$p_h(\theta')=1$，等号成立。所以按角色的后验 $\pol(\cdot\mid o_h,\Zset_h)$ 既是 E 步的结果，也是不受参数化限制时 M 步的最优解。有多道题时，这个结论对每道题各自成立。实际的 M 步受参数化限制，只能朝它靠近。
+\end{remark}
+
+\begin{corollary}[交替进行时 $L$ 不降]\label{cor:em:monotone}
+设第 $k$ 轮从 $\theta_k$ 出发，取 $\theta_{k+1}$ 使 $\sum_{h\in\needed}B_h(\theta_{k+1};\theta_k)\ge0$。则 $L(\theta_{k+1})\ge L(\theta_k)$。这样的 $\theta_{k+1}$ 总存在，因为 $\theta_{k+1}=\theta_k$ 时这个和为零。
+\end{corollary}
+
+\begin{proof}
+由定理~\ref{thm:em}(ii)，$L(\theta_{k+1})\ge L(\theta_k)+\sum_hB_h(\theta_{k+1};\theta_k)\ge L(\theta_k)$。
+\end{proof}
+
+这条推论有两个前提，实际训练里都只是近似成立。第一，$B_h$ 是对题目分布和策略采样取的期望；有限的一批数据上只能保证样本目标不降。第二，条件 $t_h=1$ 要已知；只知道概率时，权重估计的误差会进入 $B_h$。这两点分别在第~\ref{ch:update}~章和第~\ref{ch:critic}~章处理。
+
+\paragraph{两个下界的关系。}同一道题内，由定理~\ref{thm:posterior}，式~\eqref{eq:em:whole} 的期望拆成各角色的期望之和，两个下界相同。题与题之间，式~\eqref{eq:em:whole} 按 $J_x$ 给题目加权，定理~\ref{thm:em} 按 $p_{h,x}$ 加权（式~\eqref{eq:em:tasks}）。前者是 $\log J$ 的下界，不需要独立性；后者是 $L$ 的下界，在 (iii) 的条件下也是 $\log J$ 的下界。两者的差别在样本从哪里来，这一点在第~\ref{sec:em:whole}~节用数据说明。
+
+\section{M 步是加权最大似然}
+
+\begin{proposition}[M 步]\label{prop:mstep}
+记
+\begin{equation}\label{eq:em:Q}
+\mathcal M(\theta';\theta)=\sum_{h\in\needed}\E_\theta\bigl[\log\pi_{\theta'}(a_h\mid o_h)\mid t_h=1\bigr].
+\end{equation}
+\begin{enumerate}
+\item[(i)] 让定理~\ref{thm:em}(ii) 的下界对 $\theta'$ 最大，等价于让 $\mathcal M(\theta';\theta)$ 最大。$\mathcal M$ 是在各角色做对的输出上的对数似然，每个角色的样本总权重为一。
+\item[(ii)] $\nabla_{\theta'}\mathcal M(\theta';\theta)\big|_{\theta'=\theta}=\sum_{h\in\needed}\E_\theta[\score(a_h\mid o_h)\mid t_h=1]=\sum_{h\in\needed}\nabla_\theta p_h/p_h=\nabla_\theta L(\theta)$。在定理~\ref{thm:logj}(a) 的条件下它等于 $\nabla_\theta\log J-\nabla_\theta\log s(\theta)$。
+\item[(iii)] 对单个观测上的 softmax 策略，记输出 $a$ 的 logit 为 $z_a$，则
+$\dfrac{\partial\log p_h}{\partial z_a}=\pol(a\mid o_h,\Zset_h)-\pol(a\mid o_h)$，即后验减先验。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) $B_h(\theta';\theta)=\E_\theta[\log\pi_{\theta'}(a_h\mid o_h)\mid t_h=1]-\E_\theta[\log\pol(a_h\mid o_h)\mid t_h=1]$，第二项与 $\theta'$ 无关。条件期望 $\E_\theta[\cdot\mid t_h=1]$ 是一个概率分布下的期望，总权重为一。
+
+(ii) 在 $\theta'=\theta$ 处求导，得各角色 $\E_\theta[\score(a_h\mid o_h)\mid t_h=1]$ 之和。由式~\eqref{eq:logj:score} 它等于 $\sum_h\nabla p_h/p_h$，由式~\eqref{eq:logj:L} 这是 $\nabla L$。最后一句由式~\eqref{eq:logj:parallel} 得到。
+
+(iii) softmax 下 $\partial\pol(b\mid o)/\partial z_a=\pol(b\mid o)\bigl(\ind{a=b}-\pol(a\mid o)\bigr)$。对 $b\in\Zset_h$ 求和，$\partial p_h/\partial z_a=\pol(a\mid o)\ind{a\in\Zset_h}-p_h\,\pol(a\mid o)$。除以 $p_h$。
+\end{proof}
+
+\begin{datacheck}
+第 (iii) 条的解析式与有限差分（步长 $10^{-6}$）在 $300$ 个随机实例的全部分量上比较，最大差是 $1.3\times10^{-7}$\chk{S8}。
+\end{datacheck}
+
+\paragraph{样本形式。}一批数据里，角色 $h$ 采样得到的输出的下标集合记作 $S_h$，共 $N_h$ 条；其中已知做对的记作 $S_h^{+}$，共 $n_h$ 条。式~\eqref{eq:em:Q} 的估计是
+\begin{equation}\label{eq:em:Qhat}
+\widehat{\mathcal M}(\theta')=\sum_{h\in\needed}\frac{1}{n_h}\sum_{i\in S_h^{+}}\log\pi_{\theta'}(a_i\mid o_i).
+\end{equation}
+它在 $\theta'=\theta$ 处的梯度就是式~\eqref{eq:logj:sample} 的 $\widehat g_h$ 之和。$n_h=0$ 的角色在这一批里没有项。
+
+做对与否只知道一个概率时，把 $0$ 或 $1$ 换成权重 $w_i=\Prob(a_i\in\Zset_h\mid\obs)$：
+\begin{equation}\label{eq:em:soft}
+\widehat{\mathcal M}(\theta')=\sum_{h\in\needed}\frac{\sum_{i\in S_h}w_i\log\pi_{\theta'}(a_i\mid o_i)}{\sum_{i\in S_h}w_i}.
+\end{equation}
+只要 $w_i$ 是真实的条件概率，并且 $(a_i,o_i)$ 属于 $\obs$，那么对任何函数 $f$ 都有 $\E[w_if(a_i,o_i)]=\E[\ind{a_i\in\Zset_h}f(a_i,o_i)]$。所以式~\eqref{eq:em:soft} 的分子和分母，在期望上与用真值算出来的相同。$w_i$ 只是一个估计、不是真实条件概率时会出偏差，这是第~\ref{ch:critic}~章的内容。
+
+\section{这个更新规则里有什么、没有什么}
+
+\paragraph{没有温度。}奖励加权回归一类做法用 $\exp(\text{奖励}/\beta)$ 当样本权重，$\beta$ 是要调的量。奖励是 $0/1$ 时，权重就是奖励本身，不需要温度；这里属于这种情形，权重是“这条输出做对了”的概率。
+
+\paragraph{做错的输出。}下界里只出现做对的输出。做错的输出通过归一化间接起作用。命题~\ref{prop:mstep}(iii) 给出了具体的形式：对不属于 $\Zset_h$ 的输出 $a$，$\partial\log p_h/\partial z_a=-\pol(a\mid o_h)$。每条做错的输出的 logit 按它当前的概率成比例地下降，下降的幅度与它错成什么样无关。一条格式不对、根本上不了黑板的输出，和一张通过了机检、却不是需要的事实的卡片，在这个更新里受到同样的对待。后一种卡片会留在黑板上拉低 $s$（第~\ref{ch:logj}~章），所以只靠归一化不够。第~\ref{ch:update}~章说明基线项和弃权目标各自能做什么。
+
+\paragraph{该弃权的输出。}手里没有需要的那一块的 reader，正确的输出是弃权。它不属于 $\needed$，不在式~\eqref{eq:em:Q} 里。它的行为只通过 $s$ 进入目标。把弃权当成一种“正确输出”放进同一个加权似然，需要先知道哪些 reader 该弃权，这同样是一个“做对与否从哪里知道”的问题，在第~\ref{ch:construct}~章处理。
+
+\paragraph{一阶上是策略梯度。}命题~\ref{prop:mstep}(ii) 说，从当前参数出发走一小步，M 步与沿 $\nabla L$ 的策略梯度相同（命题~\ref{prop:firstorder} 给出带基线的形式）。两者的差别在一步之外：M 步可以在同一批做对的输出上反复优化，下界保证 $L$ 不下降；策略梯度每走一步都要重新采样。
+
+\section{与“只留整条答对的轨迹”相比}\label{sec:em:whole}
+
+只留整条答对的轨迹来训练，对应引理~\ref{lem:em:whole}。按角色取做对的输出，对应定理~\ref{thm:em}。两者的差别有三处。
+
+\paragraph{能拿到样本的题有多少。}整条轨迹要求所有需要的角色在同一次 rollout 里都做对，最后一步也合成成功。按角色只要求这个角色做对。
+
+\begin{datacheck}
+保存的那次更新的训练批次上（$32$ 道题，每题 $4$ 次 rollout，$K=16$，未训练的 \qwen{}）：每次 rollout 答对的比例是 $0.242$，至少有一次 rollout 答对的题是 $13/32$，即 $0.41$。最后一跳的事实，每次 rollout 上板的比例是 $0.445$，四次里至少一次上板的题占 $0.562$。前面各跳的事实，对应的数是 $0.565$ 和 $0.714$\meas{A10}\chk{S12}。这些上板比例是按逐跳标注数的。
+\end{datacheck}
+
+同一道题内，两种做法取到的是同一个分布的样本，差别可以写成有效样本量之比。
+
+\begin{corollary}[有效样本量]\label{cor:em:ess}
+固定一道题，设定理~\ref{thm:posterior} 的条件成立，做 $N$ 次相互独立的 rollout。记 $n_h$ 为角色 $h$ 做对的次数，$m$ 为团队答对的次数。则：
+\begin{enumerate}
+\item[(i)] 这 $n_h$ 条输出，以及其中团队也答对的那 $m$ 条输出，都是分布 $\pol(\cdot\mid o_h,\Zset_h)$ 的独立样本；
+\item[(ii)] $m\le n_h$ 恒成立，$\E[n_h]=Np_h$，$\E[m]=NJ$，两者之比是 $p_h/J=1/\bigl(s\prod_{j\ne h}p_j\bigr)$；
+\item[(iii)] 对任何函数 $f$，记它在这个分布下的方差为 $\sigma^2$。用 $n_h$ 条输出算出的 $f$ 的平均，条件方差是 $\sigma^2/n_h$；用 $m$ 条算出的是 $\sigma^2/m$。前者不大于后者。
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(i) 各次 rollout 独立。在一次 rollout 里，给定角色 $h$ 做对，它的输出服从 $\pol(\cdot\mid o_h,\Zset_h)$。团队是否答对还取决于别的角色是否做对和最后一步是否合成成功；由式~\eqref{eq:em:product}，在角色 $h$ 做对的条件下，这两件事与角色 $h$ 具体写了哪一条正确输出无关。所以按“团队也答对”再筛一次，不改变输出的分布。(ii) 团队答对时角色 $h$ 必然做对，所以 $m\le n_h$。两个期望由二项分布得到，$J=s\prod_jp_j$。(iii) 独立同分布样本的均值的方差是单个方差除以样本数，再用 $m\le n_h$。
+\end{proof}
+
+需要的角色越多，$s\prod_{j\ne h}p_j$ 越小，按角色取样多出来的倍数越大。现在的结构里只有一个需要的角色，这个倍数是 $1/s$。
+
+\paragraph{现在的结构里，最后一跳的两种样本分布相同。}事实~\ref{fact:onefactor} 说现在的结构里 $\needed$ 只有最后一跳。由定理~\ref{thm:posterior}，在同一道题内，“团队答对”条件下最后一跳的输出的分布，与“最后一跳做对”条件下的分布相同。差别只在数量和题目的权重：整条轨迹的做法只在回答者也选中了这张卡片时才保留它，丢掉了 $1-s$ 的做对的输出（$K=16$ 时 $s$ 为 $0.61$ 和 $0.60$\meas{A1}），并且按 $s_xp_{H,x}$ 给题目加权，按角色的做法按 $p_{H,x}$ 加权。上面的 $0.41$ 对 $0.562$ 就是这个差别。
+
+\paragraph{轨迹里其余的输出。}整条答对的轨迹里，绝大多数输出不属于 $\needed$。保存的那次更新的训练批次里，$128$ 次 rollout 共有 $4064$ 条 reader 输出。如果一条输出与团队结果独立，它在答对条件下的得分的均值等于不加条件时的均值，也就是零。把它放进似然里，期望上没有贡献，只增加噪声。按角色的做法只放进已知做对的输出。前面各跳的输出在现在的结构里不属于 $\needed$，团队答对与否不提供它们做对与否的信息；要训练它们，证据必须来自别处。
+
+\section{还不知道的一件事}
+
+本章的每一个式子都以 $t_h$ 已知为前提：$S_h^{+}$ 是“已知做对的输出”，$w_i$ 是“做对的后验概率”。训练时看得到的只有题目、证据、各次 rollout 的全部输出、机检结果和标准最终答案。哪条输出属于哪个角色、它做对没有，都要从这些东西里推出来。下一章把这个推断写清楚，并说明它在什么结构下根本得不到样本。

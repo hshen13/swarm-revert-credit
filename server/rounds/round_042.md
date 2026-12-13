@@ -1,0 +1,3 @@
+Gemma-4-12B completed the width-16 AIME26 smoke. The swarm scored **3/8** exact matches with 5/8 parsable final answers. The one-agent reference scored **6/8** and took a median 42.2% of the swarm’s wall time across three repeats. All 16 checker calls completed without failure. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+Verified the report hashes and passed all 16 swarm CPU tests. Gemma HMMT26 is running, P-1 part 11 remains staged, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

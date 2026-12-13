@@ -1,0 +1,1 @@
+Qwen A3″ is queued for the GPU lock. The detached chain remains active and will continue through smoke, replay, and Qwen Stage C. No new results arrived. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

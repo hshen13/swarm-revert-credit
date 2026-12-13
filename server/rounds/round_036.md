@@ -1,0 +1,3 @@
+Qwen HMMT26 smoke finished at width 16. The swarm and one-agent reference each scored **6/8 exact match**. The swarm took **2.38× as long** at the median across three timing repeats. All 16 scored answers cleared the checker. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+ArXivMath smoke holds the GPU lock. Pilot part 11 remains staged, Q19 and Q20 remain open, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

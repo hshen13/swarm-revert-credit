@@ -1,0 +1,257 @@
+\chapter{目标的分解：$\log J$ 与角色权重}\label{ch:logj}
+
+\begin{essence}
+团队答对率是各角色成功率与合成成功率的连乘，取对数后变成一个和。
+$\log J$ 的梯度等于各角色成功率的梯度除以这个成功率，再求和，另加合成成功率 $s$ 的一项。
+权重 $1/p_h$ 把最大的份额给最弱的角色。
+$J$ 和 $\log J$ 的梯度方向相同，只差标量 $J$。$J$ 小的时候难在噪声，不在方向。
+每个角色的那一项只需要知道“这个角色的这条输出做对没有”，所以各项可以分开估计。
+对一批题取平均时，按角色相加得到的是 $L=\sum_h\log p_h$ 的梯度；它与 $\log J$ 的梯度相等要另加条件。
+\end{essence}
+
+\section{本章怎样使用两条假设}
+
+第~\ref{ch:object}~章给出了乘积结构（假设~\ref{assume:product}）和角色独立（假设~\ref{assume:indep}）。本章按下面的形式使用它们。
+
+\begin{itemize}
+\item[(P)] 缺一不可。存在角色集合 $\needed$，使 $\Prob\bigl(Y=1,\ \prod_{h\in\needed}t_h=0\bigr)=0$：$\needed$ 里有一块不对，团队就答不对。各块都对时最后一步合成出正确答案的概率记作
+\[
+s(\theta)=\Prob_\theta\bigl(Y=1\mid t_h=1,\ h\in\needed\bigr).
+\]
+\item[(I)] 角色独立。$\{t_h\}_{h\in\needed}$ 相互独立。
+\end{itemize}
+
+假设~\ref{assume:product} 是 (P) 加上“$s$ 是常数”。这里把 $s$ 写成 $\theta$ 的函数，是因为最后一步读的是黑板，黑板上别的卡片由同一个策略写出，$s$ 会随策略变（事实~\ref{fact:rivals}）。
+
+两条假设都是对一个概率空间说的。这个空间可以是一道固定的题，随机性只来自采样；也可以是一个题目分布，随机性来自抽题和采样。两种读法的差别在第~\ref{sec:logj:tasks}~节处理。在那之前，$p_h(\theta)=\Prob_\theta(t_h=1)$ 指所选空间上的成功率。
+
+本章和下一章只看每个角色的一条输出：第一波的那一条，或者第~\ref{ch:construct}~章注入之后的那一条。角色 $h$ 的输出记作 $a_h$，观测记作 $o_h$，正确输出的集合记作 $\Zset_h(o_h)$，于是 $t_h=\ind{a_h\in\Zset_h(o_h)}$。第~\ref{ch:object}~章的 $t_h$ 按“全程至少有一条输出落在 $\Zset_h$ 里”定义，测量用的也是那个口径；两种口径的差别在引理~\ref{lem:logj:score} 之后说明。角色 $h$ 在观测 $o_h$ 下写出正确输出的概率记作
+\begin{equation}\label{eq:logj:r}
+r_h(o_h)=\pol\bigl(\Zset_h(o_h)\mid o_h\bigr)=\sum_{a\in\Zset_h(o_h)}\pol(a\mid o_h).
+\end{equation}
+
+\section{从连乘到求和}
+
+\begin{theorem}[目标的分解]\label{thm:logj}
+设只有各条输出的分布依赖 $\theta$；抽题、证据划分、机检和最后一步的权重都不依赖 $\theta$。
+\begin{enumerate}
+\item[(a)] 并行形式。若 (P) 和 (I) 成立，则
+\begin{equation}\label{eq:logj:parallel}
+J(\theta)=s(\theta)\prod_{h\in\needed}p_h(\theta),\qquad
+\nabla_\theta\log J=\nabla_\theta\log s(\theta)+\sum_{h\in\needed}\frac{\nabla_\theta p_h}{p_h}.
+\end{equation}
+\item[(b)] 每一项的样本形式。若角色 $h$ 的观测 $o_h$ 的分布不随 $\theta$ 变，则
+\begin{equation}\label{eq:logj:score}
+\frac{\nabla_\theta p_h}{p_h}=\E\bigl[\score(a_h\mid o_h)\,\big|\,t_h=1\bigr].
+\end{equation}
+\item[(c)] 接力形式。设各角色按 $1,\dots,H$ 的顺序各写一条输出，后面的角色能看到前面的输出。记 $F_h=\{t_1=\dots=t_h=1\}$，$F_0$ 为必然事件。若团队答对时各块必须都对，即 $\Prob(Y=1,F_H^{c})=0$，则不需要 (I)，
+\begin{equation}\label{eq:logj:relay}
+J(\theta)=s(\theta)\prod_{h=1}^{H}q_h(\theta),\qquad q_h=\Prob(F_h\mid F_{h-1})=\E\bigl[r_h(o_h)\mid F_{h-1}\bigr],\qquad s=\Prob(Y=1\mid F_H).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) 由 (P)，$J=\Prob(Y=1)=\Prob\bigl(Y=1,\ t_h=1\ \forall h\in\needed\bigr)=s(\theta)\cdot\Prob\bigl(t_h=1\ \forall h\in\needed\bigr)$。由 (I)，后一个概率等于 $\prod_hp_h$。取对数再求梯度得第二式。
+
+(b) 由式~\eqref{eq:logj:r}，$p_h(\theta)=\E_{o_h}[r_h(o_h)]$，外层期望的分布不随 $\theta$ 变。于是
+\[
+\nabla_\theta p_h=\E_{o_h}\Bigl[\sum_{a\in\Zset_h(o_h)}\pol(a\mid o_h)\,\score(a\mid o_h)\Bigr]
+=\E\bigl[\ind{a_h\in\Zset_h(o_h)}\,\score(a_h\mid o_h)\bigr].
+\]
+右边等于 $p_h\cdot\E[\score(a_h\mid o_h)\mid t_h=1]$。两边除以 $p_h$ 即得。
+
+(c) 事件 $F_H\subset F_{H-1}\subset\dots\subset F_1$ 逐层嵌套，由乘法公式 $\Prob(F_H)=\prod_{h=1}^{H}\Prob(F_h\mid F_{h-1})$。由 $\Prob(Y=1,F_H^{c})=0$，$J=\Prob(Y=1,F_H)=\Prob(Y=1\mid F_H)\Prob(F_H)=s\prod_h q_h$。再看 $q_h$。$F_{h-1}$ 由角色 $h$ 写之前的历史决定。给定这段历史，角色 $h$ 写对的概率是 $r_h(o_h)$。对历史取条件期望，$\Prob(F_h\mid F_{h-1})=\E[r_h(o_h)\mid F_{h-1}]$。
+\end{proof}
+
+并行形式里的每个因子是一个角色在自己观测下的成功率。接力形式里的每个因子是一个角色在“前面各块都已就位”的状态下的成功率。两种形式的共同点是：团队目标的对数是一个和，除去 $\log s$ 那一项，和里的每一项对应一个角色。$\nabla\log s$ 这一项管的是别的卡片对最后一步的干扰，在第~\ref{ch:critic}~章由命题~\ref{prop:threshold} 处理，后面的各章把它与角色的和分开。
+
+把连乘变成“每项只含一个角色”的和，只有对数做得到。
+
+\begin{proposition}[只有对数能按角色拆开]\label{prop:logj:unique}
+设 $H\ge2$，$\varphi:(0,1]\to\mathbb{R}$ 连续。若存在函数 $\psi_1,\dots,\psi_H$，使对一切 $p_1,\dots,p_H\in(0,1]$ 都有
+$\varphi\bigl(\prod_hp_h\bigr)=\sum_h\psi_h(p_h)$，
+则 $\varphi(u)=c\log u+d$，其中 $c,d$ 是常数。
+\end{proposition}
+
+\begin{proof}
+取 $p_3=\dots=p_H=1$，记 $C_0=\sum_{h\ge3}\psi_h(1)$，得 $\varphi(p_1p_2)=\psi_1(p_1)+\psi_2(p_2)+C_0$。令 $p_2=1$，$\psi_1(p_1)=\varphi(p_1)-\psi_2(1)-C_0$；令 $p_1=1$，$\psi_2(p_2)=\varphi(p_2)-\psi_1(1)-C_0$。代回去，并注意 $\varphi(1)=\psi_1(1)+\psi_2(1)+C_0$，得
+\[
+\varphi(p_1p_2)=\varphi(p_1)+\varphi(p_2)-\varphi(1).
+\]
+令 $f(u)=\varphi(e^{-u})-\varphi(1)$，$u\ge0$。上式变成 $f(u+v)=f(u)+f(v)$。$f$ 连续，所以 $f(u)=f(1)\,u$。换回原来的变量，$\varphi(p)=\varphi(1)-f(1)\log p$。
+\end{proof}
+
+所以，凡是 $J$ 的单调变换、又能写成各角色各自一项之和的目标，都是 $c\log J+d$。按角色记功这件事和目标取对数这件事是绑在一起的。
+
+\section{两种形式背后的同一个恒等式}
+
+下面的恒等式不需要 (P) 和 (I)。它说明 $\log J$ 的梯度总是“答对的那些 rollout 里，全部输出的得分之和的平均”。
+
+\begin{lemma}[$\log J$ 的梯度是成功条件下的得分]\label{lem:logj:score}
+设一次 rollout 的全部输出为 $a_1,\dots,a_n$，只有它们的分布依赖 $\theta$；抽题、证据划分、机检和最后一步都不依赖 $\theta$。则
+\begin{equation}\label{eq:logj:lemma}
+\nabla_\theta\log J=\E\Bigl[\sum_{i=1}^{n}\score(a_i\mid o_i)\,\Big|\,Y=1\Bigr].
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+把一次 rollout 的全部随机量记作 $\tau$。它的概率是 $p_\theta(\tau)=c(\tau)\prod_i\pol(a_i\mid o_i)$，其中 $c(\tau)$ 收集所有不依赖 $\theta$ 的因子。于是 $\nabla_\theta p_\theta(\tau)=p_\theta(\tau)\sum_i\score(a_i\mid o_i)$。由 $J=\sum_\tau p_\theta(\tau)\Prob(Y=1\mid\tau)$，
+\[
+\nabla_\theta J=\E\Bigl[Y\sum_i\score(a_i\mid o_i)\Bigr]=\Prob(Y=1)\cdot\E\Bigl[\sum_i\score(a_i\mid o_i)\,\Big|\,Y=1\Bigr].
+\]
+两边除以 $J=\Prob(Y=1)$。这是定理~\ref{thm:pg} 取功劳为 $Y$ 的情形。
+\end{proof}
+
+证明里的 $Y$ 可以换成任何由这次 rollout 决定的事件。特别地，按第~\ref{ch:object}~章“全程至少有一条输出落在 $\Zset_h$ 里”的口径定义 $t_h$ 时，
+\[
+\nabla_\theta\log p_h=\E\Bigl[\sum_{i=1}^{n}\score(a_i\mid o_i)\,\Big|\,t_h=1\Bigr],
+\]
+求和遍及这次 rollout 的全部输出。只有一波、每个角色一条输出、各角色独立时，别的输出的得分在这个条件下均值为零，上式回到式~\eqref{eq:logj:score}。有多波时，前面各波的输出会改变后面的观测，式~\eqref{eq:logj:score} 的前提（观测的分布不随 $\theta$ 变）只在第一波和注入的黑板上成立。
+
+并行形式是引理~\ref{lem:logj:score} 在 (P)、(I) 下的特例：答对这个条件对每个角色各自变成“自己这块做对”，于是条件期望按角色拆开（下一章的定理~\ref{thm:posterior}）。接力形式也可以由它得到，但多出一项。
+
+\begin{remark}[接力形式里因子的梯度]\label{rem:logj:relay}
+记 $S_{<h}$ 为角色 $h$ 写之前所有输出的得分之和。对式~\eqref{eq:logj:relay} 的 $q_h=\Prob(F_h)/\Prob(F_{h-1})$ 求梯度。角色 $h$ 之后的输出的得分在给定此前历史时均值为零，所以
+\[
+\nabla_\theta\log q_h=\E\bigl[\score(a_h\mid o_h)\mid F_h\bigr]+\frac{\Cov\bigl(S_{<h},\,r_h(o_h)\mid F_{h-1}\bigr)}{q_h}.
+\]
+第一项只涉及角色 $h$ 自己在前序各块就位的状态下的输出。第二项记的是前面的角色的功劳：同样是写对，写法不同，后一个角色接着写对的概率可以不同。如果 $r_h(o_h)$ 在 $F_{h-1}$ 上是常数，第二项为零，每个因子的梯度只由一个角色自己的输出决定。本稿的更新不估计第二项。
+\end{remark}
+
+\section{角色权重}
+
+\begin{corollary}[角色权重]\label{cor:weights}
+设每个 $h\in\needed$ 有自己的参数 $\vartheta_h$，$p_h=1/(1+e^{-\vartheta_h})$，(P)、(I) 成立，$s$ 不依赖这些参数。则
+\begin{equation}\label{eq:logj:logit}
+\frac{\partial\log J}{\partial\vartheta_h}=1-p_h,\qquad
+\frac{\partial J}{\partial\vartheta_h}=J\,(1-p_h),\qquad
+\frac{\partial}{\partial\vartheta_h}\sum_{j\in\needed}p_j=p_h(1-p_h).
+\end{equation}
+由此：
+\begin{enumerate}
+\item[(i)] $\nabla J=J\cdot\nabla\log J$。两个梯度方向相同，长度差一个因子 $J$。这一条对任何参数化都成立。
+\item[(ii)] 角色的那部分梯度是 $\sum_h(1/p_h)\nabla p_h$。相对于不加权的和 $\sum_h\nabla p_h$，角色 $h$ 的权重是 $1/p_h$。
+\item[(iii)] 不加权的和与 $\nabla\log J$ 平行，当且仅当各 $p_h$ 相等。
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+$\mathrm{d}p_h/\mathrm{d}\vartheta_h=p_h(1-p_h)$。由式~\eqref{eq:logj:parallel}，$\partial\log J/\partial\vartheta_h=(1/p_h)\,p_h(1-p_h)=1-p_h$，$\partial J/\partial\vartheta_h=J\,\partial\log J/\partial\vartheta_h$，第三式直接求导。(i) 是 $\nabla\log J=\nabla J/J$。(ii) 是式~\eqref{eq:logj:parallel} 的第二式。(iii) 两个向量的第 $h$ 个分量之比是 $p_h$，两向量平行当且仅当这个比值与 $h$ 无关。
+\end{proof}
+
+第 (i) 条说明优化 $J$ 和优化 $\log J$ 在期望上走同一个方向。差别在样本上。用团队结果估 $\nabla J$，一次运行里信号的大小与 $J$ 成正比，噪声的标准差按 $\sqrt J$ 变小，比信号慢（定理~\ref{thm:ceiling}）。$J$ 小的时候，方向没有错，是估不准。第 (ii) 条给出另一条路：分别估每个角色的 $\nabla p_h/p_h$，再相加。式~\eqref{eq:logj:score} 说明每一项只用到角色 $h$ 自己做对的那些输出。
+
+\begin{prediction}
+下表是式~\eqref{eq:logj:logit} 在几组假设的成功率下的取值\chk{S9}。前三列是成功率，中间三列是归一化后的权重 $1/p_h$，最后一列是不加权的和与 $\nabla\log J$ 的夹角余弦。
+\begin{center}
+\begin{tabular}{ccc|ccc|c}
+\toprule
+$p_1$ & $p_2$ & $p_3$ & 角色 1 的权重 & 角色 2 的权重 & 角色 3 的权重 & 余弦 \\
+\midrule
+0.9 & 0.9 & 0.9 & 0.33 & 0.33 & 0.33 & 1.000 \\
+0.9 & 0.9 & 0.3 & 0.20 & 0.20 & 0.60 & 0.941 \\
+0.9 & 0.5 & 0.1 & 0.08 & 0.15 & 0.76 & 0.741 \\
+0.6 & 0.4 & 0.2 & 0.18 & 0.27 & 0.55 & 0.911 \\
+\bottomrule
+\end{tabular}
+\end{center}
+成功率相差越大，不加权的和偏得越远。成功率为 $0.9$、$0.5$、$0.1$ 时，最弱的角色占 $0.76$ 的权重。
+
+同一个模型下，四个角色、成功率各为 $0.3$ 时，只用团队结果估一个角色的梯度，要 $120.9$ 次运行才能让估计的均值超过它的噪声；用这个角色自己的对错来估，要 $0.8$ 次\chk{S4}。
+\end{prediction}
+
+\paragraph{权重 $1/p_h$ 在样本上是什么。}一批数据里，角色 $h$ 采样得到的输出有 $N_h$ 条，其中做对的有 $n_h$ 条。式~\eqref{eq:logj:score} 的估计是这 $n_h$ 条输出的得分的平均：
+\begin{equation}\label{eq:logj:sample}
+\widehat{g}_h=\frac{1}{n_h}\sum_{i:\ \text{角色 }h\text{ 做对}}\score(a_i\mid o_i).
+\end{equation}
+每个角色做对的输出合起来的权重是一。做对的输出少，每条的权重就大。这就是 $1/p_h$。$N_h$ 条输出相互独立时，$n_h$ 服从 $\Bin(N_h,p_h)$。一条都没有的概率是 $(1-p_h)^{N_h}$，这时这个角色的项估不出来。$n_h>0$ 时，$\widehat g_h$ 的方差与 $1/n_h$ 成正比，量级是 $1/(N_hp_h)$。最弱的角色权重最大，样本最少，估计最吵。这三件事是同一件事。后面几章的任务，就是给弱的角色找到更多“已知做对”的输出。
+
+\begin{datacheck}
+一批数据里 $n_h$ 的量级可以从保存的那次更新的训练批次里读出来（$32$ 道题，每题 $4$ 次 rollout，$K=16$，未训练的 \qwen{}）。$128$ 次 rollout 里，按逐跳标注带最后一跳事实的卡片有 $64$ 张，带前面各跳事实的有 $98$ 张，其余卡片 $388$ 张\meas{A10}。这是用逐跳标注数出来的上限。训练时不能读逐跳标注，能进入式~\eqref{eq:logj:sample} 的只有其中被确认做对的那一部分。
+\end{datacheck}
+
+\section{量出来的结构里，$p_h$ 是什么}
+
+\paragraph{现在的结构。}事实~\ref{fact:onefactor} 说，现在的结构里 $\needed$ 只有最后一跳一个角色。
+
+\begin{datacheck}
+$K=16$ 时，\qwen{} 上最后一跳的事实在 $18/50$ 道题里上了黑板，其中 $11/18$ 答对，乘积为 $0.220$，与答对率一致；最后一跳不在黑板上的 $32$ 道题全部答错。\gemma{} 上对应的数是 $20/50$、$12/20$、$0.240$ 和 $0/30$\meas{A1}\chk{S1}。六组记录里有一组例外：\qwen{} $K=8$ 时，$39$ 道最后一跳不在黑板上的题里有 $2$ 道答对。
+\end{datacheck}
+
+所以在这个结构里，$\log J=\log p_H+\log s$，梯度只有两项。$p_H$ 是持有最后一段的 reader 把含答案的事实发上黑板的概率，在两个底座上是 $0.36$ 和 $0.40$。持有前面各跳的 reader 不在 $\needed$ 里。它们的成功率不进入 $J$，任何由 $J$ 构造的目标都不会给它们的输出一个指向“写对中间事实”的梯度。
+
+\paragraph{$p_H$ 的口径。}这里的“做对”是指事实最终在黑板上，它包含三层：持有者在某一波写出了这条事实，写成了卡片的格式，卡片通过了机检。三层都是同一个策略的行为，都计入 $p_H$。
+
+\begin{datacheck}
+$K=16$ 时，最后一跳的持有者在原始输出里写出这条事实的题占 $0.68$（\qwen{}）和 $0.60$（\gemma{}），事实最终上板的题占 $0.36$ 和 $0.40$；只看第一波，上板的占 $0.30$ 和 $0.40$\meas{A2}。把各宽度、各跳合在一起，持有者写出了事实的输出里，以带这条事实的卡片上板的是 $199/466$（\qwen{}）和 $90/202$（\gemma{}）；没有上板的输出里，有 $74$ 条和 $31$ 条是因为同样的卡片已经在黑板上而被判为重复\meas{A11}。
+\end{datacheck}
+
+也就是说 $p_H$ 本身又是两个量的乘积：找到这条事实的概率，和找到之后把它合规地发上黑板的概率。后一个量明显小于一：写出了事实的题占 $0.68$ 和 $0.60$，事实上了板的题只占 $0.36$ 和 $0.40$（事实~\ref{fact:check}）。式~\eqref{eq:logj:score} 的正样本是“事实上了板的输出”，对这两个量同时起作用。
+
+\paragraph{$s$ 随策略变。}最后一步（回答者）的权重是冻结的，但 $s(\theta)$ 仍然依赖 $\theta$，原因有两个。第一，回答者读的是黑板，黑板上除了需要的卡片，还有别的 reader 发的卡片（事实~\ref{fact:rivals}）。把各宽度合在一起，最后一跳的卡片在黑板上时，黑板上另有 0 到 1 张、2 到 3 张、4 到 7 张其他卡片的题，\qwen{} 的答对数是 $10/20$、$9/19$、$1/5$，\gemma{} 是 $14/21$、$3/8$、$6/6$\meas{A4}。样本很少，趋势不稳；这张表与 $s$ 随其他卡片张数变化相容，不足以确认。第二，对一批题取平均时，即使每道题的 $s_x$ 不变，
+\[
+s(\theta)=\frac{\E_x\bigl[s_x\prod_{h\in\needed}p_{h,x}(\theta)\bigr]}{\E_x\bigl[\prod_{h\in\needed}p_{h,x}(\theta)\bigr]}
+\]
+也会随各题成功率的变化而变。所以式~\eqref{eq:logj:parallel} 里的 $\nabla\log s(\theta)$ 不能丢。它管的是“手里没有需要的那一块时不要发卡片”，在第~\ref{ch:critic}~章由命题~\ref{prop:threshold} 处理；后面各章说“按角色的和”时，指的是式~\eqref{eq:logj:parallel} 里除去这一项的部分。
+
+如果最后一步也参与训练，它就是多出来的一个角色：它的“做对”是在各块都对的黑板上合成出正确答案，成功率是 $s$，在和式里与其他 $\log p_h$ 并列。
+
+\paragraph{合成的结构。}如果让持有后一跳的 reader 在看到前一跳的结果之后再写，前面各跳才会影响结果，适用的是接力形式~\eqref{eq:logj:relay}。这时 $q_h$ 是角色 $h$ 在前序各块就位时写对的概率。
+
+\begin{openitem}
+$q_h$ 还没有量过。保存的运行里，“前一跳的事实已经可见、自己的事实还没上板”的情形在 $K=16$ 时只出现过 $14$ 次和 $0$ 次（事实~\ref{fact:guided}）。这些输出都是第一波没有上板之后的重试，不能代表一个普通持有者在这种状态下的成功率。
+\end{openitem}
+
+\section{一道题与一批题}\label{sec:logj:tasks}
+
+固定一道题 $x$。并行结构的第一波里，每个 reader 的观测只有题目和自己的证据，不含别人的输出，各 reader 独立采样。这时 (I) 由结构保证，$J_x=s_x\prod_{h}p_{h,x}$ 在 (P) 下精确成立，其中 $p_{h,x}$ 是角色 $h$ 在这道题上的成功率，$J_x$ 是这道题的答对率。
+
+对一批题，$J=\E_x[J_x]$，$p_h=\E_x[p_{h,x}]$。题与题之间成功率差别很大（事实~\ref{fact:icc}），所以总体上的 (I) 是一条关于数据的假设，需要核对。
+
+\begin{proposition}[对题目取平均]\label{prop:logj:tasks}
+设每道题上 $J_x=s_x\prod_{h\in\needed}p_{h,x}$，且 $s_x$ 不随 $\theta$ 变。
+\begin{enumerate}
+\item[(i)] 精确式。记 $\omega_h(x)=p_h\,s_x\prod_{j\ne h}p_{j,x}/J$，则
+\begin{equation}\label{eq:logj:exact}
+\nabla_\theta\log J
+=\E_x\Bigl[\frac{J_x}{J}\sum_{h\in\needed}\nabla_\theta\log p_{h,x}\Bigr]
+=\sum_{h\in\needed}\frac{1}{p_h}\,\E_x\bigl[\omega_h(x)\,\nabla_\theta p_{h,x}\bigr].
+\end{equation}
+\item[(ii)] 若对每个 $h$，$(p_{h,x},\nabla_\theta p_{h,x})$ 在题目分布上与 $(s_x,\{p_{j,x}\}_{j\ne h})$ 独立，则 $\E_x[\omega_h]=1$，并且 $\nabla_\theta\log J=\sum_h\nabla_\theta p_h/p_h$。
+\item[(iii)] 若存在题目的一个标量难度 $\zeta_x$，使 $s_x$ 和每个 $p_{h,x}$ 都是 $\zeta_x$ 的非增函数，则 $J\ge\bar s\prod_h p_h$，其中 $\bar s=\E_x[s_x]$。也就是 $\log\bar s+\sum_h\log p_h\le\log J$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) $\nabla J=\E_x[\nabla J_x]=\E_x\bigl[J_x\sum_h\nabla\log p_{h,x}\bigr]$，两边除以 $J$ 得第一个等号。再把 $J_x\nabla\log p_{h,x}=s_x\prod_{j\ne h}p_{j,x}\,\nabla p_{h,x}$ 代入，并把 $s_x\prod_{j\ne h}p_{j,x}/J$ 写成 $\omega_h(x)/p_h$，得第二个等号。
+
+(ii) 由独立性，$J=\E_x[p_{h,x}]\cdot\E_x[s_x\prod_{j\ne h}p_{j,x}]$，所以 $\E_x[s_x\prod_{j\ne h}p_{j,x}]=J/p_h$，即 $\E_x[\omega_h]=1$。同样由独立性，$\E_x[\omega_h\nabla p_{h,x}]=\E_x[\omega_h]\,\E_x[\nabla p_{h,x}]=\nabla p_h$。代入式~\eqref{eq:logj:exact}。
+
+(iii) 设 $f,g$ 是同一个随机变量 $\zeta$ 的非负非增函数，$\zeta'$ 是 $\zeta$ 的独立副本。$(f(\zeta)-f(\zeta'))(g(\zeta)-g(\zeta'))\ge0$ 恒成立，取期望得 $2\,\E[fg]-2\,\E[f]\E[g]\ge0$，即 $\E[fg]\ge\E[f]\E[g]$。非负非增函数的乘积仍是非负非增函数。对 $s_x,p_{1,x},\dots,p_{H,x}$ 逐个使用这个不等式，得
+\[
+\E_x\Bigl[s_x\prod_hp_{h,x}\Bigr]\ \ge\ \E_x[s_x]\prod_h\E_x[p_{h,x}].
+\]
+\end{proof}
+
+式~\eqref{eq:logj:exact} 说明两种估计给题目的权重不同。按角色取“自己做对的输出”，题 $x$ 出现的比例与 $p_{h,x}$ 成正比。精确的 $\nabla\log J$ 里，题 $x$ 的比例与 $J_x$ 成正比：别的角色也做得好的题更重。两种权重相同的条件是 $\omega_h\equiv1$；两个梯度相等只需要
+\[
+\sum_{h\in\needed}\frac1{p_h}\,\E_x\bigl[(\omega_h(x)-1)\,\nabla_\theta p_{h,x}\bigr]=0,
+\]
+第 (ii) 条是它的一个充分条件。条件不满足时，按角色相加的更新上升的是
+\begin{equation}\label{eq:logj:L}
+L(\theta)=\sum_{h\in\needed}\log p_h(\theta),
+\end{equation}
+它在第 (ii) 条的条件下等于 $\log J-\log\bar s$，在第 (iii) 条的条件下是 $\log J-\log\bar s$ 的一个下界。下界上升不保证 $\log J$ 上升：例~\ref{ex:update:lvsj} 给出一组数，$L$ 升而 $J$ 降。下一章的下界就是对 $L$ 建立的，全稿的更新规则上升的也是 $L$。
+
+\begin{datacheck}
+盲写结构里，同一道题的第一跳事实和最后一跳事实是否上板，两者的相关系数在六组记录上是 $+0.14$、$-0.00$、$+0.01$、$+0.12$（\qwen{}，$K=2,4,8,16$）和 $-0.01$、$+0.07$（\gemma{}，$K=4,16$）。每一跳的事实都在黑板上的题数，实测与“各跳比例相乘”的预测，按同样的次序是 $4$ 对 $2.7$、$4$ 对 $2.8$、$4$ 对 $4.0$、$7$ 对 $5.2$、$3$ 对 $2.9$、$5$ 对 $3.1$\meas{A8}。六组里实测都不低于乘积的预测，比值在 $1.0$ 到 $1.6$ 之间，方向与第 (iii) 条一致。每组只有 $50$ 道题，每一跳都上板的题只有 $3$ 到 $7$ 道。
+\end{datacheck}
+
+\begin{openitem}
+上面的核对只覆盖盲写结构，也只核对了成功率之间的相关，没有核对成功率的梯度与别的角色的成功率是否相关。合成结构里，后一个角色看得到前一个角色的卡片，角色之间的依赖没有量过。接力形式~\eqref{eq:logj:relay} 本身不需要独立性，但要把每个因子的梯度只归到一个角色自己的输出上，需要备注~\ref{rem:logj:relay} 里的条件，这一条也没有核对。
+\end{openitem}
+
+\section{这一章留下的问题}
+
+式~\eqref{eq:logj:score} 和式~\eqref{eq:logj:sample} 把按角色的那部分梯度写成了各角色“做对的输出”上的平均。能这样估计的前提是知道哪些输出做对了。训练时只有最终答案有标注，$t_h$ 看不到。下一章先在“做对与否已知”的前提下，把按角色的估计写成一个下界的上升步，并说明各角色的样本为什么可以取自不同的 rollout。第~\ref{ch:estep}~章再回到“做对与否从哪里知道”。

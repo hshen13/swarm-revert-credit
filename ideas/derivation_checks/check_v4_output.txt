@@ -1,0 +1,64 @@
+
+=== constant write rule pi = 0.5 ===
+  J = 0.09454   mu_out = 0.08528   Delta(type) = [ 0.22329  0.      -0.04351]
+  true gradient (finite differences) = [ 0.05267 -0.0236  -0.02907]
+  [P1] round group + team outcome: every score equals Y, so score - group mean = 0
+  [P4] J = sum_a p(a) Q(a),  Q = mu_out + pi*Delta           max|diff| = 5.41e-16
+  [P4] gradient = N E[pi(a) Delta(a) psi(a)]                 max|diff| = 1.08e-10
+  [P3] N*alpha^2 = 0.00651  <=  sigma_Y^2 - nu_o = 0.01413   (sigma_Y^2 = 0.08560, nu_o = 0.07148); reliability alpha^2/sigma_Y^2 = 0.0190
+  [P3] E[sum_j Y psi_j] (team outcome, episode group)        max|diff| = 1.08e-10
+  [P6] E[sum_j z_j (Y - mu_out) psi_j]                       max|diff| = 1.08e-10
+  [P6] baseline J instead of mu_out: bias vs N(mu_out-J) grad E[pi] max|diff| = 1.08e-10
+       size of that bias = 0.00000
+  [P7] E[sum_j pi_j Y (z_j/pi_j - (1-z_j)/(1-pi_j)) psi_j]   max|diff| = 1.08e-10
+  [P4] additive rubric reward: bias vs lam*N*grad E[pi]      max|diff| = 1.08e-10
+       size of that bias = 0.00000
+  [P12] dJ/dpi(a) = N p(a) Delta(a)                          max|diff| = 5.69e-11
+  [P6] per-post score variance: team outcome 0.08398, masked 0.04497, ratio 0.536 (mean pi = 0.500)
+
+=== content-dependent write rule (0.8, 0.5, 0.3) ===
+  J = 0.13815   mu_out = 0.11938   Delta(type) = [ 0.22062  0.      -0.0559 ]
+  true gradient (finite differences) = [ 0.08114 -0.04783 -0.03332]
+  [P1] round group + team outcome: every score equals Y, so score - group mean = 0
+  [P4] J = sum_a p(a) Q(a),  Q = mu_out + pi*Delta           max|diff| = 1.39e-16
+  [P4] gradient = N E[pi(a) Delta(a) psi(a)]                 max|diff| = 4.57e-11
+  [P3] N*alpha^2 = 0.01488  <=  sigma_Y^2 - nu_o = 0.02048   (sigma_Y^2 = 0.11907, nu_o = 0.09859); reliability alpha^2/sigma_Y^2 = 0.0312
+  [P3] E[sum_j Y psi_j] (team outcome, episode group)        max|diff| = 4.57e-11
+  [P6] E[sum_j z_j (Y - mu_out) psi_j]                       max|diff| = 4.57e-11
+  [P6] baseline J instead of mu_out: bias vs N(mu_out-J) grad E[pi] max|diff| = 4.57e-11
+       size of that bias = 0.00337
+  [P7] E[sum_j pi_j Y (z_j/pi_j - (1-z_j)/(1-pi_j)) psi_j]   max|diff| = 4.57e-11
+  [P4] additive rubric reward: bias vs lam*N*grad E[pi]      max|diff| = 4.57e-11
+       size of that bias = 0.08986
+  [P12] dJ/dpi(a) = N p(a) Delta(a)                          max|diff| = 4.00e-11
+  [P6] per-post score variance: team outcome 0.11535, masked 0.06191, ratio 0.537 (mean pi = 0.492)
+
+=== Proposition 5: the credit rule is tied to the write rule ===
+  E[sum_j q*beta_j(q) psi_j] = grad J_q, q = 0.3             max|diff| = 3.39e-11
+  E[sum_j q*beta_j(q) psi_j] = grad J_q, q = 0.5             max|diff| = 1.08e-10
+  E[sum_j q*beta_j(q) psi_j] = grad J_q, q = 0.8             max|diff| = 2.77e-11
+  leave-one-out credit gives grad J of the keep-all board    max|diff| = 1.44e-12
+  board with pi = 0.5: true gradient          [ 0.05267 -0.0236  -0.02907]
+  0.5 * leave-one-out credit                  [ 0.0429  -0.01423 -0.02866]   cos = 0.9913
+  0.5 * Shapley credit                        [ 0.05294 -0.02362 -0.02932]   cos = 1.0000
+  beta_j(q) = sum_{T ni j} d_T q^(|T|-1) on a random game    max|diff| = 0.00e+00
+  Shapley_j = sum_{T ni j} d_T / |T|                         max|diff| = 5.55e-17
+
+=== Proposition 7': independent rows vs balanced rows (N = 7, M = 8, pi = 1/2) ===
+  K = 1: balanced rows are unbiased for beta_j(1/2)          max|diff| = 1.11e-16
+       mean variance of the contrast: independent rows 0.07666, balanced rows 0.06923, ratio 0.903
+  K = 4: balanced rows are unbiased for beta_j(1/2)          max|diff| = 1.11e-16
+       mean variance of the contrast: independent rows 0.02521, balanced rows 0.01778, ratio 0.705
+
+=== Proposition 9: allocation (example constants, not measurements) ===
+  time: chain 9.405 s, one more board 0.0612 s, one more readout 0.0135 s
+  closed form: M* = 39.2, K* = 3.1, min variance x time = 0.07677
+  integer search: M = 40, K = 3, variance x time = 0.07678
+  team outcome, chain: 2.0126  -> gain 26.2x
+  masked, chain:       1.0063  -> gain 13.1x
+  exact scores (limit): 0.0376 -> gain 53.5x
+  extra time for 40 boards x 3 readouts: 43% of one chain (one board 0.65%, one readout 0.14%)
+  M = 8, K = 4: variance x time = 0.1200 -> gain 16.8x, extra time 10%
+  M = 16, K = 4: variance x time = 0.0879 -> gain 22.9x, extra time 20%
+  round 2 posts: score noise 0.0920 -> 0.0308  (3.0x)
+  round 1 posts: score noise 0.1050 -> 0.0439  (2.4x)

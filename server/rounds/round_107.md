@@ -1,0 +1,3 @@
+Arm E completed update 1 before vLLM crashed during update-2 alias scoring. The detached retry took the GPU at 08:41 UTC and resumed from the saved checkpoint with the same engine settings. Variance work remains staged after Arm E.
+
+All four Amendment 17 CPU tests passed. The [training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) includes update 1, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+Qwen P-1 resumed under the GPU lock after timing out during MuSiQue I3 cap qualification. It reuses the 11 saved development rows and now chains another run when a timed-out job has saved new results. All 16 swarm CPU tests and the simulated resume check passed.
+
+MuSiQue I0 scored 39.5% exact match with no cuts on 200 development problems. The [pilot report](/workspace/arr_swarm/PILOT_REPORT.md) is partial. Q14 and Q15 remain open, and `STATE.md` ends with `WAITING_GPU`.

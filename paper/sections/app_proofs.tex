@@ -1,0 +1,54 @@
+% Appendix A. Proofs of Propositions 1-3 (DERIVATION_v16 for Proposition 1; DERIVATION_v17 sections 3 and 7.7).
+\section{Proofs}
+\label{app:proofs}
+
+\paragraph{Proposition~\ref{prop:revert}.} Fix decision $i$ and the history $H$ before its wave. Split the final board
+into the cone $\cone(i)$ and the rest $B\setminus\cone(i)$. Closed reads state that the rest, including which readers
+run, what they write and which of their cards the runtime admits, does not depend on $a_i$ given $H$. Following wake
+links alone does not ensure this: if card $i$ suppresses an identical card of another reader as a duplicate, deleting
+card $i$ leaves neither copy on the board, while a rerun without it would keep the other one. Under the condition,
+$B\setminus\cone(i)$ is independent of $a_i$ given $H$, and
+\[
+\begin{aligned}
+&\E\bigl[s(B\setminus\cone(i))\,\nabla_\theta\log\pi_\theta(a_i\mid o_i)\\
+&\qquad\mid H\bigr]\\
+&=\E\bigl[s(B\setminus\cone(i))\mid H\bigr]\\
+&\quad\cdot\E_{a\sim\pi_\theta(\cdot\mid o_i)}\bigl[\nabla_\theta\log\pi_\theta(a\mid o_i)\bigr]\\
+&=0.
+\end{aligned}
+\]
+So $\E[A_i\nabla_\theta\log\pi_\theta(a_i\mid o_i)]=\E[s(B)\nabla_\theta\log\pi_\theta(a_i\mid o_i)]$. The joint law
+of the reader outputs is $\prod_i\pi_\theta(a_i\mid o_i)$, so with the answerer held fixed the likelihood-ratio
+identity gives $\nabla_\theta\E[s(B)]=\sum_i\E[s(B)\nabla_\theta\log\pi_\theta(a_i\mid o_i)]$. An output that posts
+nothing has $\cone(i)=\varnothing$, so $B\setminus\cone(i)=B$ and $A_i=0$.
+
+\paragraph{Proposition~\ref{prop:snr}.} Let $X=A\,(\mathbf{1}[a=c]-p)$, the estimate of the class-logit gradient.
+
+(i) With $A=R-b$ and $b$ independent of $a$, $\E[X]=\mathrm{Cov}(R,\mathbf{1}[a=c])=p(1-p)(Q_c-Q_\varnothing)$. By
+the law of total variance and the independence of $b$ from the sampling of $R$,
+\[
+\begin{aligned}
+\mathrm{Var}(X)&\ge\E\bigl[(\mathbf{1}[a=c]-p)^2\,\mathrm{Var}(R\mid a)\bigr]\\
+&=p(1-p)\bigl[(1-p)\sigma_c^2+p\,\sigma_\varnothing^2\bigr],
+\end{aligned}
+\]
+which gives Equation~\ref{eq:snr-outcome}. With $G$ independent rollouts centered on their mean $\bar R$, which
+contains $R_g$, $\E[(R_g-\bar R)\nabla\log\pi_g]=(1-1/G)\,\E[R_g\nabla\log\pi_g]$, so the direction is kept and
+leave-one-out centering removes the factor. Either way $R_g-\bar R=0$ for all $g$ when the outcomes agree, whatever
+the outputs were.
+
+(ii) Under revert credit $A=0$ when $a=\varnothing$, and $A=D$ when $a=c$, where $D=s(B)-s(B\setminus\cone)$ depends on
+the rest of the board, with $\E[D]=Q_c-Q_\varnothing=\Delta$ and $\mathrm{Var}(D)=\tau^2$. Then
+$\E[X]=p(1-p)\Delta$ and $\E[X^2]=p(1-p)^2(\Delta^2+\tau^2)$, so
+$\mathrm{Var}(X)=p(1-p)^2\bigl[(1-p)\Delta^2+\tau^2\bigr]$ and Equation~\ref{eq:snr-revert} follows. The ratio of (ii)
+to the bound in (i) is
+\[
+\frac{(1-p)\,\sigma_c^2+p\,\sigma_\varnothing^2}{(1-p)\bigl[(1-p)\Delta^2+\tau^2\bigr]},
+\]
+which grows as $1/(1-p)$ when $p\to1$.
+
+\paragraph{Proposition~\ref{prop:alias}.} Let one logit vector $z$ define $\pi=\mathrm{softmax}(z)$ in both
+situations and $J=\sum_h w_h\sum_a\pi_a Q^h_a$. Then $\partial J/\partial z_a=\sum_h w_h\pi_a(Q^h_a-V^h)$ with
+$V^h=\sum_a\pi_aQ^h_a$, and under gradient flow
+$\tfrac{d}{dt}(z_e-z_\sigma)=\sum_h w_h\bigl[\pi_e(Q^h_e-V^h)-\pi_\sigma(Q^h_\sigma-V^h)\bigr]$. Substituting
+$Q^2_\sigma=Q^2_\varnothing$ gives Equation~\ref{eq:alias}.

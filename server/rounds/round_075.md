@@ -1,0 +1,3 @@
+With corrected adapter loading, Qwen arm O improved from 10/50 to 17/50 exact matches at update 2 without gating. The paired gain was 14 percentage points (95% CI 2 to 26). The gated run scored 16/50, and the default one-agent reference scored 23/50.
+
+Updated the [training report](/workspace/arr_swarm/TRAIN_A12_REPORT.md) and verified all 54 CPU tests. The first GPU link timed out after saving the midpoint evaluation and update-3 rollouts. The detached continuation is queued, and `STATE.md` ends with `WAITING_GPU`.

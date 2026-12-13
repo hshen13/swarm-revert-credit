@@ -1,0 +1,3 @@
+Reviewed 48 OAI-Math drafts. Six failed source review, and the other 42 passed all 168 MathArena gold comparisons. The benchmark now has 23 accepted training items and 24 accepted validation items.
+
+Screened 92 more validation manuscripts. Thirty new drafts await independent review, and 451 manuscripts remain to screen. All 171 CPU tests passed. No GPU job was launched. [OAI-Math report](/workspace/arr_swarm/OAI_MATH_REPORT.md)

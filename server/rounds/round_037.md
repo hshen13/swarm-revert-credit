@@ -1,0 +1,3 @@
+Qwen’s width-16 ArXivMath swarm and the one-agent reference each scored **2/30 exact match**. Across three timing repeats, the swarm took **4.14× as long** at the median. All 60 checker calls completed without failure. [Verified smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+The first T2 training job holds the GPU lock. Pilot part 11 remains staged, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

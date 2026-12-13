@@ -1,0 +1,12 @@
+{
+  "model": "gemma4_12b",
+  "dataset": "apps",
+  "provisional": true,
+  "problems": 8,
+  "mean_i0_tokens": 620.125,
+  "mean_i5_tokens": 5982.875,
+  "i0_completion_cap": 4096,
+  "samples": 10,
+  "i0_source": "results/smoke/inference/gemma4_12b/qualified/apps_I0.json",
+  "i5_source": "results/smoke/inference/gemma4_12b/qualified/apps_I5.json"
+}

@@ -1,0 +1,3 @@
+Applied A35 and held the remaining Stage B cells. Both bases failed the C4 gate, and the saved rollouts reproduced the author’s last-hop findings. [CREDIT_REPORT.md](/workspace/arr_swarm/CREDIT_REPORT.md)
+
+Qwen C0 is finishing its active run. The detached chain will report it, run the Qwen3.8-27B diagnostic, then resume pilot part 12. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

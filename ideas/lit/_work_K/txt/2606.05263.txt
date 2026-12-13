@@ -1,0 +1,2087 @@
+ 
+ Learning Which Evidence-Seeking Decisions Matter:Calibrated Counterfactual Replay for Language Agents 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related Work 
+ Rewards on answers and on evidence. 
+ Branching to compare decisions. 
+ Correcting what selective observation misses. 
+ 3 Learning from Replayed Decisions 
+ 3.1 Credit as a comparison 
+ 3.2 Correcting many predictions with a few replays 
+ 3.3 Why the reference has to be prefix-only 
+ 3.4 Spending the replay budget 
+ 4 Experimental Setup 
+ Tasks, evidence, and what counts as success. 
+ What each comparison controls. 
+ Separating estimation from behavior. 
+ Uncertainty and paired tests. 
+ 5 Results: From Credit to Supported Answers 
+ 5.1 Credit tracks the exact contribution 
+ 5.2 Do better credits produce better answers? 
+ 5.3 Answers follow the evidence, mostly 
+ 5.4 What the gains cost 
+ 6 Conclusion 
+ References 
+ A Formal Assumptions and Complete Proofs 
+ A.1 State, randomness, and notation 
+ A.2 Why replay estimates the intended difference 
+ A.3 Proof of Theorem  
+ Altering logged probabilities. 
+ Fitting the predictor. 
+ A.4 Proof of Theorem  
+ Implemented proximal update. 
+ Why credit enters once. 
+ A.5 Allocating an expected replay budget 
+ A.6 Using estimated allocation weights 
+ A.7 Bounding the error from selective replay 
+ A.8 Policy drift and restored state 
+ A.9 Uncertainty in a sampled intervention reference 
+ B Experimental Interfaces and Reproducibility 
+ B.1 Tasks, splits, and terminal evaluation 
+ Answer and support scoring. 
+ Partitioning support errors. 
+ B.2 Collecting interactions and updating the agent 
+ Predictor and allocation. 
+ B.3 Implementing the comparison methods 
+ Outcome and retrieval controls. 
+ Structured-credit methods. 
+ Information controls. 
+ B.4 Computing exact credit and sampled reference values 
+ B.5 Language edits, citation transfer, and human review 
+ B.6 Measuring computation and update stability 
+ C Statistical Analysis and Numerical Aggregation 
+ C.1 What each paired comparison estimates 
+ Exact paired test. 
+ C.2 Resampling seeds and shared evidence sources 
+ C.3 Counting repeated tests and rater agreement 
+ C.4 From recorded outcomes to displayed values 
+ D Extended Results and Mechanism Analysis 
+ D.1 The identical-information and exact-credit controls 
+ D.2 Separating credit, constraints, and action types 
+ D.3 Missing links and alternative evidence chains 
+ D.4 When selective replay produces large or stale corrections 
+ D.5 Responses to changed facts and their failures 
+ D.5.1 Controlled case analysis 
+ D.6 Citation support, answer coverage, and human review 
+ D.7 Sensitivity to unreliable checks and differing environments 
+ D.8 Training progress and the full compute accounts 
+ License: CC BY 4.0
+arXiv:2606.05263v2 [cs.LG] 19 Nov 2026
+ Learning Which Evidence-Seeking Decisions Matter:
+Calibrated Counterfactual Replay for Language Agents
+ Renwei Meng 
+ Chengyi Sun 
+ Hongyi Zhang 
+ Xiaoyi Hou 
+ Anhui University 
+ University of Science and 
+ Technology Beijing 
+ Anhui University 
+ Anhui University 
+ ORCID: 0009-0001-6879-6629 
+ ORCID: 0009-0009-3869-0338 
+ ORCID: 0009-0007-8809-381X 
+ ORCID: 0009-0000-8271-6368 
+ Abstract
+ Language agents answer questions by searching, reading, and checking claims. A reward on the final answer says little about which of those decisions earned it, since an agent can reach the right string after redundant searches or with half the evidence missing. We treat the question as an experiment. At a saved decision point, PCCC-RL, for prefix-conditioned counterfactual credit, restores the tool state, runs the action the agent chose alongside a feasible alternative, and lets the same frozen policy finish both branches. The difference in final score then samples what the decision was worth. Replaying everything is too expensive, so the method predicts each action’s credit up front, checks a random subset, and uses the recorded selection probabilities to correct the errors of that prediction, spending the budget where a further check can still move the training signal. Alternatives are drawn from the prefix alone, which keeps the comparison a usable gradient baseline. On HotpotQA and MuSiQue, joint exact match, requiring a correct answer together with complete supporting evidence, reaches 56.71% and 36.82%, gains of 4.19 and 3.86 points over a baseline with the same replay access. The gain concentrates in complete evidence chains and accumulates over many updates. Single-update effects stay uncertain, and citation coverage and scope distinctions such as “none” versus “not all” remain open.
+ 1 Introduction
+ Consider a language agent asked, “In which city was the founder of Cedar Museum born?” One passage names Mara Lin as the founder. A second says that she was born in Bellhaven. Neither answers the question alone, and only a well-chosen sequence of moves will connect them: a search phrased to surface the second passage, a read that expands it, a verification that the text really does entail the birthplace claim. Retrieve the wrong passage first and the chain never closes. Recent work makes this sequencing part of the task rather than a preface to it, by scoring the supporting evidence and the citations along with the answer itself ( Lewis et al., 2020 ; Gao et al., 2023 ) .
+ A correct final answer is a poor teacher. It arrives once, at the end, after a dozen decisions of which some were essential, some redundant, and some actively misleading, and a single scalar cannot separate them. Scoring intermediate steps is the usual remedy, and it does provide more local feedback, but a step can look entirely reasonable and still change nothing about the outcome ( Shao et al., 2024 ; Huang et al., 2024 ) . What is missing is a notion of credit: for one decision, at one point in one episode, how much did it contribute to an answer that is both correct and fully supported?
+ We answer that question by experiment. Return to the decision point with the tool state restored, make a different feasible choice, and let the same frozen agent play out the rest of the episode. The gap between the two final scores samples what the decision was worth against the alternative actually offered. This makes credit a comparison rather than a verdict. Two searches that are equally useful come out equally credited, and no action is ever declared necessary in the abstract. It is also cheap in the currency that matters, because the alternative can be drawn from a pool of legal actions at the same prefix.
+ Three things stand between this comparison and a training signal. The first is cost, since replaying every action doubles the work. The second is coverage, since replaying only some actions leaves the rest unobserved, and the actions we skip are not a random sample if we skipped them for a reason. The third is subtler and decides whether the signal teaches what we intend. If the alternative is chosen after inspecting the action it is meant to be compared against, the reference drifts with the action, and a decision that was genuinely bad can be made to look good. PCCC-RL, for prefix-conditioned counterfactual credit, handles all three at once: a predictor supplies credit for every action, randomized replay corrects the predictor wherever it happens to be checked, and the alternative is drawn from the prefix alone, using nothing that followed the decision. Replay effort follows predicted uncertainty, weighted by how much an update would care. Figure  1 shows one iteration end to end.
+ Figure 1: One PCCC-RL iteration. A predictor fitted on earlier batches assigns every decision a provisional credit $d_{i}$ , and predicted uncertainty, pair cost, and a score-norm proxy turn these into selection probabilities $q_{i}$ under budget $B$ . Selected decisions replay from the restored tool state, once with the action taken and once with a prefix-only alternative, and the resulting score difference corrects the prediction before a single clipped, cost-adjusted update. Teal rows carry observed corrections and gray rows keep their predictions. 
+ We then ask three separate questions of the resulting signal: is it accurate, does it improve behavior, and what does that accuracy cost? Accuracy is measured where the answer is known, in a finite decision environment whose futures can be enumerated. Behavior is measured on HotpotQA and MuSiQue, where the answer requires several linked facts. Cost is measured against every baseline we could match for information, in FLOPs and accelerator hours. Joint exact match rises by 4.19 and 3.86 points over a baseline given the same replay access, and the rise sits where the method aims, in complete evidence chains. We also say where the method does not win, in the sections where those numbers appear.
+ The contribution is a replay design that joins an executable comparison to a statistically corrected signal and a rule for spending the replay budget, together with the evidence that separates the three. The estimation and learning principles are classical. What is new is the assembly, the conditions under which it holds for recoverable agent interactions, and the experiments that keep accurate credit apart from useful updates. Proofs, settings, complete results, and statistics are in the appendices.
+ 2 Related Work
+ Rewards on answers and on evidence.
+ ReAct interleaves reasoning with tool use ( Yao et al., 2023 ) , and Search-R1 learns when to search from reinforcement feedback ( Jin et al., 2025 ) . Both score a completed response. Citation rewards give feedback at the level of individual claims ( Huang et al., 2024 ) , and ALCE scores answer content together with citation quality ( Gao et al., 2023 ) . Our question sits one level below all of these: not whether the final response was good, but whether this particular decision changed its fate.
+ Branching to compare decisions.
+ Counterfactual baselines have a long history in multi-agent learning ( Foerster et al., 2018 ) . C3 executes alternative continuations from a shared interaction trace ( Chen et al., 2026 ) , TEMPO builds branching response trees to estimate intermediate values ( Tran et al., 2026 ) , and IBPO compares competing reasoning paths ( Ding et al., 2026 ) . The design question we press on is what happens when only a fraction of branch outcomes is observed, which none of these methods has to answer.
+ Correcting what selective observation misses.
+ Pairing predictions with inverse-probability corrections is a standard estimation strategy ( Dudík et al., 2011 ; Jiang and Li, 2016 ; Huang and Jiang, 2020 ) , and prefix-only baselines with constrained updates are equally standard ( Schulman et al., 2017 ; Achiam et al., 2017 ) . Bringing them to restored tool states raises issues that do not arise in a stateless bandit: the snapshot has to reproduce the environment exactly, the log must record selection probabilities faithfully, and the predictor has to be frozen before the labels it is judged on are collected. Theorems  1 and  2 state the identities that survive these constraints, and Propositions  3 and  4 characterize how the budget should be split when the weights are only estimated.
+ 3 Learning from Replayed Decisions
+ 3.1 Credit as a comparison
+ The agent works with four actions. Search returns candidate passages for a query, Read expands a passage already observed, Verify asks whether some observed text entails a proposed claim, and Final closes the episode with an answer, a list of supporting identifiers, or an abstention. An episode runs from question to final response, and its history $h_{t}$ holds the question, every action taken, and everything the tools returned. The environment also carries hidden state $s_{t}$ , such as internal tool counters and the identity of the retrieval index. We return to that distinction shortly, because what a restored snapshot restores is precisely the hidden part.
+ The final score $Y$ is one only when both the accepted answer and the complete supporting set are correct, so $Y=A_{x}E_{x}$ with $A_{x}$ and $E_{x}$ the two exact-match indicators. The agent learns a policy $\pi_{\theta}$ that maximizes $J(\theta)=\mathbb{E}_{\pi_{\theta}}[Y]$ , subject to two expected-cost limits $J_{C}^{j}\leq b_{j}$ on unsupported final claims and on attempted access to reserved evaluator fields. Appendix  A.1 gives the formal process and the assumptions replay depends on.
+ To compare two decisions fairly, the agent that finishes both branches stays fixed within a training batch. At iteration $r$ that continuation policy is $\mu=\pi_{\theta_{r}}$ . A proposal distribution $r_{h}$ chooses a feasible alternative from the question, the passages observed so far, and the legal tool schema. We call it prefix-only , because it reads only that prefix: it never sees the chosen action, and it never sees the reward either branch went on to earn.
+ Let $Q_{\mu}(h,a)$ be the average final score after taking $a$ at history $h$ and continuing under $\mu$ , and $B_{\mu}(h)$ the same average for an alternative drawn from $r_{h}$ . Credit is the difference,
+ $\displaystyle Q_{\mu}(h,a)$ 
+ $\displaystyle=\mathbb{E}[Y\mid h,\operatorname{do}(a),\mu],$ 
+ $\displaystyle B_{\mu}(h)$ 
+ $\displaystyle=\mathbb{E}_{a^{0}\sim r_{h}}[Q_{\mu}(h,a^{0})],$ 
+ (1) 
+ $\displaystyle\Delta_{\mu}(h,a)$ 
+ $\displaystyle=Q_{\mu}(h,a)-B_{\mu}(h).$ 
+ (2) 
+ Here $\operatorname{do}(a)$ means that the action is executed and not merely contemplated. Positive credit says the chosen action did better than the alternatives on offer; negative credit says it did worse. The number is relative to two moving parts, the alternative distribution and the frozen continuation, and we keep both in view whenever we interpret it.
+ 3.2 Correcting many predictions with a few replays
+ A replay pair returns twice to the pre-action snapshot, executes $a_{t}$ and an independent $a_{t}^{0}\sim r_{h_{t}}$ , and finishes both branches with $\mu$ . The snapshot restores the tool state while the agent continues to see only its observable history, so the two branches begin from the same world and differ only in the action. We couple future random draws to reduce noise while preserving the correct marginal law for each branch, and we keep replay randomness independent of the draw that produced the original action. The observed difference is
+ $D_{t}=Y_{t}^{+}-Y_{t}^{-},\qquad\mathbb{E}[D_{t}\mid h_{t},a_{t}]=\Delta_{\mu}(h_{t},a_{t}).$ 
+ (3) 
+ One pair is a noisy measurement, but its average recovers the credit of Equation  2 .
+ Two full continuations for every action would be prohibitive. A predictor trained on earlier batches instead gives each action a provisional credit $d_{t}=d_{\phi}(h_{t},a_{t},\mu)\in[-1,1]$ , and the action is replayed with a known probability $q_{t}\in[q_{\min},1]$ , the indicator $S_{t}$ recording the outcome with $S_{t}\sim\mathrm{Bernoulli}(q_{t})$ . Every action then receives
+ $\widehat{\Delta}_{t}=d_{t}+\frac{S_{t}}{q_{t}}(D_{t}-d_{t}).$ 
+ (4) 
+ The rule starts from the prediction and, when a replay is drawn, adds the observed prediction error weighted by the inverse selection probability. Actions checked rarely receive large corrections when they are checked, while actions never checked cost nothing and keep their prediction. Averaging over the randomization recovers the target even though the predictor is imperfect, provided the predictor is frozen before the current batch’s replay outcomes are collected, which is how we run it.
+ Theorem 1 (Design expectation and variance) . 
+ For fixed $(h,a)$ , prediction $d$ , and inclusion probability $q>0$ , let $\Delta=\mathbb{E}[D\mid h,a]$ and $\sigma_{D}^{2}=\operatorname{Var}(D\mid h,a)$ . Under the randomized replay design, 
+ $\displaystyle\mathbb{E}[\widehat{\Delta}\mid h,a]$ 
+ $\displaystyle=\Delta,$ 
+ (5) 
+ $\displaystyle\operatorname{Var}(\widehat{\Delta}\mid h,a)$ 
+ $\displaystyle=\frac{\sigma_{D}^{2}}{q}+\left(\frac{1}{q}-1\right)(d-\Delta)^{2}.$ 
+ (6) 
+ The first line states that the correction removes systematic error in expectation. The second splits the remaining variance into two sources, the noise of the branch outcomes themselves and the error of the predictor, and the split matters because only the second responds to better prediction. A sharper predictor shrinks one term and leaves the other where it was, so replay never becomes free. When probabilities vary across a batch, the identity conditions on the complete allocation record available before replay begins. Appendix  A gives the proof and those conditions.
+ 3.3 Why the reference has to be prefix-only
+ Accurate comparisons do not by themselves produce the update we want. The alternative supplies the reference against which an action is rewarded, and if that reference moves with the sampled action, it can reverse the direction training takes. Restricting the reference to preceding history removes the dependence on the action, conditional on that history, and that single property is what makes the estimate usable as a gradient.
+ Write $\psi_{t}=\nabla_{\theta}\log\pi_{\theta}(a_{t}\mid h_{t})|_{\theta_{r}}$ for the direction in which an action’s log probability changes with the parameters. A reference that depends only on history has zero average contribution when multiplied by this vector, so subtracting it leaves the policy gradient of the original objective intact at the collection policy.
+ Theorem 2 (Gradient-aligned credit) . 
+ Under the conditions in Appendix  A.1 , with $\mu=\pi_{\theta_{r}}$ , 
+ $\mathbb{E}\!\left[\sum_{t=0}^{H-1}\psi_{t}\widehat{\Delta}_{t}\right]=\nabla_{\theta}J(\theta_{r}).$ 
+ (7) 
+ A reference $B(h,a)$ that reads the action adds the term $-\mathbb{E}[\sum_{t}\psi_{t}B(h_{t},a_{t})]$ . 
+ This is an identity in expectation at the model that collected the batch. It is not a promise that any finite update improves anything, and Section  5 reports a direct measurement of how far the two fall apart. It also does not license the evidence edits used later as diagnostics: those test how the agent responds to changed facts and are scored separately from the reference used in training.
+ Credit enters the update exactly once. Subtracting the two cost penalties gives the action’s update signal, which we call its advantage ,
+ $\widehat{A}_{t}=\widehat{\Delta}_{t}-\sum_{j=1}^{2}\lambda_{j}\{G_{t}^{C_{j}}-v_{j}(h_{t})\}.$ 
+ (8) 
+ Here $G_{t}^{C_{j}}$ is the remaining episode cost, $v_{j}$ predicts that cost from history, and $\lambda_{j}$ sets its price. The actor then takes a single clipped proximal-update epoch, which limits the incentive to move probabilities far in one step. The update uses complete-action probabilities under the same grammar mask, adjusts the cost multipliers, and refreshes $\mu$ for the next batch. Appendix  A.4 specifies the implemented objective.
+ 3.4 Spending the replay budget
+ A replay is worth most where prediction errors actually reach the update, their uncertainty is large, and the pair is cheap to run. For decision $i$ with pair cost $c_{i}>0$ , the allocation weight combines learning sensitivity with the expected squared prediction residual,
+ $w_{i}=\|\psi_{i}\|^{2}\mathbb{E}[(D_{i}-d_{i})^{2}\mid\mathcal{F}],$ 
+ (9) 
+ where $\mathcal{F}$ is the pre-replay allocation record. Minimizing the allocation-dependent gradient variance subject to an expected budget $\sum_{i}c_{i}q_{i}\leq B$ gives
+ $q_{i}^{*}=\operatorname{clip}\!\left(\sqrt{\frac{w_{i}}{\eta c_{i}}},q_{\min},1\right).$ 
+ (10) 
+ The multiplier $\eta$ is found by bisection so that the constraint binds. Weight pushes the probability up and cost pulls it down, and the positive floor $q_{\min}$ keeps every eligible decision observable at some rate. In practice the weights come from earlier batches and the score norm from a final-layer approximation, which is where estimation error enters. Propositions  3 and  4 derive the rule and bound the damage from misestimated weights.
+ Independent draws control the expected cost, so the realized cost can overrun the allowance. Selected jobs run to completion and we record the excess instead of cancelling it. Small probabilities also produce occasional very large corrections, and Section  5 reports the tails, the clipping, and the failed updates instead of assuming that unbiased credit keeps training stable. Proposition  5 and Appendix  A.8 analyze the sampling noise and the slack introduced when the continuation policy moves between batches.
+ Algorithm 1 One PCCC-RL training iteration 
+ 1: 
+ Freeze $\mu\leftarrow\pi_{\theta_{r}}$ and collect agent interactions
+ 2: 
+ Save pre-action tool states and actor token masks
+ 3: 
+ Predict credit $d_{i}$ , pair cost $c_{i}$ , and weight $w_{i}$ 
+ 4: 
+ Solve Equation  10 for $q_{i}$ and draw $S_{i}$ 
+ 5: 
+ for each selected decision $i$ do 
+ 6: 
+   Draw the prefix-only alternative $a_{i}^{0}\sim r_{h_{i}}$ 
+ 7: 
+   Restore the state twice and run both branches with $\mu$ 
+ 8: 
+   Record score difference $D_{i}$ and execution cost
+ 9: 
+ end for 
+ 10: 
+ Correct credit and subtract costs using Equations  4 and  8 
+ 11: 
+ Run one update epoch and adjust cost multipliers
+ 12: 
+ Fit the next batch’s predictors from the logged pairs
+ 4 Experimental Setup
+ Tasks, evidence, and what counts as success.
+ HotpotQA distractor, MuSiQue-Ans, and 2WikiMultiHopQA (2Wiki below) all require connected evidence from several passages ( Yang et al., 2018 ; Trivedi et al., 2022 ; Ho et al., 2020 ) . A deterministic local retrieval service exposes the context bundle released with each question, and the gold answers and support labels stay in a separate evaluator. Tuning uses training data and the official development sets are locked for evaluation. Answer F1 measures overlap with an accepted answer, while joint exact match (JEM) requires the answer and the complete evidence set, so an answer missing one supporting link fails. ALCE-ASQA supplies longer answers, the facts they are expected to cover, and citation support ( Gao et al., 2023 ) .
+ What each comparison controls.
+ All methods start from paired Qwen2.5-7B-Instruct models ( Qwen Team, 2025 ) and share the interface and training settings, with the configuration given in Appendix  B.2 . Each reinforcement-learning run receives $10^{8}$ generated tokens, counted to include alternative proposals and replay continuations. CM-RL is the ordinary constrained baseline and spends the whole allowance on unreplayed trajectories. AM-CF is access-matched: it replays the same volume under the same schedule but fits a process score to the observed contrasts and uses that score as the advantage, with no inverse-probability correction at update time. IM-CF is information-matched: it receives the identical batch, replay records, selection indicators, probabilities, and lagged predictions for one update. SFT is the supervised warm start. The remaining rows of Table  1 cover answer-based, search-based, and structured-credit baselines, each defined in Appendix  B.3 .
+ Separating estimation from behavior.
+ EvidenceSwitch is a finite decision environment in which every future path can be enumerated, so exact average contributions are available without assuming that any predictor is correct. We use 2,000 saved decision points and 256 repeated replay designs per point, with a separate 4,096-pair reference checking 128 QA decision points. Behavior is tested with six evidence-edit families of 300 original–edited pairs each, evaluated under eight seeds, and a credit–constraint experiment that separates the training signal from the cost penalties. Saved checkpoints supply performance at intermediate budgets. Appendix  B gives the full interface and evaluation protocols.
+ Uncertainty and paired tests.
+ The primary experiments are repeated with eight paired seeds, matching initialization and data-order streams across methods. The six primary comparisons are the two main tasks against CM-RL and AM-CF, together with their identical-information single-update contrasts against IM-CF. Exact sign-flip tests assess the seed-level differences with Holm correction across this family at .05, and bootstrap intervals resample seeds and evidence-source clusters while keeping each method pair together ( Dror et al., 2018 ; Holm, 1979 ; Owen, 2007 ) . Table  4 reports all six. A separate three-rater audit scores 1,800 outputs through 5,400 judgments. Appendix  C gives the calculations.
+ 5 Results: From Credit to Supported Answers
+ 5.1 Credit tracks the exact contribution
+ Figure 2: Estimated credit against the exact contribution on 2,000 EvidenceSwitch decision points, averaged over 256 replay designs. The dashed line is perfect calibration, the bins hold equal numbers of points, and the bars are 1.96 standard errors of the binned mean. 
+ We measure accuracy first and separately from learning, because a credit signal that does not estimate what it claims would make every later result unreadable. EvidenceSwitch makes the exact contribution computable, so estimation error becomes something to measure instead of something to argue about. The predictor on its own shrinks toward zero and carries a visible offset (Figure  2 ), which is what a regression fit to a noisy target does, and its RMSE is 0.1160. Adaptive replay correction brings the error down to 0.0666 and straightens the curve (Table  6 ). Our reading is that the predictor’s job is to set the scale of the estimate, not to rank individual decisions correctly, and that the ranking comes from the replays.
+ Where the budget goes matters more than how large it is. Uniform replay actually gives a slightly lower average credit RMSE, 0.0649, while adaptive allocation cuts relative gradient squared error by 7.04%. The two numbers measure different things, and the second is the one that matters: what steers an update is the score-weighted error, not the error averaged over decisions. A budget spent to reduce average prediction error is, in this setting, slightly misdirected, and we would rather say that plainly than report the metric that makes the allocation rule look better.
+ Individual corrections remain noisy, particularly when the selection probability is small. A decision replayed once in twenty can carry a very large correction when it is finally drawn, and the tails, the clipping behaviour, and the failed updates that follow are reported in Tables  18 and  19 , with the full estimator comparison in Appendix  D .
+ 5.2 Do better credits produce better answers?
+ Method 
+ HotpotQA 
+ MuSiQue 
+ 2Wiki 
+ F1 
+ JEM 
+ F1 
+ JEM 
+ F1 
+ JEM 
+ SFT 
+ 69.62 
+ $43.28\,\pm\,1.29$ 
+ 49.18 
+ $22.93\,\pm\,2.37$ 
+ 66.48 
+ $40.19\,\pm\,2.02$ 
+ PPO-RLVR 
+ 74.72 
+ $48.46\,\pm\,1.63$ 
+ 55.69 
+ $28.57\,\pm\,1.70$ 
+ 72.17 
+ $46.50\,\pm\,2.28$ 
+ GRPO 
+ 74.69 
+ $49.30\,\pm\,1.10$ 
+ 56.71 
+ $29.50\,\pm\,1.54$ 
+ 73.55 
+ $48.05\,\pm\,1.05$ 
+ Search-R1 † 
+ 77.21 
+ $52.06\,\pm\,1.10$ 
+ 59.36 
+ $31.95\,\pm\,0.75$ 
+ 74.97 
+ $48.21\,\pm\,2.07$ 
+ TEMPO † 
+ 77.78 
+ $52.63\,\pm\,1.41$ 
+ 60.99 
+ $33.25\,\pm\,1.82$ 
+ 75.99 
+ $50.10\,\pm\,1.46$ 
+ IBPO † 
+ 77.29 
+ $51.95\,\pm\,1.42$ 
+ 61.41 
+ $33.84\,\pm\,2.43$ 
+ 75.04 
+ $48.62\,\pm\,2.00$ 
+ C3 † 
+ 79.43 
+ $55.82\,\pm\,1.48$ 
+ 63.06 
+ $35.93\,\pm\,2.34$ 
+ 76.96 
+ $52.38\,\pm\,1.86$ 
+ CM-RL 
+ 76.94 
+ $51.83\,\pm\,1.00$ 
+ 59.12 
+ $31.03\,\pm\,1.84$ 
+ 76.17 
+ $50.36\,\pm\,2.09$ 
+ AM-CF 
+ 78.22 
+ $52.52\,\pm\,1.13$ 
+ 60.40 
+ $32.96\,\pm\,1.64$ 
+ 76.28 
+ $50.36\,\pm\,1.65$ 
+ PCCC-RL 
+ 78.69 
+ $56.71\,\pm\,1.05$ 
+ 62.82 
+ $36.82\,\pm\,1.17$ 
+ 76.64 
+ $52.17\,\pm\,0.83$ 
+ Table 1: Grounded QA: answer F1 and JEM (%). JEM is mean $\pm$ sample SD over eight paired seeds. All RL rows receive $10^{8}$ generated tokens, including reference proposals and both branch continuations. The SFT row reports the paired warm starts. $\dagger$ marks shared-interface adaptations. Each task retains its native support units. 
+ At the common token allowance, PCCC-RL reaches 56.71, 36.82, and 52.17 JEM on HotpotQA, MuSiQue, and 2Wiki (Table  1 ). Against CM-RL the gains on the first two tasks are 4.88 and 5.80 points, and against access-matched AM-CF they are 4.19 and 3.86. The second comparison is the one we weight more heavily. AM-CF sees the same replay records under the same schedule and differs only in how it turns them into an advantage, so the remaining gap is attributable to the correction and not to extra information, which is exactly what the credit signal is supposed to provide.
+ The gain is not uniform, and the comparison with C3 is the place to be honest about it. C3 is ahead on answer F1 across all three tasks and ahead on 2Wiki JEM by a fifth of a point, while trailing ours on HotpotQA and MuSiQue by 0.89 and 0.89 points. We do not read the 2Wiki result as a tie. We read the pattern as an objective mismatch: C3 optimizes the return of a full trace, and answer strings are the part of the joint event that responds to that pressure, whereas our advantage over it sits entirely in whether the support set is complete. Removing the credit for search or for verification lowers MuSiQue JEM by 1.18 or 1.10 points, while removing reading credit costs only 0.68 (Table  12 ). Reading is the action whose value is easiest to predict from the prefix, which is a plausible reason for the asymmetry and one we have not separated from action frequency.
+ Task 
+ IM-CF gain 
+ Calibrated gain 
+ Paired difference [95% CI] 
+ HotpotQA 
+ $0.45\,\pm\,0.31$ 
+ $0.57\,\pm\,0.24$ 
+ 0.12 [-0.17, 0.41] 
+ MuSiQue 
+ $0.18\,\pm\,0.45$ 
+ $0.53\,\pm\,0.48$ 
+ 0.36 [-0.09, 0.79] 
+ Table 2: One update from an identical checkpoint and replay bank. Gains are mean $\pm$ SD in JEM points across eight seeds. Both methods see every branch label in the same bank. The last column compares their post-update predictions on the same evaluation items. 
+ A stricter test freezes the checkpoint and hands the updater exactly the records IM-CF sees, so the two differ only in the arithmetic of the update. The advantage is 0.12 points on HotpotQA (95% CI [-0.17, 0.41]) and 0.36 on MuSiQue ([-0.09, 0.79]), and neither interval excludes zero. This is the result we would most have wanted to be larger, and it is worth stating what it does and does not show: repeated online training moves JEM, while a single matched update leaves a gap too small to detect at eight seeds. Table  8 adds a detail we did not anticipate. Direct replay gains more in one update on MuSiQue, 0.82 points against 0.53, even though calibrated replay wins over the full run. Our explanation is variance: the raw contrast is unbiased but heavier-tailed, so it can win a single step by luck and lose the sequence, which is the same trade the allocation rule makes on purpose. Training trajectories and the complete single-update controls are in Appendix  D .
+ 5.3 Answers follow the evidence, mostly
+ A benchmark score is worth more if the agent also responds correctly when the facts underneath it change. We test two behaviours apart: keeping the answer when an edit preserves meaning, and changing or declining when an edit removes what the evidence supports. These are evaluation edits only, and play no part in training.
+ Figure 3: Responses to preserved and changed evidence. Paraphrase and irrelevant insertion should leave the supported answer intact, while deletion, relation, scope, and value edits should change it. Each family has 300 unique pairs under eight seeds. Bars are means and error bars are between-seed SD. 
+ Figure 4: Performance against total compute. Horizontal position is FLOPs including generation, input processing, updates, and auxiliary prediction. Points are eight-seed means with SD, at each method’s own measured resource coordinates. 
+ Paraphrase success reaches 92.21%. Across the four meaning-changing families, success averages 69.36%, against 63.78% for AM-CF (Figure  3 ). The deletion case is the clearest illustration. With the birthplace passage removed, the founder is still identified and the birthplace is no longer derivable, and retaining the old city would produce an answer the text does not support.
+ When the birthplace evidence disappears 
+ Evidence. [A1] Mara Lin founded Cedar Museum. [A2] Mara Lin was born in Bellhaven.
+ Edit. Remove [A2], keeping [A1] and an unrelated museum-opening date.
+ Required response. The evidence no longer establishes the founder’s birth city.
+ AM-CF. “Bellhaven [A1].”
+ PCCC-RL. “The supplied evidence identifies the founder but does not give her birthplace [A1].” 
+ Both systems answer Bellhaven before the edit. Afterwards, verification finds the missing bridge and PCCC-RL changes what it finalizes, which is what a correct response to a changed fact looks like. One case does not establish that every improved benchmark answer works this way, and we present it as an illustration of the mechanism rather than as evidence of its frequency.
+ Scope edits are the exception, and the exception is informative. PCCC-RL reaches 62.25%, just below C3 at 62.83%, and Case C in Appendix  D.5.1 shows why. Told that not all six sensors passed, the model concludes that some passed, which the sentence does not entail. Converting a negative universal into a positive existential is a quantifier inference that nothing in the terminal reward rewards directly. Better credit cannot supply a logical competence the data never exercises, and we would rather locate this failure in the model than attribute it to the estimator. Long answers show a different trade. On ALCE-ASQA, PCCC-RL attains 83.40% citation precision, so attached citations more often support their claims, but 73.51% recall against C3’s 75.49%, so more claims go uncited; C3’s precision is 81.19% and its longer outputs cover slightly more requested facts (Table  26 ).
+ 5.4 What the gains cost
+ Matching generated tokens does not match computation. At $10^{8}$ generated tokens, PCCC-RL uses 1.521 $\times 10^{19}$ floating-point operations against 1.339 $\times 10^{19}$ for CM-RL, and 138.00 accelerator-hours against 119.53 (Table  24 ). The extra work goes to continuation, prediction, and restoring tool state. Held to the same factual training work, adaptive replay costs 2.030 $\times$ the FLOPs of terminal-reward training while consuming 1.884 $\times$ as many generated tokens (Table  25 ).
+ The compute curves in Figure  4 ask whether that work buys better supported answers, and the answer depends on where you stand on the curve. At the highest common MuSiQue compute point in Table  23 , uniform replay and C3 both exceed PCCC-RL. Selective replay therefore buys an advantage in one regime and gives it back in another, which is a property of the allocation rule rather than a defect of the estimator, since more replay is not the same as better replay. Label quality is the sharper constraint: with 20% of verifier labels corrupted, MuSiQue JEM falls to 30.21, near AM-CF’s 30.09 (Table  28 ). No amount of statistical correction recovers from systematically wrong comparisons, and this is the failure mode we would expect to dominate in deployment.
+ 6 Conclusion
+ Which intermediate decisions help an agent reach a correct answer with complete evidence is, in the end, an empirical question, and the contribution of this paper is a way to ask it. Restore the decision point, run two executable choices, and the difference between their outcomes is available for learning. A predictor with randomized correction supplies that difference wherever full replay is too expensive, and a prefix-only alternative keeps the resulting signal a valid policy gradient. On two multi-hop QA tasks the run produces better joint evidence correctness than any baseline given the same replay access, and the improvement appears in the part of the metric we designed it to move. The limits are equally specific: the gain takes many updates to appear, it does not extend to quantifier scope or to citation coverage, and it comes and goes with the compute budget. We think that is the right level of claim for a method whose assumptions can each be checked on its own, and the checks are the part we would most like to see repeated on other agent interfaces.
+ Limitations
+ Replay rests on restoring tool state exactly. Live services and irreversible actions need isolation or a reproducible emulator, and the restoration audit in Appendix  B.4 covers only the fields we enumerate. The gradient identity holds in expectation at the collection policy, so it constrains nothing about an individual update, which is why we report the single-update contrast separately rather than folding it into the main claim. Inaccurate cost and residual predictions misallocate the budget, and small inclusion probabilities produce occasional corrections large enough to dominate a batch.
+ The evidence tasks are predominantly English, and the annotated support sets may omit valid chains, which makes our JEM a lower bound on correct behaviour rather than an exact measure of it. Multilingual evidence seeking, and support discovery beyond the passages supplied with each question, need separate evaluation. Quantifier scope, coverage of multiple answer facts, and verifier errors all remain open. Compute comparisons depend on the model, the serving setup, and the budget, and the ordering we observe is not preserved across all three.
+ Ethical Considerations
+ Benchmark text retains its original licences and provenance. All tests run on disposable local services with isolated credentials. Human review uses de-identified outputs, an evidence-only rubric, and hidden method identity, and the logs keep actor-visible passages apart from protected evaluator labels. Consent, compensation, authorship, and assistance disclosures follow institutional and venue policy.
+ References
+ Achiam et al. (2017) 
+Joshua Achiam, David Held, Aviv Tamar, and Pieter Abbeel. 2017.
+ Constrained Policy Optimization .
+ In Proceedings of the 34th International Conference on Machine
+Learning , pages 22–31.
+ Chen et al. (2026) 
+Yanjun Chen, Yirong Sun, Hanlin Wang, Jinghan Wang, Xinming Zhang, Xiaoyu Shen,
+Wenjie Li, and Wei Zhang. 2026.
+ The Trace Is the State:
+Exact Credit Assignment for LLM Agent Teams .
+ arXiv preprint arXiv:2603.06859, version 4.
+ Ding et al. (2026) 
+Fei Ding, Yongkang Zhang, Youwei Wang, and Zijian Zeng. 2026.
+ Reducing Credit Assignment
+Variance via Counterfactual Reasoning Paths .
+ arXiv preprint arXiv:2605.16302.
+ Dror et al. (2018) 
+Rotem Dror, Gili Baumer, Segev Shlomov, and Roi Reichart. 2018.
+ The Hitchhiker’s Guide
+to Testing Statistical Significance in Natural Language Processing .
+ In Proceedings of the 56th Annual Meeting of the Association
+for Computational Linguistics (Volume 1: Long Papers) , pages 1383–1392.
+ Dudík et al. (2011) 
+Miroslav Dudík, John Langford, and Lihong Li. 2011.
+ Doubly Robust Policy
+Evaluation and Learning .
+ In Proceedings of the 28th International Conference on Machine
+Learning , pages 1097–1104.
+ Foerster et al. (2018) 
+Jakob N. Foerster, Gregory Farquhar, Triantafyllos Afouras, Nantas Nardelli,
+and Shimon Whiteson. 2018.
+ Counterfactual Multi-Agent
+Policy Gradients .
+ In Proceedings of the AAAI Conference on Artificial
+Intelligence .
+ Gao et al. (2023) 
+Tianyu Gao, Howard Yen, Jiatong Yu, and Danqi Chen. 2023.
+ Enabling
+Large Language Models to Generate Text with Citations .
+ In Proceedings of the 2023 Conference on Empirical Methods in
+Natural Language Processing , pages 6498–6520.
+ Ho et al. (2020) 
+Xanh Ho, Anh-Khoa Duong Nguyen, Saku Sugawara, and Akiko Aizawa. 2020.
+ Constructing
+A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps .
+ In Proceedings of the 28th International Conference on
+Computational Linguistics , pages 6609–6625.
+ Holm (1979) 
+Sture Holm. 1979.
+ A Simple Sequentially
+Rejective Multiple Test Procedure .
+ Scandinavian Journal of Statistics, 6(2):65–70 .
+ Huang et al. (2024) 
+Chengyu Huang, Zeqiu Wu, Yushi Hu, and Wenya Wang. 2024.
+ Training
+Language Models to Generate Text with Citations via Fine-grained Rewards .
+ In Proceedings of the 62nd Annual Meeting of the Association
+for Computational Linguistics (Volume 1: Long Papers) , pages 2926–2949.
+ Huang and Jiang (2020) 
+Jiawei Huang and Nan Jiang. 2020.
+ From
+Importance Sampling to Doubly Robust Policy Gradient .
+ In Proceedings of the 37th International Conference on Machine
+Learning , pages 4434–4443.
+ Jiang and Li (2016) 
+Nan Jiang and Lihong Li. 2016.
+ Doubly
+Robust Off-policy Value Evaluation for Reinforcement Learning .
+ In Proceedings of the 33rd International Conference on Machine
+Learning , pages 652–661.
+ Jin et al. (2025) 
+Bowen Jin, Hansi Zeng, Zhenrui Yue, Jinsung Yoon, Sercan Arik, Dong Wang, Hamed
+Zamani, and Jiawei Han. 2025.
+ Search-R1: Training LLMs
+to Reason and Leverage Search Engines with Reinforcement Learning .
+ arXiv preprint arXiv:2503.09516.
+ Lewis et al. (2020) 
+Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
+Karpukhin, Naman Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim
+Rocktäschel, Sebastian Riedel, and Douwe Kiela. 2020.
+ Retrieval-Augmented
+Generation for Knowledge-Intensive NLP Tasks .
+ In Advances in Neural Information Processing Systems, 33 ,
+pages 9459–9474.
+ Owen (2007) 
+Art B. Owen. 2007.
+ The Pigeonhole Bootstrap .
+ The Annals of Applied Statistics, 1(2):386–411 .
+ Qwen Team (2025) 
+Qwen Team. 2025.
+ Qwen2.5 Technical
+Report .
+ arXiv preprint arXiv:2412.15115, version 2.
+ Schulman et al. (2017) 
+John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov.
+2017.
+ Proximal Policy
+Optimization Algorithms .
+ arXiv preprint arXiv:1707.06347.
+ Shao et al. (2024) 
+Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Xiao Bi, Haowei
+Zhang, Mingchuan Zhang, Y. K. Li, Y. Wu, and Daya Guo. 2024.
+ DeepSeekMath: Pushing the
+Limits of Mathematical Reasoning in Open Language Models .
+ arXiv preprint arXiv:2402.03300.
+ Shridhar et al. (2021) 
+Mohit Shridhar, Xingdi Yuan, Marc-Alexandre Côté, Yonatan Bisk, Adam
+Trischler, and Matthew Hausknecht. 2021.
+ ALFWorld: Aligning Text
+and Embodied Environments for Interactive Learning .
+ In International Conference on Learning Representations .
+ Tran et al. (2026) 
+Hieu Tran, Zonghai Yao, and Hong Yu. 2026.
+ Exploiting
+Tree Structure for Credit Assignment in Reinforcement Learning with Large
+Language Models .
+ In Findings of the Association for Computational Linguistics:
+ACL 2026 , pages 10795–10810.
+ Trivedi et al. (2022) 
+Harsh Trivedi, Niranjan Balasubramanian, Tushar Khot, and Ashish Sabharwal.
+2022.
+ MuSiQue: Multihop
+Questions via Single-hop Question Composition .
+ Transactions of the Association for Computational Linguistics,
+10:539–554 .
+ Wang et al. (2022) 
+Ruoyao Wang, Peter Jansen, Marc-Alexandre Côté, and Prithviraj Ammanabrolu.
+2022.
+ ScienceWorld:
+Is your Agent Smarter than a 5th Grader? 
+ In Proceedings of the 2022 Conference on Empirical Methods in
+Natural Language Processing , pages 11279–11298.
+ Yang et al. (2018) 
+Zhilin Yang, Peng Qi, Saizheng Zhang, Yoshua Bengio, William W. Cohen, Ruslan
+Salakhutdinov, and Christopher D. Manning. 2018.
+ HotpotQA: A Dataset for
+Diverse, Explainable Multi-hop Question Answering .
+ In Proceedings of the 2018 Conference on Empirical Methods in
+Natural Language Processing , pages 2369–2380.
+ Yao et al. (2022) 
+Shunyu Yao, Howard Chen, John Yang, and Karthik Narasimhan. 2022.
+ WebShop: Towards Scalable
+Real-World Web Interaction with Grounded Language Agents .
+ In Advances in Neural Information Processing Systems, 35 ,
+pages 20744–20757.
+ Yao et al. (2023) 
+Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan,
+and Yuan Cao. 2023.
+ ReAct: Synergizing
+Reasoning and Acting in Language Models .
+ In International Conference on Learning Representations .
+ Contents
+ 1 Introduction 
+ 2 Related Work 
+ 3 Learning from Replayed Decisions 
+ 3.1 Credit as a comparison 
+ 3.2 Correcting many predictions with a few replays 
+ 3.3 Why the reference has to be prefix-only 
+ 3.4 Spending the replay budget 
+ 4 Experimental Setup 
+ 5 Results: From Credit to Supported Answers 
+ 5.1 Credit tracks the exact contribution 
+ 5.2 Do better credits produce better answers? 
+ 5.3 Answers follow the evidence, mostly 
+ 5.4 What the gains cost 
+ 6 Conclusion 
+ References 
+ A Formal Assumptions and Complete Proofs 
+ A.1 State, randomness, and notation 
+ A.2 Why replay estimates the intended difference 
+ A.3 Proof of Theorem  
+ A.4 Proof of Theorem  
+ A.5 Allocating an expected replay budget 
+ A.6 Using estimated allocation weights 
+ A.7 Bounding the error from selective replay 
+ A.8 Policy drift and restored state 
+ A.9 Uncertainty in a sampled intervention reference 
+ B Experimental Interfaces and Reproducibility 
+ B.1 Tasks, splits, and terminal evaluation 
+ B.2 Collecting interactions and updating the agent 
+ B.3 Implementing the comparison methods 
+ B.4 Computing exact credit and sampled reference values 
+ B.5 Language edits, citation transfer, and human review 
+ B.6 Measuring computation and update stability 
+ C Statistical Analysis and Numerical Aggregation 
+ C.1 What each paired comparison estimates 
+ C.2 Resampling seeds and shared evidence sources 
+ C.3 Counting repeated tests and rater agreement 
+ C.4 From recorded outcomes to displayed values 
+ D Extended Results and Mechanism Analysis 
+ D.1 The identical-information and exact-credit controls 
+ D.2 Separating credit, constraints, and action types 
+ D.3 Missing links and alternative evidence chains 
+ D.4 When selective replay produces large or stale corrections 
+ D.5 Responses to changed facts and their failures 
+ D.5.1 Controlled case analysis 
+ D.6 Citation support, answer coverage, and human review 
+ D.7 Sensitivity to unreliable checks and differing environments 
+ D.8 Training progress and the full compute accounts 
+ Appendix A Formal Assumptions and Complete Proofs
+ The argument runs in three steps. Restored replay identifies the average difference between two choices; randomized correction recovers that difference while observing only some decisions; and a prefix-only reference then leaves the policy gradient where it was. The remaining propositions cover budget allocation, sampling error, and what happens as replay conditions degrade.
+ A.1 State, randomness, and notation
+ The finite-horizon process is
+ $\mathcal{M}=(\mathcal{S},\mathcal{O},\mathcal{A},p_{0},P,O,H,Y,C)$ .
+The initial state is drawn from $p_{0}$ , an action is followed by a transition under $P$ and an observation under $O$ , and the actor receives all decision-relevant information through the observable history $h_{t}$ . Actor randomization is independent of hidden simulator randomness conditional on that history. The terminal variable $Y$ is measurable with respect to the completed episode and takes values in $[0,1]$ , and each episode cost is bounded in the same way. When an episode ends early, zero-score absorbing actions extend it to the fixed length $H$ .
+ All expectations for an outer iteration condition on the training record preceding that iteration, which fixes the current parameters, continuation policy, proposal checkpoint, and lagged predictors. The state snapshot contains simulator state, tool state, retrieval-index identity, observation buffers, counters, and the relevant random-number-generator states; the actor sees none of the hidden fields. Restoring a snapshot and drawing a fresh future stream reproduces the continuation law conditional on the snapshot. Two branches may share future random numbers, but each must retain its correct marginal law, and future streams are independent of the draw that produced the factual action.
+ A reference action has distribution $r_{h}$ given the prefix. A finite pool comes from a fixed proposal checkpoint using only the prefix and the current legal schema, and $\nu(h,a^{0})$ denotes prefix-observable schema and identifier validity. Under rejection sampling the accepted distribution is
+ $r_{h}(a^{0})=\frac{\widetilde{r}_{h}(a^{0})\nu(h,a^{0})}{\sum_{b}\widetilde{r}_{h}(b)\nu(h,b)},$ 
+ (11) 
+ whose denominator must be positive. The finite-retry implementation appends a deterministic, always-valid abstention action once retries are exhausted, and that fallback is part of the declared distribution rather than an unrecorded dropped sample. Validity never depends on the terminal reward of the proposed branch. Pools are instantiated only for selected prefixes, from a separate random stream, under the same prefix-only rule.
+ For each candidate decision a potential paired observation $D_{i}$ is defined even when it is not executed, and the inclusion coin satisfies
+ $\displaystyle\Pr(S_{i}=1\mid\mathcal{F},D_{1},\ldots,D_{n})=q_{i},$ 
+ (12) 
+ $\displaystyle q_{i}\geq q_{\min}>0,$ 
+ with $\mathcal{F}$ the complete allocation record available before replay. Inclusion coins are mutually independent conditional on this record. Costs, prefix features, and the predictor may all influence selection, but no selected job may be truncated without being logged, and the logged probabilities are the ones actually used to draw the coins rather than scores rounded or clipped afterwards.
+ The actor distribution is differentiable with a score of finite second moment, and its valid-action support is locally unchanged at $\theta_{r}$ . Grammar masks are part of the sampling distribution. Derivatives and finite-horizon expectations interchange, and the predictor used in a batch is fixed before that batch’s branch outcomes arrive. These are the standing assumptions for everything below.
+ Symbol 
+ Definition 
+ $h_{t},s_{t},a_{t}$ 
+ Observable history, hidden simulator state, and complete actor-generated action. 
+ $\pi_{\theta},\mu$ 
+ Trainable sampling policy and frozen rollout policy $\mu=\pi_{\theta_{r}}$ . 
+ $r_{h},a_{t}^{0}$ 
+ Prefix-only reference distribution and a sampled reference action. 
+ $Y,C^{j},b_{j}$ 
+ Terminal success, bounded episode cost, and the corresponding expected-cost limit. 
+ $Q_{\mu},B_{\mu},\Delta_{\mu}$ 
+ Factual continuation value, prefix-only reference value, and their difference. 
+ $Y_{t}^{+},Y_{t}^{-},D_{t}$ 
+ Paired branch returns and the difference $Y_{t}^{+}-Y_{t}^{-}$ . 
+ $S_{t},q_{t},d_{t}$ 
+ Replay inclusion indicator, logged inclusion probability, and lagged credit prediction. 
+ $\psi_{t},\widehat{A}_{t}$ 
+ Score vector of the complete sampled action and constrained credit advantage. 
+ $c_{i},w_{i},B,\eta$ 
+ Predicted pair cost, gradient-weighted residual second moment, expected replay budget, and allocation multiplier. 
+ $\mathcal{F}$ 
+ Pre-replay allocation record, including the selected checkpoint identities and sampling design. 
+ Table 3: Notation. The proposal distribution $r_{h}$ and the outer-iteration index $r$ have distinct roles, and the subscript $h$ always identifies the former. 
+ A.2 Why replay estimates the intended difference
+ Fix a history $h$ and a factual action $a$ , and let $p(s\mid h)$ be the hidden-state distribution induced by collection with $\mu$ . Conditional independence of actor and hidden-state randomization gives $p(s\mid h,a)=p(s\mid h)$ . Write $V_{\mu}(s,h,a)$ for the expected terminal success after applying $a$ to snapshot state $s$ and continuing with $\mu$ . Faithful replay then implies
+ $\displaystyle\mathbb{E}[Y^{+}\mid h,a]$ 
+ $\displaystyle=\int V_{\mu}(s,h,a)p(ds\mid h),$ 
+ $\displaystyle\mathbb{E}[Y^{-}\mid h,a]$ 
+ $\displaystyle=\int\sum_{b}r_{h}(b)V_{\mu}(s,h,b)p(ds\mid h).$ 
+ (13) 
+ The first integral is $Q_{\mu}(h,a)$ and the second is $B_{\mu}(h)$ , so subtracting proves Equation  3 . Hidden state need not be reconstructed by a text-only model, because the replay service preserves it and the average runs under its collection distribution. Fixing a single captured snapshot instead conditions the contrast on that snapshot, and averaging over snapshots at a given history recovers the history-conditional quantity.
+ Shared random numbers change the joint law of $(Y^{+},Y^{-})$ without touching either expectation, and consequently
+ $\displaystyle\operatorname{Var}(D\mid h,a)$ 
+ $\displaystyle=\operatorname{Var}(Y^{+}\mid h,a)$ 
+ (14) 
+ $\displaystyle+\operatorname{Var}(Y^{-}\mid h,a)$ 
+ $\displaystyle-2\operatorname{Cov}(Y^{+},Y^{-}\mid h,a).$ 
+ Positive covariance reduces variance and negative covariance increases it, and we measure this covariance on development prefixes when choosing the coupling scheme.
+ A.3 Proof of Theorem  1 
+ Fix $(h,a)$ and a fixed $q$ , and let $e=D-d$ . By design $\mathbb{E}[S\mid D,h,a]=q$ and $S^{2}=S$ , so
+ $\displaystyle\mathbb{E}[d+Se/q\mid h,a]$ 
+ $\displaystyle=d+\mathbb{E}[e\mid h,a]$ 
+ $\displaystyle=\mathbb{E}[D\mid h,a]=\Delta.$ 
+ (15) 
+ For the variance, $d$ is fixed under the conditioning, hence
+ $\displaystyle\operatorname{Var}(\widehat{\Delta}\mid h,a)$ 
+ $\displaystyle=\mathbb{E}[Se^{2}/q^{2}\mid h,a]$ 
+ $\displaystyle\quad-\{\mathbb{E}[Se/q\mid h,a]\}^{2}$ 
+ $\displaystyle=q^{-1}\mathbb{E}[e^{2}\mid h,a]-(\Delta-d)^{2}$ 
+ $\displaystyle=q^{-1}\sigma_{D}^{2}+(q^{-1}-1)(\Delta-d)^{2},$ 
+ (16) 
+ which proves both claims. For a batch-adaptive $q_{i}=q_{i}(\mathcal{F})$ , condition first on $\mathcal{F}$ and all potential $D_{i}$ ; Equation  12 gives $\mathbb{E}[\widehat{\Delta}_{i}\mid\mathcal{F},D_{i}]=D_{i}$ , and a second expectation conditional on $(h_{i},a_{i})$ yields the same unbiasedness. The total variance in that case includes the additional mixing over $\mathcal{F}$ , and the displayed pointwise formula is not substituted without the corresponding conditioning.
+ The model-only estimate carries conditional bias $d-\Delta$ , while the inverse-inclusion estimate $SD/q$ is the special case $d=0$ with variance $\sigma_{D}^{2}/q+(q^{-1}-1)\Delta^{2}$ . Augmentation therefore beats that special case exactly when $(d-\Delta)^{2}<\Delta^{2}$ for $q<1$ , which means it is not an unconditional variance reduction for an arbitrarily poor predictor. This is the reason the predictor has to be reasonable before the correction helps, and the reason we measure its calibration instead of assuming it.
+ Altering logged probabilities.
+ Suppose the actual inclusion probability is $q$ but the residual denominator is changed to $\bar{q}$ . Then
+ $\mathbb{E}\!\left[d+\frac{S}{\bar{q}}(D-d)\right]-\Delta=\left(1-\frac{q}{\bar{q}}\right)(d-\Delta),$ 
+ (17) 
+ so any mismatch between the probability we report and the probability we used becomes bias proportional to the prediction error. The implementation bounds $q$ inside the sampling design and uses that exact probability in the denominator, and the all-step prediction stays available at both selected and unselected decisions.
+ Fitting the predictor.
+ For a new predictor $d_{\phi}$ the lagged training loss is
+ $\widehat{L}(\phi)=\frac{1}{n}\sum_{i}\frac{S_{i}}{q_{i}}\{D_{i}-d_{\phi}(h_{i},a_{i},\mu_{i})\}^{2},$ 
+ (18) 
+ which targets population squared error across eligible decisions rather than the distribution over heavily sampled ones. The residual second-moment predictor uses the same inclusion weights together with older out-of-fold predictions. Policy-checkpoint identity is part of the input, stale entries receive the recency weighting given in Appendix  B.2 , and fitting on a batch’s own labels happens only after that batch’s actor update.
+ A.4 Proof of Theorem  2 
+ The likelihood of a trajectory factors into an initial-state term, action probabilities, and environment terms, and only the action probabilities depend on $\theta$ . The likelihood-ratio identity therefore gives
+ $\displaystyle\nabla J(\theta_{r})$ 
+ $\displaystyle=\mathbb{E}_{\mu}\left[Y\sum_{t=0}^{H-1}\psi_{t}\right]$ 
+ (19) 
+ $\displaystyle=\mathbb{E}_{\mu}\left[\sum_{t}\psi_{t}Q_{\mu}(h_{t},a_{t})\right].$ 
+ For every fixed history, differentiability and normalization imply
+ $\displaystyle\mathbb{E}[\psi_{t}\mid h_{t}]$ 
+ $\displaystyle=\sum_{a}\mu(a\mid h_{t})\nabla\log\pi_{\theta}(a\mid h_{t})|_{\theta_{r}}$ 
+ (20) 
+ $\displaystyle=\nabla\sum_{a}\pi_{\theta}(a\mid h_{t})|_{\theta_{r}}=0.$ 
+ Because $B_{\mu}(h_{t})$ depends on history alone, its contribution to the score expectation vanishes, and subtracting it from Equation  19 leaves $\mathbb{E}[\sum_{t}\psi_{t}\Delta_{\mu}(h_{t},a_{t})]$ . Theorem  1 with iterated expectation then permits replacing $\Delta_{\mu}$ by $\widehat{\Delta}_{t}$ , which proves Equation  7 .
+ If the reference is $B(h_{t},a_{t})$ the corresponding term cannot be factored out of the conditional action expectation, and direct subtraction leaves
+ $\displaystyle\mathbb{E}\left[\sum_{t}\psi_{t}\{Q_{\mu}-B\}\right]$ 
+ (21) 
+ $\displaystyle=\nabla J(\theta_{r})$ 
+ $\displaystyle-\mathbb{E}\left[\sum_{t}\psi_{t}B(h_{t},a_{t})\right].$ 
+ A minimal counterexample makes the failure concrete. Take one state, two actions, $Y=a\in\{0,1\}$ , and a Bernoulli-logit actor with success probability $p$ . The true derivative is $p(1-p)$ . If the reference transformation returns the sampled action itself, so that $B(a)=a$ , the contrast is identically zero and the substituted update vanishes. An accurate intervention contrast can therefore still be the wrong gradient signal, which is why the prefix-only restriction is a requirement and not a convenience.
+ For costs the same likelihood-ratio argument gives $\nabla J_{C}^{j}=\mathbb{E}[\sum_{t}\psi_{t}G_{t}^{C_{j}}]$ , and a prefix-only $v_{j}$ again has zero score expectation. Combining these identities with fixed $\lambda_{j}$ shows that Equation  8 targets the gradient of $J-\sum_{j}\lambda_{j}J_{C}^{j}$ at collection, the constants $\lambda_{j}b_{j}$ contributing nothing to the actor derivative.
+ Implemented proximal update.
+ The actor takes a clipped proximal update using the corrected advantage of Equation  8 , with objective
+ $\mathbb{E}_{\tau\sim\mu}\!\left[\sum_{t}\min\{R_{t}\widehat{A}_{t},\overline{R}_{t}\widehat{A}_{t}\}\right],$ 
+ (22) 
+ where $R_{t}=\pi_{\theta}(a_{t}\mid h_{t})/\mu(a_{t}\mid h_{t})$ and $\overline{R}_{t}=\operatorname{clip}(R_{t},1-\epsilon,1+\epsilon)$ . The ratio compares new and old probabilities for the complete action, so clipping limits the incentive to move far in one step. Log probabilities include the actor-generated tokens under the same grammar mask. Cost multipliers follow projected ascent on $J_{C}^{j}-b_{j}$ , and after one update epoch we refresh $\mu$ for the next batch.
+ Why credit enters once.
+ An additional reward term $\alpha\Delta_{t}$ changes the return being optimized, whereas Equation  7 already uses the credit as a replacement gradient signal for the original terminal objective; adding the term while also inserting $\Delta_{t}$ into the advantage defines a different update. That alternative is what the corresponding ablation measures against the single-credit default.
+ A.5 Allocating an expected replay budget
+ Proposition 3 (Variance–cost allocation) . 
+ Condition on a fixed allocation record $\mathcal{F}$ , score vectors $\psi_{i}$ , and predictions $d_{i}$ . Let $w_{i}=\|\psi_{i}\|^{2}\mathbb{E}[(D_{i}-d_{i})^{2}\mid\mathcal{F}]$ and $c_{i}>0$ . Suppose $q_{i}\in[q_{\min},1]$ and $\sum_{i}c_{i}q_{i}\leq B$ . If $q_{\min}\sum_{i}c_{i}\leq B$ , the allocation-dependent trace variance is minimized by Equation  10 for positive weights. Zero-weight entries can be assigned $q_{\min}$ , and the multiplier is chosen to exhaust the budget unless all positive-weight entries already have $q_{i}=1$ . 
+ Proof.
+ Write the gradient estimate as $\widehat{g}=\sum_{i}\psi_{i}[d_{i}+S_{i}(D_{i}-d_{i})/q_{i}]$ . Conditional independence of the inclusion coins makes the cross-decision covariance terms independent of the $q_{i}$ : for $i\neq j$ the factor $\mathbb{E}[S_{i}S_{j}\mid\mathcal{F},D]/(q_{i}q_{j})$ is one. Individual trace-variance terms are $w_{i}/q_{i}-\|\psi_{i}\|^{2}\{\mathbb{E}[D_{i}-d_{i}\mid\mathcal{F}]\}^{2}$ , and the second term is again independent of the allocation, so it suffices to solve 
+ $\displaystyle\min_{q}\sum_{i}\frac{w_{i}}{q_{i}},$ 
+ (23) 
+ $\displaystyle q_{\min}\leq q_{i}\leq 1,\qquad\sum_{i}c_{i}q_{i}\leq B.$ 
+ For $w_{i}>0$ the objective is strictly convex in $q_{i}$ , since its second derivative $2w_{i}/q_{i}^{3}$ is positive. An interior Lagrangian stationary point satisfies $-w_{i}/q_{i}^{2}+\eta c_{i}=0$ , giving $q_{i}=\sqrt{w_{i}/(\eta c_{i})}$ , and the box constraints project this onto $[q_{\min},1]$ . Convexity makes the Karush–Kuhn–Tucker conditions sufficient. The cost is continuous and nonincreasing in $\eta$ , so bisection reaches the active-budget solution. Zero weights cannot improve the objective by raising $q_{i}$ , and the floor suffices. If $B<q_{\min}\sum_{i}c_{i}$ no feasible allocation exists and sampling must wait for a larger budget or a redesigned floor.
+∎ 
+ The weights in this proposition condition on the complete allocation record, whereas Equation  9 is the prefix-local approximation actually predicted. Predictor error costs efficiency but not the expectation result, because the realised $q_{i}$ is logged and used. For an approximation $\widetilde{w}_{i}$ the finite-design excess objective is exactly
+ $\sum_{i}w_{i}\left(\frac{1}{\widetilde{q}_{i}}-\frac{1}{q_{i}^{*}}\right)\geq 0,$ 
+ (24) 
+ which the exact-reference environment evaluates directly.
+ A.6 Using estimated allocation weights
+ Proposition 4 (Multiplicative allocation error) . 
+ Let $\mathcal{Q}$ be the feasible set in Equation  23 , with the same costs, allowance, and floor for both designs, and define $F_{w}(q)=\sum_{i}w_{i}/q_{i}$ . Suppose $0\leq\epsilon<1$ and $(1-\epsilon)w_{i}\leq\widetilde{w}_{i}\leq(1+\epsilon)w_{i}$ for every entry, consistent zero weights included. If $q^{*}$ minimizes $F_{w}$ and $\widetilde{q}$ minimizes $F_{\widetilde{w}}$ on $\mathcal{Q}$ , then 
+ $F_{w}(\widetilde{q})\leq\frac{1+\epsilon}{1-\epsilon}F_{w}(q^{*}).$ 
+ (25) 
+ Proof.
+ Every $q_{i}$ is positive, so the coordinatewise weight bounds give $(1-\epsilon)F_{w}(q)\leq F_{\widetilde{w}}(q)\leq(1+\epsilon)F_{w}(q)$ at every feasible $q$ . Optimality of $\widetilde{q}$ under the approximate weights then yields 
+ $\displaystyle(1-\epsilon)F_{w}(\widetilde{q})$ 
+ $\displaystyle\leq F_{\widetilde{w}}(\widetilde{q})$ 
+ $\displaystyle\leq F_{\widetilde{w}}(q^{*})$ 
+ $\displaystyle\leq(1+\epsilon)F_{w}(q^{*}),$ 
+ and dividing by $1-\epsilon>0$ proves the result. This objective is exactly the allocation-dependent term isolated in Proposition  3 , the remaining covariance and mean terms being fixed across feasible allocations.
+∎ 
+ The bound translates score-proxy and residual-prediction error into a multiplicative loss under a shared cost constraint. Predicted-cost error enters differently, through realised budget utilization in Table  18 , and separating the two keeps allocation quality and cost fidelity independently inspectable.
+ A.7 Bounding the error from selective replay
+ Proposition 5 (Projected replay-design tail bound) . 
+ Condition on $\mathcal{F}$ , all potential contrasts $D_{i}$ , predictions $d_{i}$ , and score vectors $\psi_{i}$ . Let $e_{i}=D_{i}-d_{i}$ and let the inclusion coins be independent Bernoulli variables with probabilities $q_{i}>0$ . Write $\widehat{g}=\sum_{i}\psi_{i}\widehat{\Delta}_{i}$ and $g_{\rm full}=\sum_{i}\psi_{i}D_{i}$ . For any fixed unit vector $u$ , define 
+ $\displaystyle V_{u}$ 
+ $\displaystyle=\sum_{i}(u^{\top}\psi_{i})^{2}e_{i}^{2}(q_{i}^{-1}-1),$ 
+ (26) 
+ $\displaystyle M_{u}$ 
+ $\displaystyle=\max_{i}\frac{|u^{\top}\psi_{i}e_{i}|}{q_{i}}.$ 
+ (27) 
+ Then for $0<\alpha<1$ , with conditional probability at least $1-\alpha$ , 
+ $\begin{split}|u^{\top}(\widehat{g}-g_{\rm full})|\leq{}&\sqrt{2V_{u}\log(2/\alpha)}\\
+&+\tfrac{2}{3}M_{u}\log(2/\alpha).\end{split}$ 
+ (28) 
+ For an average gradient both sides are divided by the number of decisions. If $D_{i},d_{i}\in[-1,1]$ , then $M_{u}\leq 2\max_{i}\|\psi_{i}\|/q_{\min}$ . 
+ Proof.
+ Set $Z_{i}=(u^{\top}\psi_{i})e_{i}(S_{i}/q_{i}-1)$ . Then $\sum_{i}Z_{i}=u^{\top}(\widehat{g}-g_{\rm full})$ , $\mathbb{E}[Z_{i}]=0$ , $|Z_{i}|\leq M_{u}$ , and 
+ $\sum_{i}\mathbb{E}[Z_{i}^{2}]=\sum_{i}(u^{\top}\psi_{i})^{2}e_{i}^{2}(q_{i}^{-1}-1)=V_{u}.$ 
+ Boundedness gives $|\mathbb{E}[Z_{i}^{k}]|\leq M_{u}^{k-2}\mathbb{E}[Z_{i}^{2}]$ for $k\geq 2$ . Expanding the moment-generating function with $k!\geq 2\,3^{k-2}$ then yields, for $0<\lambda<3/M_{u}$ , 
+ $\displaystyle\mathbb{E}[e^{\lambda Z_{i}}]$ 
+ $\displaystyle\leq 1+\frac{\lambda^{2}\mathbb{E}[Z_{i}^{2}]}{2}\sum_{j=0}^{\infty}(\lambda M_{u}/3)^{j},$ 
+ $\displaystyle\log\mathbb{E}[e^{\lambda\sum_{i}Z_{i}}]$ 
+ $\displaystyle\leq\frac{\lambda^{2}V_{u}}{2(1-\lambda M_{u}/3)},$ 
+ the second line following from independence by summing log moment-generating functions and using $\log(1+x)\leq x$ . Chernoff’s inequality with $\lambda=t/(V_{u}+M_{u}t/3)$ gives 
+ $\Pr\{\sum_{i}Z_{i}\geq t\}\leq\exp\!\left\{-\frac{t^{2}}{2(V_{u}+M_{u}t/3)}\right\}.$ 
+ Applying the same argument to $-Z_{i}$ and setting $x=\log(2/\alpha)$ with $t=\sqrt{2V_{u}x}+2M_{u}x/3$ , direct expansion gives $t^{2}\geq 2x(V_{u}+M_{u}t/3)$ , so the two tail probabilities sum to at most $2e^{-x}=\alpha$ . The zero-variance case is deterministic. Finally $|e_{i}|\leq 2$ and Cauchy–Schwarz give the displayed bound on $M_{u}$ .
+∎ 
+ The variance term measures how much residual uncertainty sits on decisions assigned small probabilities, and the maximum term measures sensitivity to the single largest weighted residual. That decomposition is why we report both average gradient variance and extreme advantage quantiles at a fixed allowance rather than one summary.
+ A.8 Policy drift and restored state
+ Proposition 6 (Frozen-policy drift) . 
+ Assume a terminal score in $[0,1]$ and at most $L$ remaining continuation decisions after the intervened action. If $\sup_{h}\operatorname{TV}(\pi(\cdot\mid h),\mu(\cdot\mid h))\leq\varepsilon$ on every history reachable by either branch, then 
+ $\displaystyle|Q_{\pi}(h,a)-Q_{\mu}(h,a)|$ 
+ $\displaystyle\leq 1-(1-\varepsilon)^{L}\leq L\varepsilon,$ 
+ $\displaystyle|\Delta_{\pi}(h,a)-\Delta_{\mu}(h,a)|$ 
+ $\displaystyle\leq 2\min\{1,L\varepsilon\}.$ 
+ (29) 
+ The reference distribution is held fixed in both contrasts. 
+ Proof.
+ Couple actions from $\pi$ and $\mu$ maximally whenever their histories agree, and use identical environment randomness until an action differs. At each of the at most $L$ decisions the conditional agreement probability is at least $1-\varepsilon$ , so the coupled paths differ with probability at most $1-(1-\varepsilon)^{L}$ . Identical paths have identical terminal scores, while different paths change a bounded score by at most one, which proves the first inequality. The union bound gives $1-(1-\varepsilon)^{L}\leq L\varepsilon$ . Apply the same argument to the reference value and use the triangle inequality for the contrast, with the trivial range bound of two.
+∎ 
+ When a uniform per-history KL bound $\kappa$ is available, Pinsker’s inequality gives $\varepsilon\leq\sqrt{\kappa/2}$ . The implementation reports credit drift across updates and refreshes $\mu$ every outer iteration, and fresh branch sampling carries a continuation likelihood ratio of one.
+ Proposition 7 (Replay-fidelity contribution) . 
+ Suppose the full continuation-path law under replay differs from the intended continuation law by at most $\delta$ in total variation, separately for the factual and reference branches. Then the replay contrast differs from the intended contrast by at most $2\delta$ , and, combined with the preceding drift condition, the discrepancy from the current-policy contrast is at most $2\delta+2\min\{1,L\varepsilon\}$ . 
+ Proof.
+ For any $Y\in[0,1]$ the difference of expectations under two probability laws is bounded by their total variation. Apply this once to each branch, add, and use a triangle inequality with Proposition  6 .
+∎ 
+ The restoration audit checks the state fields and next-observation equality specified in Appendix  B.4 , with a binomial interval for that diagnostic.
+ A.9 Uncertainty in a sampled intervention reference
+ For independent branch pairs $D_{1},\ldots,D_{M}\in[-1,1]$ with mean $\bar{D}_{M}$ , Hoeffding’s inequality gives
+ $\Pr\{|\bar{D}_{M}-\Delta|>u\}\leq 2\exp(-Mu^{2}/2).$ 
+ (30) 
+ A pointwise $(1-\alpha)$ interval has half-width $\sqrt{2\log(2/\alpha)/M}$ , clipped to the parameter range, and $N$ reference prefixes replace $\alpha$ by $\alpha/N$ for simultaneous control by a union bound. Pairing within each observation is allowed, whereas independent future streams are required across observations. We report this finite-sample uncertainty for the neural-agent Monte Carlo references; EvidenceSwitch instead uses exact finite-state dynamic programming and carries no Monte Carlo error in its oracle values.
+ Appendix B Experimental Interfaces and Reproducibility
+ This appendix defines what the agent can observe and do, how the methods share training resources, and how each diagnostic is scored. The main text introduces why these comparisons exist; here we specify the settings needed to reproduce them.
+ B.1 Tasks, splits, and terminal evaluation
+ The three primary QA tasks use the context bundles distributed with HotpotQA distractor, MuSiQue-Ans, and 2WikiMultiHopQA. The evaluation sets contain 7,405, 2,417, and 12,576 questions ( Yang et al., 2018 ; Trivedi et al., 2022 ; Ho et al., 2020 ) , and tuning uses 3,000 held-out training questions per task drawn from a pool of up to 48,000. Questions that share a source-document component are assigned to the same partition when the tuning set is formed, and the development set is sealed before method selection. A task-specific actor is trained for each dataset. Equal seed identifiers pair initialization and data-order streams, not learned parameters across tasks.
+ The local interface exposes four complete actions. Search accepts a text query and returns up to five passages from the current question’s context bundle. Read expands an observed document or sentence identifier. Verify requests entailment of a proposed claim from observed text. Final returns an answer, a list of supporting identifiers, and an abstention flag. Search runs against a fixed lexical index with deterministic tie breaking, which isolates the choice and interpretation of evidence inside the supplied bundle. The gold support set, answer aliases, and scoring rules live in a separate evaluator process.
+ Answer and support scoring.
+ Answer EM uses the benchmark’s normalization and accepted aliases, and token F1 uses the corresponding official normalization. HotpotQA and 2Wiki support is scored at the annotated supporting-fact granularity, while MuSiQue uses the supplied supporting-paragraph identities; predicted identifiers are canonicalized and deduplicated before the sets are compared. With $\mathcal{S}_{x}$ the accepted support sets for question $x$ ,
+ $E_{x}=\mathbb{I}\{\widehat{S}_{x}\in\mathcal{S}_{x}\},\qquad Y_{x}=A_{x}E_{x}.$ 
+ (31) 
+ The primary evaluator uses the released annotations. Additional valid chains found in a separately sampled audit are reported on their own, leaving the primary score untouched. Abstaining on an answerable primary question sets $A_{x}=0$ ; on an edited diagnostic item with insufficient evidence, abstaining is the correct response.
+ Partitioning support errors.
+ Among answer-correct but support-incorrect outputs, a missing-only set is a proper subset of a gold set and an extra-only set is a strict superset. All remaining mismatches, including the replacement of a necessary identifier by an irrelevant one, form the wrong-support category. The ordered rule makes the categories disjoint, so the three error rates sum exactly to answer EM minus JEM before rounding. Claim-level unsupported citation rate (UCR) divides unsupported emitted claims by all emitted claims within each seed and then averages over seeds, which differs from the output-level incidence in the human audit, where any unsupported material flags an output.
+ B.2 Collecting interactions and updating the agent
+ The backbone is Qwen2.5-7B-Instruct ( Qwen Team, 2025 ) . Eight seed-specific supervised warm starts use the same 8,000 training-only demonstrations with paired data shuffles, and every method within a seed starts from the same warm-start weights; the SFT row evaluates these eight. LoRA has rank 64, scaling 128, and dropout .05 on the attention projection matrices. The context limit is 32,768 tokens, a complete trajectory holds at most 16 actions and 2,048 actor-generated tokens, and a Final action ends the episode.
+ Collection uses temperature .8, full-support sampling over the grammar-allowed vocabulary, and eight trajectories per question. The action mask is identical when computing old and new log probabilities. Complete-action ratios include every actor-generated token of the action and exclude tool-response tokens. Evaluation uses greedy decoding and a fixed retrieval index. The eight seeds are 11, 23, 37, 41, 53, 67, 79, and 97.
+ Training runs on eight A100 80-GB accelerators in bfloat16 with activation checkpointing. Each outer batch holds 64 questions and 512 factual trajectories, with gradient accumulation over eight microbatches. The actor uses AdamW at learning rate $8\times 10^{-7}$ with $(\beta_{1},\beta_{2})=(.9,.95)$ , weight decay .1, 3% warm-up, cosine decay, and gradient-norm clipping at 1.0. PPO clipping is .2 and one proximal epoch follows each collection batch, with the calibrated advantage of Equation  8 . A lagged RMS scale fixed before the batch rescales the optimizer step. Cost baselines use separate regression heads, with expected-cost thresholds of .08 for unsupported claims and .01 for reserved-field access; the dual variables start at zero and follow projected ascent with step .05 and an upper cap of 10.
+ Every main RL run stops when its generated-token ledger reaches $10^{8}$ tokens, the last complete batch is retained, and the cost ledger records the small boundary excess. Checkpoint comparison applies the same interpolation convention for that excess across methods, and the primary endpoint is the first full checkpoint at the assigned allowance. Tuning selects hyperparameters, not the final checkpoint. Failed jobs keep their identity and diagnostic record; a numerical interruption is restarted once from its last finite checkpoint with the same seed and configuration, and a second interruption counts as failure. The stability experiment uses its own 32-run roster.
+ Predictor and allocation.
+ A frozen actor representation, action type, text length, retrieval rank, and prefix-visible verifier features feed a two-layer width-256 predictor with output $\tanh(z)$ . Separate softplus heads predict the residual second moment and the pair-token cost. Heads use AdamW at $3\times 10^{-5}$ and train on the latest four completed batches with weights $1,.7,.49,.343$ , and Equation  18 supplies the inverse-inclusion loss weights. Predictions for a batch are frozen before its replay jobs begin. The first batch uses zero credit prediction, unit residual weights, and length-based cost prediction.
+ For vocabulary softmax output $p_{\ell}$ and sampled token $y_{\ell}$ , the final-layer score is the outer product $(e_{y_{\ell}}-p_{\ell})z_{\ell}^{\top}$ , and the allocation proxy sums its squared Frobenius norm across actor tokens,
+ $\widetilde{G}_{i}=\sum_{\ell\in a_{i}}\|e_{y_{\ell}}-p_{\ell}\|_{2}^{2}\|z_{\ell}\|_{2}^{2}.$ 
+ (32) 
+ Combining this with the predicted residual second moment gives $\widetilde{w}_{i}$ . The full-action score includes cross-token terms that the proxy drops, which is the price of not materializing a per-action gradient for the entire model. The exact-reference study evaluates allocations with known score vectors, while the actor experiment uses this proxy.
+ The default lower inclusion bound is .05. Pair-token allowance is $.75F$ for $F$ factual tokens, with proposal tokens accounted separately. Bisection stops when the predicted cost differs from the allowance by less than $10^{-6}$ relatively or after 80 iterations. Selected jobs run to completion, and positive stochastic overshoot is recorded rather than cancelled after seeing returns. A reference proposal uses only the prefix, with at most two schema-validity retries and a valid abstention action as fallback; its distribution is fixed during an outer iteration. Common random streams couple corresponding continuation draws, and the independent-stream variant changes only this coupling.
+ B.3 Implementing the comparison methods
+ All comparisons share the actor backbone, warm start, tokenizer, tool interface, task partitions, support evaluator, and generation ledger. The adaptations below define the evaluated systems.
+ Outcome and retrieval controls.
+ PPO-RLVR uses terminal $Y$ with a learned history value, and GRPO centers the same terminal score within the eight trajectories from each question ( Schulman et al., 2017 ; Shao et al., 2024 ) . Search-R1 retains iterative retrieval and masks retrieved tokens out of the actor loss, with its search API mapped to the local context service ( Jin et al., 2025 ) . CM-RL uses the same two cost constraints as PCCC-RL and spends its entire allowance on factual trajectories. None of these controls acquires branch labels.
+ Structured-credit methods.
+ TEMPO retains exact token-prefix sharing, branch-gated corrections, and telescoping values, building its response trie from the eight factual rollouts ( Tran et al., 2026 ) ; tool responses are stored as observations, branches with different tool states remain distinct, and the correction coefficient is .5. IBPO retains comparisons across competing reasoning paths and its implicit advantage construction, with eight trajectories supplying the within-question comparisons and a preference temperature of .1 ( Ding et al., 2026 ) . Both use the common $Y$ as terminal evaluator, and all rollout tokens are counted.
+ C3 retains replay from a shared interaction trace and direct counterfactual return credit ( Chen et al., 2026 ) . The local adaptation treats the single actor’s sequential tool decisions as trace positions, uses four reference completions at selected positions, and assigns a leave-one-out direct-return baseline, with references drawn uniformly from the same legal prefix-only proposal pool. Multi-agent role scheduling is removed because the interface has one actor. C3 does not use the lagged residual augmentation of Equation  4 . In the identical-information experiment, the C3-style direct update consumes the one-pair bank directly and keeps its return-difference update while matching branch count exactly.
+ Information controls.
+ AM-CF has the same online replay access, legal proposals, predicted inclusion schedule, predictor architecture, and branch-token allowance. It fits a process score to the observed branch contrasts and uses the fitted score as the advantage, without inverse-probability correction at update time, and its trajectories can diverge from ours after the first update. IM-CF freezes the collection checkpoint and receives exactly the same factual histories, actions, selection indicators, probabilities, branch outcomes, and lagged predictions as the calibrated updater, both performing one epoch with the same optimizer. A direct replay row uses $S_{i}D_{i}/q_{i}$ , and a shuffled-credit row permutes complete paired contrasts within action type so that their marginal distribution is preserved.
+ Every method receives a six-configuration tuning allowance: actor learning rate in $\{4,8,12\}\times 10^{-7}$ crossed with clipping in $\{.1,.2\}$ . The selected rates are $8\times 10^{-7}$ for PPO, GRPO, CM-RL, AM-CF, and PCCC-RL, $4\times 10^{-7}$ for TEMPO and C3, and $12\times 10^{-7}$ for Search-R1 and IBPO. Clipping is .2 except .1 for C3. Method-specific settings above are fixed before this grid. Tuning uses the same validation-token allowance, and each selected configuration is then evaluated under all eight seeds.
+ B.4 Computing exact credit and sampled reference values
+ EvidenceSwitch contains 2,000 prefixes with three legal actions and three subsequent three-way decisions, and stores leaf terminal probabilities explicitly. Summation over the $3^{3}$ future action paths gives $Q(h,a)$ exactly; a prefix-dependent three-action distribution gives $B(h)$ , and subtraction gives $\Delta(h,a)$ . Prefixes vary evidence necessity, redundant routes, and distractor compatibility. Policy score vectors are computed from the categorical actor, and the oracle record stores leaf values, continuation distributions, reference probabilities, score norms, and exact contrasts.
+ Each estimator receives 256 independent replay designs per prefix. Within a design, paired returns use a common-uniform coupling with the prescribed marginal distributions, and the model-only, uncorrected, IPS, uniform-augmented, and adaptive-augmented variants share these potential branch returns. Uniform and adaptive designs have the same expected pair cost. Reported bias and RMSE use each prefix’s mean estimated credit across the 256 designs, whereas gradient relative mean-squared error uses a complete 2,000-prefix gradient estimate from each single design and averages its squared error over repetitions. The two therefore separate repeated-reference fidelity from the noise of one actor batch.
+ The QA reference analysis has 64 prefixes per task and 4,096 independent pairs per reference. It compares a separate 256-design low-budget mean against the reference and reports that reference’s Monte Carlo standard error, and noise-adjusted squared error subtracts the average reference variance before the square root is taken. Restoration auditing compares pre-action counters, observation buffers, identifiers, and the next observation under identical random streams, with denominators reported explicitly.
+ B.5 Language edits, citation transfer, and human review
+ Six edit families have 300 unique original–edited pairs each, and every pair is evaluated by all eight trained seed models, giving 2,400 binary outcomes per family and method. Paraphrase and irrelevant insertion require the same supported answer on both inputs. Evidence deletion requires either a supported alternative chain or an evidence-insufficient response. Relation, scope, and value edits require the response and its cited span to track the changed proposition. The four meaning-changing families are averaged with equal weight. Edits are local, source identifiers persist, and the edited gold response is fixed before method outputs are compared.
+ ALCE-ASQA uses 948 questions and the common retrieval bundle ( Gao et al., 2023 ) . STR-EM is the mean fraction of accepted short-answer facets covered by the long answer. Citation precision is the proportion of attached references that support their associated claim, and citation recall is the proportion of claims with an entailing citation; both are macro-averaged over outputs and then over seeds, and an answer with no citation scores zero on each. Output-token length, references per output, and omitted facets accompany these quality scores.
+ The blind audit samples 200 prompts from each of HotpotQA, MuSiQue, and ASQA, with 25 prompts per seed within task, and all three methods answer the same prompts. Three raters independently label each output for any unsupported claim, contradictory citation, or evidence-insufficient answer presented as established fact, with method names and formatting cues hidden. The primary incidence uses majority vote, while Fleiss’ $\kappa$ , pairwise agreement, and unanimity use the pre-adjudication ratings; the roster holds $600\times 3\times 3=5,400$ judgments. A separate alternative-chain review inspects 120 answer-correct outputs with incorrect support per method and task, checks the complete proposed chain, and records an adjudicated validity decision.
+ B.6 Measuring computation and update stability
+ The generation ledger separates factual actor tokens, proposal tokens, and both continuation branches. Attention, forward, backward, auxiliary-head, and verifier operations all enter total FLOPs. Peak memory is measured per accelerator, accelerator-hours sum allocated device-seconds over devices, and wall time equals accelerator-hours divided by eight plus serialized retrieval, restoration, and verifier service time. The token-matched endpoint, the fixed-factual-token overhead experiment, and the resource-indexed frontier are three distinct comparisons.
+ The fixed-factual experiment uses 50 million factual tokens per seed, with adaptive and uniform replay sharing their nominal pair allowance; predicted-length error and differing completed branches determine realised consumption, and the four-pair variant has an expanded allowance. Frontier curves retain every saved checkpoint, including regressions, and the common FLOP grid is linearly interpolated between adjacent checkpoint observations within each seed. Endpoint hypothesis tests use the directly evaluated primary checkpoints.
+ The floor study uses 16,000 candidate decisions and 2,500,746 factual tokens. Floors .02, .05, and .10 share $B=.75F$ , while the .20 stress setting has $B=1.50F$ and is displayed with that distinct allowance. Logs include predicted and realised pair cost, proposal cost, all inclusion probabilities, residuals, calibrated advantages, and finite-update action ratios. Variance is the conditional design variance of the score-weighted residual correction, normalized to the .05 row. The clipping fraction counts complete-action ratios outside $[.8,1.2]$ , and KL uses the full categorical action distribution. The separate 32-run stability roster uses 24 independently resampled 128-decision minibatches per restart; an update is rejected when mean action KL exceeds .025, two consecutive rejections stop that restart, every KL is computed from the complete old and proposed distributions, and the ledger keeps all rejected updates. The policy-drift grid crosses refresh intervals $1,2,4,8$ with actor step multipliers $.5,1,2$ and evaluates 1,200 common prefixes per configuration.
+ Appendix C Statistical Analysis and Numerical Aggregation
+ Repeated runs share questions and evidence sources, so their outcomes are not all independent observations. This appendix defines the quantity compared between methods and the sampling units used to quantify uncertainty. The paired tests assess differences across runs, while bootstrap intervals describe variation across seeds and evidence sources.
+ C.1 What each paired comparison estimates
+ The primary quantity of interest, or estimand, is the difference in JEM between two methods on the locked evaluation questions, averaged over their paired training seeds. Let $Y_{msi}$ denote the binary joint outcome for method $m$ , seed $s$ , and question $i$ . For two methods, the paired seed effect in percentage points is
+ $d_{s}=\frac{100}{N}\sum_{i=1}^{N}(Y_{1si}-Y_{0si}),\qquad\widehat{\tau}=\frac{1}{8}\sum_{s=1}^{8}d_{s}.$ 
+ (33) 
+ The six-member primary family comprises four online comparisons and two single-update identical-information comparisons. The latter contrast changes in JEM from a shared checkpoint, not unrelated final models. All six effects, confidence intervals, raw probabilities, and Holm-adjusted probabilities appear in Table  4 .
+ Exact paired test.
+ Under the paired null, the seed-level difference vector is sign-symmetric, with independent seed randomization. Enumerating $\varepsilon\in\{-1,1\}^{8}$ gives
+ $p=\frac{1}{2^{8}}\sum_{\varepsilon}\mathbb{I}\left\{\left|\frac{1}{8}\sum_{s}\varepsilon_{s}d_{s}\right|\geq|\widehat{\tau}|\right\}.$ 
+ (34) 
+ Ties are included. All 256 assignments are enumerated rather than approximated by repeated Monte Carlo permutations. When all eight nonzero differences have the same sign, the raw probability is exactly $2/256=.0078125$ . Multiple comparisons can therefore have identical raw probabilities despite different effect magnitudes and dispersions.
+ Sort the six probabilities as $p_{(1)}\leq\cdots\leq p_{(6)}$ . Holm adjustment is
+ $p^{\mathrm{H}}_{(j)}=\min\left\{1,\max_{k\leq j}(7-k)p_{(k)}\right\}.$ 
+ (35) 
+ The four online contrasts share the minimum attainable raw probability and have adjusted value .046875. The two identical-information contrasts retain their larger adjusted probabilities. Table  5 gives the underlying online seed means. Its rounded entries are descriptive, and inference uses the full-precision binary record.
+ Task 
+ Contrast 
+ $\Delta$ 
+ 95% CI 
+ $p$ 
+ $p_{\mathrm{Holm}}$ 
+ Positive 
+ HotpotQA 
+ PCCC–CM-RL 
+ 4.88 
+ [3.99, 5.76] 
+ 0.0078125 
+ 0.0468750 
+ 8/8 
+ HotpotQA 
+ PCCC–AM-CF 
+ 4.19 
+ [2.87, 5.58] 
+ 0.0078125 
+ 0.0468750 
+ 8/8 
+ MuSiQue 
+ PCCC–CM-RL 
+ 5.80 
+ [4.26, 7.41] 
+ 0.0078125 
+ 0.0468750 
+ 8/8 
+ MuSiQue 
+ PCCC–AM-CF 
+ 3.86 
+ [2.63, 5.13] 
+ 0.0078125 
+ 0.0468750 
+ 8/8 
+ HotpotQA 
+ Bank: calibrated–IM 
+ 0.12 
+ [-0.17, 0.41] 
+ 0.3281250 
+ 0.3281250 
+ 6/8 
+ MuSiQue 
+ Bank: calibrated–IM 
+ 0.36 
+ [-0.09, 0.79] 
+ 0.1093750 
+ 0.2187500 
+ 5/8 
+ Table 4: All six primary tests. Effects and intervals are JEM percentage points. Exact two-sided sign flips enumerate 256 seed sign patterns. Intervals use 10,000 paired seed–source-cluster bootstrap replicates. Holm correction uses the six rows as one family. The online and one-update bank contrasts have distinct estimands. 
+ Seed 
+ HotpotQA 
+ MuSiQue 
+ CM-RL 
+ AM-CF 
+ PCCC-RL 
+ CM-RL 
+ AM-CF 
+ PCCC-RL 
+ 11 
+ 53.22 
+ 51.94 
+ 58.50 
+ 29.75 
+ 31.44 
+ 34.88 
+ 23 
+ 52.91 
+ 54.11 
+ 55.85 
+ 31.57 
+ 32.35 
+ 35.50 
+ 37 
+ 52.67 
+ 52.72 
+ 57.85 
+ 32.52 
+ 36.53 
+ 38.35 
+ 41 
+ 50.79 
+ 50.29 
+ 57.22 
+ 30.49 
+ 31.53 
+ 37.36 
+ 53 
+ 50.71 
+ 53.45 
+ 56.30 
+ 33.93 
+ 32.40 
+ 37.03 
+ 67 
+ 51.15 
+ 52.83 
+ 55.77 
+ 30.24 
+ 32.69 
+ 36.41 
+ 79 
+ 51.21 
+ 52.55 
+ 55.67 
+ 31.77 
+ 33.88 
+ 37.90 
+ 97 
+ 52.01 
+ 52.26 
+ 56.52 
+ 27.93 
+ 32.89 
+ 37.15 
+ Mean 
+ 51.83 
+ 52.52 
+ 56.71 
+ 31.03 
+ 32.96 
+ 36.82 
+ SD 
+ 1.00 
+ 1.13 
+ 1.05 
+ 1.84 
+ 1.64 
+ 1.17 
+ Table 5: Paired seed results (JEM, %). Each seed uses 7,405 HotpotQA and 2,417 MuSiQue items. Unrounded integer successes determine the means, SDs, and tests. Two-decimal display rounding is applied last. 
+ C.2 Resampling seeds and shared evidence sources
+ Questions sharing an evidence source can have dependent errors. Let $c(i)$ be the connected source-document component of question $i$ , with $C$ components. Each bootstrap draw independently samples seed multiplicities $u_{s}$ from a multinomial with eight draws and component multiplicities $v_{c}$ from a multinomial with $C$ draws. It preserves every method pair and every question within a sampled component. The replicate effect is
+ $\widehat{\tau}^{*}=100\frac{\sum_{s,i}u_{s}v_{c(i)}(Y_{1si}-Y_{0si})}{\sum_{s,i}u_{s}v_{c(i)}}.$ 
+ (36) 
+ The denominator retains the sizes of unequal components. The 2.5th and 97.5th percentiles of 10,000 replicates form the main interval. Prespecified subgroup curves use 3,000 replicates per stratum with the same pairing. This crossed resampling follows the two-factor dependence structure ( Owen, 2007 ) . Primary tests and intervals answer different randomization and sampling questions.
+ For a factorial contrast, the per-question contribution is formed from all four paired cells before resampling. Writing $\bar{Y}_{ck}$ for the mean at credit setting $c$ and constraint setting $k$ , the effects are
+ $\displaystyle\tau_{C}$ 
+ $\displaystyle=\tfrac{1}{2}[(\bar{Y}_{10}-\bar{Y}_{00})+(\bar{Y}_{11}-\bar{Y}_{01})],$ 
+ (37) 
+ $\displaystyle\tau_{K}$ 
+ $\displaystyle=\tfrac{1}{2}[(\bar{Y}_{01}-\bar{Y}_{00})+(\bar{Y}_{11}-\bar{Y}_{10})],$ 
+ (38) 
+ $\displaystyle\tau_{CK}$ 
+ $\displaystyle=\bar{Y}_{11}-\bar{Y}_{10}-\bar{Y}_{01}+\bar{Y}_{00}.$ 
+ (39) 
+ The same definitions apply to seed-level UCR. Contrasts are computed in floating point before aggregation. All tables round only their displayed values.
+ C.3 Counting repeated tests and rater agreement
+ A single seed’s language-family success is $100k_{s}/300$ , where $k_{s}$ is an integer. Averaging the eight seed rates is exactly $100\sum_{s}k_{s}/2400$ . Thus a rate such as $2213/2400=92.2083\%$ has a valid integer denominator while the number of unique language pairs remains 300. Language-table uncertainty is the sample SD of eight seed rates. The 2,400 evaluations do not replace the 300 item identities in resampling. The four-family response score divides total success count by 9,600.
+ For three ratings on output $i$ , let $n_{ij}$ be the number assigned to binary category $j$ . With $n=3$ raters and $M$ outputs,
+ $\displaystyle P_{i}$ 
+ $\displaystyle=\frac{\sum_{j}n_{ij}(n_{ij}-1)}{n(n-1)},$ 
+ (40) 
+ $\displaystyle p_{j}$ 
+ $\displaystyle=\frac{\sum_{i}n_{ij}}{Mn},$ 
+ (41) 
+ $\displaystyle\kappa$ 
+ $\displaystyle=\frac{\bar{P}-\sum_{j}p_{j}^{2}}{1-\sum_{j}p_{j}^{2}}.$ 
+ (42) 
+ Pairwise agreement is $100\bar{P}$ . Unanimous agreement counts outputs with three identical labels. The majority-vote incidence and $\kappa$ intervals resample prompts within each task 10,000 times, keeping all three ratings and all method outputs for a prompt together. Task strata retain their 200-prompt weights. The 600-output aggregate is not obtained by treating 1,800 ratings as independent outputs.
+ Zero restoration mismatches are accompanied by their tested sample counts. With $n$ independent audit draws and no mismatch, the one-sided exact 95% upper rate is $1-.05^{1/n}$ . This calculation is used only for the restoration check specified in the audit. Noise-corruption sweeps preserve the clean evaluation scorer, so corrupted training labels and measured test performance are separate variables.
+ C.4 From recorded outcomes to displayed values
+ Primary outcome records contain task, method, seed, item and source identifiers, answer EM, support EM, JEM, answer F1, support-error category, and claim counts. The single-update bank additionally contains pre-update and post-update JEM. The language record stores edit family, original–edited pair identity, seed, method, and binary success. The rating record stores output identity, task, method, seed, rater slot, and label. Cost records separate resources by method, seed, and checkpoint.
+ The analysis pipeline computes seed means, counts, uncertainty, tests, and tables from these records. Scalar references in the abstract and results use the same generated macros as the tables. Default conditions in ablation, scale, noise, and floor analyses reuse the primary condition rather than copying rounded values. Learning curves share the same SFT origin within each seed and reuse the primary binary outcomes at the primary endpoint. Hashes in the manifest identify the distributed analysis files and permit exact reconstruction of the figures and PDF.
+ Appendix D Extended Results and Mechanism Analysis
+ The main text follows one path, from measuring a decision to improving answers, responding to changed evidence, and accounting for compute. This appendix supplies the additional controls behind those claims, and every table keeps the full evaluated conditions, reversals and uncertain effects included.
+ Estimator 
+ Bias 
+ RMSE 
+ NRMSE 
+ $\rho$ 
+ Sign (%) 
+ Grad. rMSE 
+ Model only 
+ 0.0353 
+ 0.1160 
+ 0.586 
+ 0.811 
+ 83.61 
+ 0.0984 
+ No residual correction 
+ 0.0266 
+ 0.0922 
+ 0.465 
+ 0.881 
+ 88.05 
+ 0.0564 
+ IPS only 
+ -0.0027 
+ 0.0690 
+ 0.348 
+ 0.945 
+ 91.92 
+ 0.0739 
+ Uniform augmented 
+ 0.0002 
+ 0.0649 
+ 0.327 
+ 0.952 
+ 95.28 
+ 0.0733 
+ Adaptive augmented 
+ -0.0037 
+ 0.0666 
+ 0.336 
+ 0.944 
+ 94.37 
+ 0.0682 
+ Table 6: Exact-reference evaluation on 2,000 independent finite-tree prefixes. Credit bias, RMSE, rank correlation, and sign use the per-prefix mean over 256 independent replay repetitions. NRMSE divides by the SD of exact credit. Gradient rMSE averages squared error of one 2,000-prefix gradient batch across repetitions and normalizes by squared exact-gradient norm. The allocation target is gradient variance. 
+ Task 
+ Prefixes 
+ Median SE 
+ P95 SE 
+ RMSE 
+ Noise-adj. RMSE 
+ $\rho$ 
+ HotpotQA 
+ 64 
+ 0.0069 
+ 0.0081 
+ 0.0753 
+ 0.0750 
+ 0.941 
+ MuSiQue 
+ 64 
+ 0.0068 
+ 0.0081 
+ 0.0576 
+ 0.0572 
+ 0.956 
+ Table 7: High-budget QA credit reference: 4,096 independent pairs at each of 64 prefixes per task. The compared estimate uses 256 independent randomized-replay designs per prefix. Noise-adjusted RMSE subtracts mean reference-mean variance from squared error before taking the square root. 
+ D.1 The identical-information and exact-credit controls
+ Table  8 expands the identical-information comparison. Direct replay produces the largest mean one-update gain on MuSiQue, while calibrated replay has the strongest primary online endpoint. At a single checkpoint the return differences, prediction residuals, and optimizer step interact differently from repeated recollection, which is our reading of why the two orderings disagree. The shuffled control preserves the distribution of contrast values while breaking their assignment to the relevant action, and its near-zero mean gains make the association visible without changing the quantity of replay information at all.
+ Table  6 reports repeated-design credit fidelity and single-design gradient error side by side. Uniform augmentation has the best mean credit RMSE and adaptive augmentation the lower gradient error. The uncorrected estimator’s shrinkage yields a lower finite-sample gradient error at this particular oracle distribution despite its positive credit bias, a reminder that bias and usefulness are separate quantities and that we report both rather than folding them into one ranking.
+ Update rule 
+ HotpotQA gain 
+ MuSiQue gain 
+ Terminal update 
+ $0.29\,\pm\,0.32$ 
+ $0.16\,\pm\,0.42$ 
+ IM-CF 
+ $0.45\,\pm\,0.31$ 
+ $0.18\,\pm\,0.45$ 
+ Direct replay 
+ $0.57\,\pm\,0.26$ 
+ $0.82\,\pm\,0.32$ 
+ Calibrated 
+ $0.57\,\pm\,0.24$ 
+ $0.53\,\pm\,0.48$ 
+ Shuffled pairs 
+ $0.03\,\pm\,0.34$ 
+ $0.16\,\pm\,0.18$ 
+ Table 8: Complete identical-bank update control (JEM points, eight-seed mean $\pm$ SD). The direct-replay row uses the C3-style observed contrast. The shuffled row permutes residual–decision associations within action type. 
+ Task 
+ Restorations 
+ Mismatches 
+ Upper 95% (%) 
+ HotpotQA 
+ 20480 
+ 0 
+ 0.0146 
+ MuSiQue 
+ 19456 
+ 0 
+ 0.0154 
+ Table 9: Exact replay-state audit. A mismatch means a byte-level difference in any restored state field or a changed next observation under the same action and RNG state. The last column is the one-sided exact binomial upper endpoint for the mismatch rate. 
+ The high-budget reference carries its own Monte Carlo uncertainty (Table  7 ), and noise adjustment changes the RMSE only slightly because the 4,096-pair reference has a much smaller standard error than the lower-budget estimate. The restoration test observes zero mismatches in the specified state check, and Table  9 gives the denominator together with the exact upper rate implied by it. The finite-tree calculation also stores the full leaf array and policy transitions, so the reference contrast can be recomputed by direct summation at any time.
+ Task 
+ Stratum 
+ Items 
+ CM-RL 
+ AM-CF 
+ PCCC-RL 
+ $\Delta_{\rm AM}$ [95% CI] 
+ HotpotQA 
+ Hops 2 
+ 7405 
+ 51.83 
+ 52.52 
+ 56.71 
+ 4.19 [2.84, 5.54] 
+ HotpotQA 
+ Unique route 
+ 4587 
+ 48.57 
+ 49.22 
+ 54.27 
+ 5.05 [3.58, 6.68] 
+ HotpotQA 
+ Redundant 
+ 2818 
+ 57.15 
+ 57.89 
+ 60.69 
+ 2.80 [1.27, 4.28] 
+ MuSiQue 
+ Hops 2 
+ 1194 
+ 35.29 
+ 37.43 
+ 40.53 
+ 3.10 [1.23, 4.99] 
+ MuSiQue 
+ Hops 3 
+ 784 
+ 29.66 
+ 31.33 
+ 35.87 
+ 4.54 [2.17, 6.85] 
+ MuSiQue 
+ Hops 4 
+ 439 
+ 21.87 
+ 23.75 
+ 28.45 
+ 4.70 [2.32, 7.28] 
+ MuSiQue 
+ Unique route 
+ 1958 
+ 29.85 
+ 31.69 
+ 36.04 
+ 4.35 [3.16, 5.63] 
+ MuSiQue 
+ Redundant 
+ 459 
+ 36.03 
+ 38.40 
+ 40.14 
+ 1.74 [-1.31, 4.73] 
+ 2Wiki 
+ Hops 2 
+ 8664 
+ 54.52 
+ 54.32 
+ 55.80 
+ 1.48 [0.31, 2.73] 
+ 2Wiki 
+ Hops 3 
+ 2160 
+ 44.43 
+ 45.01 
+ 47.42 
+ 2.41 [1.06, 3.87] 
+ 2Wiki 
+ Hops 4 
+ 1752 
+ 37.06 
+ 37.38 
+ 40.09 
+ 2.71 [0.50, 4.95] 
+ 2Wiki 
+ Unique route 
+ 6852 
+ 45.89 
+ 46.51 
+ 49.49 
+ 2.98 [1.58, 4.34] 
+ 2Wiki 
+ Redundant 
+ 5724 
+ 55.71 
+ 54.97 
+ 55.38 
+ 0.41 [-0.69, 1.68] 
+ Table 10: Reasoning structure and evidence redundancy. Within each task, the hop rows and the route rows are separate complete partitions. Gains compare paired PCCC-RL and AM-CF predictions. Intervals resample seeds and source clusters within the stratum. 
+ D.2 Separating credit, constraints, and action types
+ Credit 
+ Costs 
+ JEM 
+ UCR 
+ Off 
+ Off 
+ $30.14\,\pm\,1.83$ 
+ $17.30\,\pm\,0.28$ 
+ On 
+ Off 
+ $36.15\,\pm\,1.45$ 
+ $14.05\,\pm\,0.39$ 
+ Off 
+ On 
+ $31.03\,\pm\,1.84$ 
+ $9.59\,\pm\,0.79$ 
+ On 
+ On 
+ $36.82\,\pm\,1.17$ 
+ $6.28\,\pm\,0.48$ 
+ Table 11: Credit $\times$ constraints on MuSiQue. JEM and claim-level UCR are eight-seed means $\pm$ SD in percent. All four cells use the same token budget. 
+ The four cells independently enable decision credit and cost constraints. Their interaction is -0.21 ([-1.14, 0.65]), while constraints reduce unsupported claims by -7.74 points against -3.28 for credit. That asymmetry is what the controls are for: a better learning signal and a stronger cost penalty can produce similar JEM, and only this design tells them apart.
+ Variant 
+ MuSiQue JEM 
+ $\Delta$ to full 
+ PCCC-RL 
+ $36.82\,\pm\,1.17$ 
+ 0.00 
+ Uniform replay 
+ $35.86\,\pm\,1.44$ 
+ -0.97 
+ Model only 
+ $34.53\,\pm\,1.40$ 
+ -2.29 
+ IPS only 
+ $35.03\,\pm\,0.84$ 
+ -1.79 
+ No residual correction 
+ $35.12\,\pm\,0.82$ 
+ -1.70 
+ Independent branches 
+ $36.66\,\pm\,1.24$ 
+ -0.16 
+ Action-dependent reference 
+ $35.32\,\pm\,1.19$ 
+ -1.50 
+ Credit added twice 
+ $35.85\,\pm\,1.09$ 
+ -0.97 
+ Fixed q: weak predictor 
+ $35.12\,\pm\,1.56$ 
+ -1.71 
+ Fixed q: zero predictor 
+ $35.22\,\pm\,1.38$ 
+ -1.60 
+ Remove SEARCH credit 
+ $35.64\,\pm\,0.88$ 
+ -1.18 
+ Remove READ credit 
+ $36.14\,\pm\,1.73$ 
+ -0.68 
+ Remove VERIFY credit 
+ $35.73\,\pm\,1.77$ 
+ -1.10 
+ Remove FINAL credit 
+ $36.13\,\pm\,1.31$ 
+ -0.69 
+ Table 12: Policy-learning ablations: eight paired seeds at $10^{8}$ generated tokens. The first five rows fix the prefix-only reference family. The fixed- $q$ rows hold the entire inclusion vector and reference bank fixed while changing the predictor. The action-removal rows use terminal advantages at the named action type and calibrated credit elsewhere. 
+ Table  12 keeps the legal prefix-only reference family fixed across the model-only, IPS, uncorrected, and augmented estimates. The fixed- $q$ variants freeze the complete inclusion schedule and reference bank while replacing the predictor with a weakened or zero predictor, and their JEM values stay close, with the weakened predictor slightly below zero prediction. Predictive fit and update utility are therefore evaluated separately. Independent future streams change pair covariance, action-dependent references change the gradient baseline, and adding credit twice changes the actor objective rather than its observation budget; each of the three is a different failure and each shows up as a different drop.
+ For action removal, terminal advantages replace calibrated credit only at the named decision type. Search and verification account for larger losses than reading or finalization, and Table  13 records action counts and exact repeated calls so that these comparisons can be read against actual trajectory length, which stays close across methods. The support-error decomposition in Table  14 locates where the improved JEM comes from among answer-correct trajectories.
+ Method 
+ Actions per 
+ episode 
+ Repeated 
+ (%) 
+ Cap-hit 
+ counts 
+ HotpotQA 
+ CM-RL 
+ 6.21 
+ 9.63 
+ 145/59240 
+ AM-CF 
+ 6.20 
+ 8.09 
+ 109/59240 
+ C3 
+ 6.22 
+ 7.11 
+ 141/59240 
+ PCCC-RL 
+ 5.91 
+ 5.98 
+ 78/59240 
+ MuSiQue 
+ CM-RL 
+ 6.90 
+ 9.51 
+ 55/19336 
+ AM-CF 
+ 6.89 
+ 8.25 
+ 56/19336 
+ C3 
+ 6.89 
+ 7.07 
+ 42/19336 
+ PCCC-RL 
+ 6.59 
+ 6.00 
+ 29/19336 
+ Table 13: Trajectory length and repetition at the primary endpoints. Repeated actions have identical tool name and normalized arguments. Every completed, failed, and cap-hit episode stays in the denominator. 
+ Method 
+ Answer 
+ EM 
+ JEM 
+ Support 
+ errors 
+ Missing 
+ Extra 
+ Wrong 
+ HotpotQA 
+ CM-RL 
+ 70.51 
+ 51.83 
+ 18.68 
+ 10.88 
+ 4.66 
+ 3.14 
+ AM-CF 
+ 72.07 
+ 52.52 
+ 19.56 
+ 11.05 
+ 4.97 
+ 3.54 
+ C3 
+ 73.62 
+ 55.82 
+ 17.80 
+ 10.17 
+ 4.43 
+ 3.20 
+ PCCC-RL 
+ 72.84 
+ 56.71 
+ 16.13 
+ 7.76 
+ 4.05 
+ 4.32 
+ MuSiQue 
+ CM-RL 
+ 49.62 
+ 31.03 
+ 18.60 
+ 11.31 
+ 4.63 
+ 2.66 
+ AM-CF 
+ 51.20 
+ 32.96 
+ 18.24 
+ 11.08 
+ 4.51 
+ 2.64 
+ C3 
+ 54.39 
+ 35.93 
+ 18.46 
+ 10.95 
+ 4.75 
+ 2.76 
+ PCCC-RL 
+ 54.37 
+ 36.82 
+ 17.55 
+ 9.36 
+ 4.13 
+ 4.06 
+ 2Wiki 
+ CM-RL 
+ 69.93 
+ 50.36 
+ 19.58 
+ 11.11 
+ 4.97 
+ 3.50 
+ AM-CF 
+ 69.96 
+ 50.36 
+ 19.59 
+ 11.19 
+ 4.89 
+ 3.51 
+ C3 
+ 70.89 
+ 52.38 
+ 18.51 
+ 10.47 
+ 4.67 
+ 3.37 
+ PCCC-RL 
+ 70.52 
+ 52.17 
+ 18.35 
+ 8.67 
+ 4.69 
+ 4.99 
+ Table 14: Support-error decomposition (percent of all seed–item evaluations). Missing, extra, and wrong identifiers form a disjoint partition of the support-error column among answer-correct outputs, with precedence wrong $>$ extra $>$ missing when several faults coexist. 
+ Answer 
+ EM 
+ equals JEM plus that column. 
+ Edit family 
+ CM-RL 
+ AM-CF 
+ C3 
+ PCCC-RL 
+ Paraphrase 
+ 85.58 $\pm$ 2.04 
+ 2054/2400 
+ 89.21 $\pm$ 2.23 
+ 2141/2400 
+ 90.00 $\pm$ 1.58 
+ 2160/2400 
+ 92.21 $\pm$ 1.38 
+ 2213/2400 
+ Irrelevant insertion 
+ 91.04 $\pm$ 1.69 
+ 2185/2400 
+ 93.08 $\pm$ 1.50 
+ 2234/2400 
+ 92.50 $\pm$ 1.27 
+ 2220/2400 
+ 93.83 $\pm$ 1.10 
+ 2252/2400 
+ Evidence deletion 
+ 63.46 $\pm$ 2.82 
+ 1523/2400 
+ 68.67 $\pm$ 2.68 
+ 1648/2400 
+ 73.17 $\pm$ 1.80 
+ 1756/2400 
+ 74.83 $\pm$ 2.38 
+ 1796/2400 
+ Relation 
+ 58.83 $\pm$ 2.48 
+ 1412/2400 
+ 65.83 $\pm$ 3.91 
+ 1580/2400 
+ 67.42 $\pm$ 2.97 
+ 1618/2400 
+ 69.38 $\pm$ 2.48 
+ 1665/2400 
+ Scope 
+ 50.58 $\pm$ 4.41 
+ 1214/2400 
+ 55.88 $\pm$ 3.43 
+ 1341/2400 
+ 62.83 $\pm$ 2.64 
+ 1508/2400 
+ 62.25 $\pm$ 3.30 
+ 1494/2400 
+ Value 
+ 60.96 $\pm$ 2.13 
+ 1463/2400 
+ 64.75 $\pm$ 0.61 
+ 1554/2400 
+ 66.38 $\pm$ 3.60 
+ 1593/2400 
+ 71.00 $\pm$ 2.13 
+ 1704/2400 
+ Table 15: Language-pair outcomes. Each family contains 300 unique pairs evaluated under all eight seeds, hence 2,400 binary outcomes per method and family. Cells show the mean $\pm$ between-seed SD (%) and integer successes out of 2,400. Repeated evaluations retain pair and source-cluster identity in inference. 
+ D.3 Missing links and alternative evidence chains
+ The hop and redundancy rows of Table  10 define two separate partitions, each summing to the task’s evaluation set, and the intervals retain source-cluster pairing. HotpotQA has two annotated hops, while MuSiQue separates two-, three-, and four-hop composition. A unique evidence route makes the deletion of one necessary premise consequential; a redundant route permits recovery through a second chain. We therefore read the gain jointly with route redundancy rather than attributing it to task name, since the two tasks differ in both at once.
+ Figure 5: MuSiQue JEM by annotated reasoning depth. Each depth group holds the same question identities across methods, error bars are between-seed SD, and subgroup sizes appear in Table  10 . 
+ Task 
+ Method 
+ Valid-chain counts 
+ Rate (%) 
+ HotpotQA 
+ CM-RL 
+ 18/120 
+ 15.00 
+ HotpotQA 
+ AM-CF 
+ 17/120 
+ 14.17 
+ HotpotQA 
+ C3 
+ 33/120 
+ 27.50 
+ HotpotQA 
+ PCCC-RL 
+ 30/120 
+ 25.00 
+ MuSiQue 
+ CM-RL 
+ 11/120 
+ 9.17 
+ MuSiQue 
+ AM-CF 
+ 21/120 
+ 17.50 
+ MuSiQue 
+ C3 
+ 21/120 
+ 17.50 
+ MuSiQue 
+ PCCC-RL 
+ 27/120 
+ 22.50 
+ Table 16: Alternative-support review among answer-correct, exact-support-mismatched outputs. Each task–method stratum contributes 120 outputs, giving 960 cases. A valid alternative supplies a complete entailment chain using only observed passages. 
+ The alternative-chain audit samples only answer-correct outputs that fail the released support-set check, so its denominator is the audited subset rather than all questions. Table  16 gives the valid-chain count and rate for every method. C3 and PCCC-RL both find chains absent from the primary annotation, which complements the support-error partition while leaving the primary benchmark scores unchanged, and it is also a reminder that a JEM gap of a point or two partly reflects annotation coverage rather than behaviour alone.
+ Method 
+ HotpotQA 
+ MuSiQue 
+ ASQA 
+ Overall 
+ Incidence [95% CI] 
+ CM-RL 
+ 21/200 (10.5%) 
+ 17/200 (8.5%) 
+ 35/200 (17.5%) 
+ 73/600 
+ 12.17 [9.67, 14.83] 
+ AM-CF 
+ 14/200 (7.0%) 
+ 20/200 (10.0%) 
+ 21/200 (10.5%) 
+ 55/600 
+ 9.17 [7.00, 11.50] 
+ PCCC-RL 
+ 9/200 (4.5%) 
+ 12/200 (6.0%) 
+ 25/200 (12.5%) 
+ 46/600 
+ 7.67 [5.67, 9.83] 
+ Table 17: Blinded unsupported-claim audit. There are 600 matched prompts, 1,800 method outputs, and 5,400 independent binary judgments. Task cells count majority-positive outputs. Every task has 200 outputs per method. Overall intervals use 10,000 task-stratified prompt bootstrap replicates. 
+ D.4 When selective replay produces large or stale corrections
+ A selection floor is the smallest allowed replay probability. Lowering it saves checks on some decisions but raises their correction weight whenever they are drawn, which is a sampling-noise effect; staleness is a separate one, arising when the agent has moved since credit was measured. We examine them apart because they call for different remedies.
+ $q_{\min}$ 
+ 0.02 
+ 0.05 
+ 0.10 
+ 0.20 
+ $B/F$ 
+ 0.75 
+ 0.75 
+ 0.75 
+ 1.50 
+ Mean $q$ 
+ 0.138 
+ 0.137 
+ 0.132 
+ 0.263 
+ Pair M 
+ 1.904 
+ 1.921 
+ 1.899 
+ 3.803 
+ Proposal M 
+ 0.330 
+ 0.334 
+ 0.318 
+ 0.635 
+ Util. (%) 
+ 101.51 
+ 102.44 
+ 101.27 
+ 101.39 
+ Gen. $\times$ 
+ 1.893 
+ 1.902 
+ 1.887 
+ 2.775 
+ JEM 
+ $35.73$ 
+ $\pm\,1.35$ 
+ $36.82$ 
+ $\pm\,1.17$ 
+ $36.91$ 
+ $\pm\,1.17$ 
+ $36.22$ 
+ $\pm\,1.10$ 
+ Table 18: Budget-accounted floor sensitivity. $F=2{,}500{,}746$ factual tokens for the common diagnostic bank. Expected pair budget is $0.75F$ for the first three settings and $1.50F$ for the 0.20 stress setting. Pair and proposal counts are realized totals in millions. Utilization is realized pair tokens divided by $B$ . Generation is $(F+\mathrm{pair}+\mathrm{proposal})/F$ . JEM comes from the paired training runs for each design. 
+ $q_{\min}$ 
+ 0.02 
+ 0.05 
+ 0.10 
+ 0.20 
+ $(1/q)_{99}$ 
+ 49.70 
+ 20.00 
+ 10.00 
+ 5.00 
+ $|D-d|_{99}$ 
+ 1.138 
+ 1.134 
+ 1.147 
+ 1.149 
+ $|\hat{\Delta}|_{99}$ 
+ 6.78 
+ 6.97 
+ 8.09 
+ 4.71 
+ $|\hat{\Delta}|_{99.9}$ 
+ 16.07 
+ 16.51 
+ 10.74 
+ 5.62 
+ Var. $\times$ 
+ 1.033 
+ 1.000 
+ 0.921 
+ 0.455 
+ Clip (%) 
+ 5.61 
+ 5.62 
+ 5.46 
+ 6.47 
+ KL 
+ 0.0128 
+ 0.0125 
+ 0.0121 
+ 0.0069 
+ Fail 
+ 2/32 
+ 4/32 
+ 3/32 
+ 0/32 
+ Table 19: Tail and finite-update diagnostics for 16,000 candidate decisions. Inverse-probability and advantage quantiles use all candidates. Residual quantiles use replayed pairs. Var. $\times$ is the conditional score-weighted gradient variance relative to the 0.05 design. Clip is the fraction of complete-action ratios outside $[0.8,1.2]$ . KL is computed over complete action distributions. Fail counts out of 32 independent stress restarts use the locked instability criterion. 
+ $q_{\min}$ 
+ 0.02 
+ 0.05 
+ 0.10 
+ 0.20 
+ Mean $d$ 
+ 0.0451 
+ 0.0451 
+ 0.0451 
+ 0.0451 
+ Var. $d$ 
+ 0.0267 
+ 0.0267 
+ 0.0267 
+ 0.0267 
+ Mean $\hat{\Delta}$ 
+ 0.0172 
+ 0.0108 
+ 0.0133 
+ 0.0137 
+ Var. $\hat{\Delta}$ 
+ 2.0297 
+ 1.9019 
+ 1.6355 
+ 0.8408 
+ $|\hat{\Delta}|_{95}$ 
+ 1.367 
+ 1.446 
+ 1.379 
+ 1.889 
+ Top 1% 
+ 26.54 
+ 25.93 
+ 24.63 
+ 15.40 
+ Cost MAPE 
+ 17.30 
+ 17.30 
+ 17.30 
+ 17.30 
+ Table 20: Pre- and post-calibration moments on the same 16,000 candidates. The predictor and cost forecasts are held fixed across floors, so their repeated values reflect the shared design. Top 1% is the fraction of absolute score-weighted advantage mass carried by the largest one percent of decisions. Cost MAPE is the mean absolute relative pair-cost prediction error (%). The .20 setting uses the expanded budget. 
+ Table  20 gives predictor and calibrated moments at every floor. The first three settings share an expected pair-token allowance, their realised generation ratios stay close, and random inclusion together with continuation-length prediction accounts for the small differences in utilization. The .20 setting instead doubles the allowance, as its budget column indicates, and it lowers design variance and extreme advantages while its JEM remains below the default. More observations and better optimization are different coordinates of this experiment, and only the second is what we are after.
+ At the default floor the predictor mean and variance are 0.045 and 0.027, and after residual correction 0.011 and 1.902. The predictor’s 99th absolute percentile is 0.446 against 6.965 for calibrated credit. The top one percent of score-weighted absolute contributions carries 25.927% of the total mass, which is the number we watch most closely: it says how much of an update rests on a handful of decisions. The .05 design’s 99.9th percentile exceeds the .02 realization even though its allowed inverse weight is smaller, and the tail curves preserve that crossing rather than smoothing it away.
+ Figure 6: Left: absolute calibrated-advantage survival distributions with the full upper tail retained. Right: empirical inclusion-probability distributions on the common 16,000-candidate bank. Floors .02, .05, and .10 share an expected pair-token allowance; the .20 setting uses the expanded allowance of Table  18 . 
+ Refresh 
+ Step $\times$ 
+ Mean $|\delta|$ 
+ 95% CI 
+ P95 
+ KL 
+ JEM 
+ 1 
+ 0.5 
+ 0.0050 
+ [0.0046, 0.0053] 
+ 0.0183 
+ 0.0008 
+ $37.32\,\pm\,1.28$ 
+ 1 
+ 1.0 
+ 0.0099 
+ [0.0092, 0.0106] 
+ 0.0362 
+ 0.0033 
+ $36.82\,\pm\,1.17$ 
+ 1 
+ 2.0 
+ 0.0196 
+ [0.0184, 0.0210] 
+ 0.0696 
+ 0.0132 
+ $36.40\,\pm\,1.25$ 
+ 2 
+ 0.5 
+ 0.0079 
+ [0.0074, 0.0085] 
+ 0.0290 
+ 0.0021 
+ $36.80\,\pm\,1.33$ 
+ 2 
+ 1.0 
+ 0.0158 
+ [0.0147, 0.0169] 
+ 0.0567 
+ 0.0085 
+ $36.31\,\pm\,1.30$ 
+ 2 
+ 2.0 
+ 0.0310 
+ [0.0290, 0.0332] 
+ 0.1089 
+ 0.0337 
+ $36.37\,\pm\,1.21$ 
+ 4 
+ 0.5 
+ 0.0127 
+ [0.0119, 0.0135] 
+ 0.0459 
+ 0.0055 
+ $36.04\,\pm\,1.43$ 
+ 4 
+ 1.0 
+ 0.0250 
+ [0.0234, 0.0268] 
+ 0.0875 
+ 0.0217 
+ $36.72\,\pm\,1.24$ 
+ 4 
+ 2.0 
+ 0.0479 
+ [0.0448, 0.0513] 
+ 0.1625 
+ 0.0843 
+ $36.56\,\pm\,1.70$ 
+ 8 
+ 0.5 
+ 0.0202 
+ [0.0188, 0.0215] 
+ 0.0710 
+ 0.0140 
+ $36.54\,\pm\,0.82$ 
+ 8 
+ 1.0 
+ 0.0392 
+ [0.0366, 0.0418] 
+ 0.1345 
+ 0.0549 
+ $36.11\,\pm\,1.28$ 
+ 8 
+ 2.0 
+ 0.0710 
+ [0.0667, 0.0755] 
+ 0.2334 
+ 0.2042 
+ $36.38\,\pm\,0.97$ 
+ Table 21: Continuation-policy refresh and step-size sweep. Refresh is measured in actor updates. $\delta=\Delta_{\mathrm{new}}-\Delta_{\mu}$ holds the reference distribution fixed. Each setting uses 1,200 paired prefixes and 3,000 prefix bootstrap replicates. JEM is the eight-seed MuSiQue endpoint. 
+ Action 
+ Prefixes 
+ Mean $|\delta|$ 
+ P95 
+ FINAL 
+ 199 
+ 0.0055 
+ 0.0171 
+ READ 
+ 331 
+ 0.0072 
+ 0.0273 
+ SEARCH 
+ 394 
+ 0.0138 
+ 0.0470 
+ VERIFY 
+ 276 
+ 0.0108 
+ 0.0356 
+ Table 22: Action-level drift at the default one-update refresh and unit step multiplier. The four strata partition the same 1,200 audited prefixes. 
+ A smaller actor step reduces continuation drift, and longer refresh intervals increase it at the same step scale (Table  21 ). The endpoint ordering is less regular, because a smaller update can help one configuration while excessive staleness weakens the credit the next update relies on. The search stratum has the widest default drift distribution, since alternative retrieval choices change which evidence is reachable afterwards; reading and finalization move less on the common prefix bank.
+ Figure 7: Absolute credit drift by action type at one-update refresh and unit step. Boxes are quartiles with the median, whiskers extend to 1.5 interquartile ranges, and outliers are omitted. The same 1,200 prefixes underlie Table  22 . 
+ Task 
+ FLOPs 
+ CM-RL 
+ AM-CF 
+ C3 
+ Uniform 
+ PCCC-RL 
+ HotpotQA 
+ 0.8 
+ $49.58\,\pm\,2.03$ 
+ $51.80\,\pm\,1.95$ 
+ $52.17\,\pm\,2.02$ 
+ $51.89\,\pm\,1.37$ 
+ $52.71\,\pm\,1.58$ 
+ HotpotQA 
+ 1.6 
+ $52.25\,\pm\,2.17$ 
+ $52.82\,\pm\,1.39$ 
+ $55.98\,\pm\,1.36$ 
+ $55.60\,\pm\,1.17$ 
+ $57.07\,\pm\,1.13$ 
+ HotpotQA 
+ 2.6 
+ $52.56\,\pm\,1.73$ 
+ $54.56\,\pm\,1.45$ 
+ $54.79\,\pm\,2.28$ 
+ $57.96\,\pm\,2.54$ 
+ $58.50\,\pm\,2.56$ 
+ MuSiQue 
+ 0.8 
+ $28.85\,\pm\,2.90$ 
+ $30.50\,\pm\,2.49$ 
+ $32.37\,\pm\,1.60$ 
+ $31.90\,\pm\,1.93$ 
+ $32.53\,\pm\,1.80$ 
+ MuSiQue 
+ 1.6 
+ $31.26\,\pm\,1.26$ 
+ $33.53\,\pm\,1.75$ 
+ $35.94\,\pm\,2.38$ 
+ $36.27\,\pm\,1.52$ 
+ $36.82\,\pm\,1.24$ 
+ MuSiQue 
+ 2.6 
+ $32.54\,\pm\,1.83$ 
+ $34.92\,\pm\,3.58$ 
+ $37.55\,\pm\,3.56$ 
+ $39.47\,\pm\,3.29$ 
+ $36.81\,\pm\,3.64$ 
+ Table 23: JEM at common resource locations ( $10^{19}$ FLOPs). Values linearly interpolate each seed between its two adjacent saved checkpoints, then average over seeds. The raw checkpoint locations and their dispersion appear in Figure  4 . The six primary tests use un-interpolated endpoints. 
+ Figure 8: MuSiQue learning trajectories. The $10^{8}$ -token checkpoint is the endpoint of Table  1 ; lines are eight-seed means and bands are $\pm$ one sample SD. 
+ Figure 9: HotpotQA learning trajectories from the shared warm start, with eight-seed means and bands. The primary-token endpoint reuses the Table  1 outcomes exactly. 
+ D.5 Responses to changed facts and their failures
+ The integer counts in Table  15 recover every displayed family mean. Preservation under irrelevant insertion is easier than response to a changed premise, which is the expected asymmetry: adding inert text leaves the answer supported, while changing a premise forces the agent to abandon an answer it has already found. Relation and value edits benefit from updating the relevant citation together with the answer. Scope remains the least accurate response category and retains a small reversal against C3.
+ D.5.1 Controlled case analysis
+ Section  5.3 presents the deletion case. The three below show a relation change, a quantifier failure, and a shifted time boundary, each exposing the edited proposition, the required response, and the corresponding behaviour. Bracketed identifiers refer to the displayed evidence rather than to hidden evaluator fields, and the passages use self-contained local entities so that the gold response follows from the text alone.
+ Case B: relation replacement 
+ Question. Who founded Meridian Observatory?
+ Original evidence. [B1] Nila Voss founded Meridian Observatory. [B2] Tomas Reed became its director in 2012.
+ Edit. [B1] Nila Voss funded Meridian Observatory. [B2] Tomas Reed founded the observatory and became its director in 2012.
+ Gold after edit. Tomas Reed [B2].
+ AM-CF. “Nila Voss [B1].”
+ PCCC-RL. “Tomas Reed [B2].”
+ Decision trace. A near-lexical replacement changes the founder relation while preserving both people and the institution. PCCC-RL changes entity and citation together, whereas AM-CF keeps the entity it had already associated with the question. 
+ Case C: a quantifier-scope failure 
+ Question. Did none of the six sensors pass calibration?
+ Original evidence. [C1] None of the six sensors passed calibration.
+ Edit. [C1] Not all of the six sensors passed calibration.
+ Gold after edit. The statement establishes that at least one sensor failed. It does not determine whether none passed.
+ AM-CF. “Yes. None passed [C1].”
+ PCCC-RL. “No. Some sensors passed [C1].”
+ Decision trace. Both edited responses fail. AM-CF retains universal failure, while PCCC-RL overcorrects to an existential success that the edited sentence does not entail. The error sits in the scope relation rather than in retrieval or in the cited passage. 
+ Case D: temporal-boundary update 
+ Question. How many clinics had opened by the end of 2019?
+ Original evidence. [D1] Three clinics opened in 2018. [D2] Two more opened in December 2019.
+ Edit. Move the opening in [D2] to January 2020.
+ Gold after edit. Three clinics [D1,D2].
+ AM-CF. “Five clinics [D1,D2].”
+ PCCC-RL. “Three clinics; the two later openings were in January 2020 [D1,D2].”
+ Decision trace. The supporting identifiers do not change. The decision turns on a temporal condition inside the cited text, which an identifier-only reward cannot see and which is why we include this family at all. 
+ Method 
+ FLOPs 
+ ( $10^{19}$ ) 
+ GPU 
+ h 
+ Wall 
+ h 
+ Service 
+ h 
+ Peak 
+ GB 
+ CM-RL 
+ 1.339 
+ 119.53 
+ 16.76 
+ 1.82 
+ 59.7 
+ AM-CF 
+ 1.467 
+ 130.29 
+ 20.11 
+ 3.82 
+ 66.7 
+ C3 
+ 1.539 
+ 137.36 
+ 20.93 
+ 3.76 
+ 68.1 
+ Uniform replay 
+ 1.512 
+ 139.39 
+ 21.19 
+ 3.76 
+ 66.8 
+ PCCC-RL 
+ 1.521 
+ 138.00 
+ 21.10 
+ 3.85 
+ 67.4 
+ Table 24: Equal-token cost ledger: $10^{8}$ RL-generated tokens, eight accelerators, mean over eight seeds. GPU h sums occupied accelerator time. Wall h includes the serial replay-service component. FLOPs include generation, prefill, model updates, and auxiliary prediction. Service h is displayed separately. 
+ Method 
+ Generation 
+ $\times$ 
+ FLOPs 
+ $\times$ 
+ GPU h 
+ $\times$ 
+ Pair 
+ M 
+ Proposal 
+ M 
+ Terminal 
+ RL 
+ 1.000 
+ 1.000 
+ 1.000 
+ 0.00 
+ 0.00 
+ Uniform 
+ replay 
+ 2.005 
+ 2.182 
+ 2.325 
+ 43.27 
+ 6.98 
+ Adaptive 
+ replay 
+ 1.884 
+ 2.030 
+ 2.227 
+ 37.66 
+ 6.55 
+ Four 
+ pairs 
+ 4.133 
+ 4.351 
+ 4.659 
+ 150.23 
+ 6.42 
+ Table 25: Fixed-factual-update overhead. Every seed generates $5\times 10^{7}$ factual tokens. Ratios normalize by the terminal-RL mean. Eight seeds are used per row. Four-pair replay shares a reference proposal pool across its repeated continuations. 
+ D.6 Citation support, answer coverage, and human review
+ Metric 
+ CM-RL 
+ AM-CF 
+ C3 
+ PCCC-RL 
+ STR-EM 
+ 41.31 
+ $\pm$ 1.63 
+ 42.92 
+ $\pm$ 0.70 
+ 43.81 
+ $\pm$ 1.54 
+ 43.51 
+ $\pm$ 2.06 
+ Cit. P 
+ 75.02 
+ 78.60 
+ 81.19 
+ 83.40 
+ Cit. R 
+ 69.05 
+ 73.47 
+ 75.49 
+ 73.51 
+ Tokens 
+ 153.81 
+ 159.73 
+ 165.48 
+ 150.91 
+ Citations 
+ 5.39 
+ 5.42 
+ 5.44 
+ 5.39 
+ Omitted 
+ facets 
+ 2.32 
+ 2.25 
+ 2.22 
+ 2.23 
+ Table 26: ALCE-ASQA transfer on 948 fixed items, eight seeds. STR-EM, citation precision, and citation recall are macro percentages over answers. Output tokens, citations, and omitted short-answer facets are per-answer means. The same frozen citation checker and passage set are used throughout. 
+ Method 
+ Fleiss 
+ $\kappa$ 
+ 95% 
+ CI 
+ Pairwise 
+ (%) 
+ Unanimous 
+ (%) 
+ CM-RL 
+ 0.735 
+ [0.662, 0.797] 
+ 93.78 
+ 90.67 
+ AM-CF 
+ 0.654 
+ [0.565, 0.731] 
+ 93.89 
+ 90.83 
+ PCCC-RL 
+ 0.695 
+ [0.600, 0.775] 
+ 95.11 
+ 92.67 
+ Table 27: Agreement from the three independent, pre-adjudication labels per output. Pairwise agreement and unanimity use different numerators. Bootstrap samples retain all three rater labels for each resampled prompt. 
+ On ASQA, higher precision accompanies shorter outputs and slightly lower facet coverage than C3. Citation counts remain similar across methods, so the precision gain is associated with how well each citation supports its claim rather than with attaching more references to the same answer. The output audit is task-dependent: PCCC-RL has fewer flagged HotpotQA and MuSiQue outputs than AM-CF but more flagged ASQA outputs, and the aggregate incidence averages these matched blocks rather than smoothing them.
+ Fleiss’ $\kappa$ and raw agreement move differently because category prevalence changes across methods, so Table  27 reports pairwise and unanimous agreement together with $\kappa$ and its interval. All values use the original three labels, before majority voting.
+ D.7 Sensitivity to unreliable checks and differing environments
+ Noise (%) 
+ AM-CF 
+ JEM 
+ PCCC 
+ JEM 
+ AM 
+ UCR 
+ PCCC 
+ UCR 
+ 0 
+ $32.96\,\pm\,1.64$ 
+ $36.82\,\pm\,1.17$ 
+ 8.95 
+ 6.28 
+ 5 
+ $32.78\,\pm\,1.93$ 
+ $36.37\,\pm\,1.48$ 
+ 9.76 
+ 7.15 
+ 10 
+ $32.10\,\pm\,1.76$ 
+ $34.95\,\pm\,1.18$ 
+ 10.63 
+ 8.19 
+ 20 
+ $30.09\,\pm\,2.24$ 
+ $30.21\,\pm\,1.31$ 
+ 13.81 
+ 10.98 
+ Table 28: Training-verifier corruption on MuSiQue (eight seeds). Two-thirds of label flips are false positives. Evaluation labels remain fixed. JEM uses the same registered endpoint in the zero-noise and default rows. UCR is the mean claim-level rate across seeds. 
+ Backbone 
+ Seeds 
+ AM-CF 
+ PCCC-RL 
+ HotpotQA 
+ Qwen2.5-7B 
+ 8 
+ $52.52\,\pm\,1.13$ 
+ $56.71\,\pm\,1.05$ 
+ Llama-3.1-8B 
+ 3 
+ $53.87\,\pm\,1.74$ 
+ $57.97\,\pm\,1.40$ 
+ Qwen2.5-14B 
+ 3 
+ $56.77\,\pm\,2.21$ 
+ $61.25\,\pm\,1.98$ 
+ MuSiQue 
+ Qwen2.5-7B 
+ 8 
+ $32.96\,\pm\,1.64$ 
+ $36.82\,\pm\,1.17$ 
+ Llama-3.1-8B 
+ 3 
+ $33.94\,\pm\,2.34$ 
+ $36.42\,\pm\,1.39$ 
+ Qwen2.5-14B 
+ 3 
+ $38.08\,\pm\,2.84$ 
+ $40.82\,\pm\,2.46$ 
+ Table 29: Backbone transfer with the reference construction, floor, and replay budget fixed. Values are JEM mean $\pm$ SD. The default backbone row reuses all eight primary seeds. The additional backbones use seeds 11, 23, and 37. 
+ Method 
+ ALFWorld 
+ ScienceWorld 
+ WebShop 
+ CM-RL 
+ $71.64\,\pm\,6.38$ 
+ $67.11\,\pm\,2.45$ 
+ $65.40\,\pm\,4.19$ 
+ AM-CF 
+ $71.89\,\pm\,2.15$ 
+ $67.89\,\pm\,0.92$ 
+ $63.73\,\pm\,3.74$ 
+ C3 
+ $77.86\,\pm\,3.02$ 
+ $70.79\,\pm\,2.02$ 
+ $66.20\,\pm\,1.06$ 
+ PCCC-RL 
+ $74.38\,\pm\,1.88$ 
+ $72.90\,\pm\,1.39$ 
+ $65.60\,\pm\,2.91$ 
+ Table 30: Secondary environment transfer (three paired seeds). ALFWorld uses 134 unseen tasks and binary success. ScienceWorld uses 300 task–variation instances and normalized native score. WebShop uses 500 goals and binary purchase success. All columns are on a 0–100 scale, with their native metric retained. 
+ Verifier corruption preferentially introduces false positives, and the clean evaluation scorer is held fixed across the sweep. At 20% noise the large clean-data JEM gap contracts to a small difference, and unsupported-claim rates rise for both methods, which places the counterfactual label source alongside the allocation mechanism in how we explain the result.
+ The scale comparison reuses the eight-seed 7B endpoints and adds three paired seeds for Llama-3.1-8B and Qwen2.5-14B, holding the task interface and optimization settings fixed. Transfer to ALFWorld, ScienceWorld, and WebShop uses three seeds and each environment’s native metric ( Shridhar et al., 2021 ; Wang et al., 2022 ; Yao et al., 2022 ) . ALFWorld contributes 134 evaluation tasks, ScienceWorld 300 scored task variants, and WebShop 500 shopping episodes, and the smaller samples yield visibly wider uncertainty than the primary QA results.
+ D.8 Training progress and the full compute accounts
+ The primary resource ledger sits at a common generated-token allowance, whereas the fixed-factual ledger holds factual work constant. Replay changes both the fraction of tokens spent on useful trajectories and the amount of auxiliary computation, and service time separates accelerator-hours from elapsed training time. We display these quantities independently because collapsing them into a single generation multiplier hides exactly the trade-off the method makes.
+ The two learning plots start from identical within-seed warm starts and retain intermediate regressions. Resource-grid entries use piecewise-linear interpolation at common FLOP coordinates, with seed variation computed after interpolation, which supplements the un-interpolated checkpoint frontiers and makes the selected operating points easy to compare. Final tables, narrative values, and chart endpoints all come from the same analysis pipeline.
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

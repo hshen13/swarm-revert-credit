@@ -1,0 +1,3 @@
+Fixed and CPU-verified the smoke report’s evidence selection. The next report refresh will cite the passing sandbox and broker tests and link each completed training row to its CPU preflight artifact.
+
+Qwen’s MATH seed trial cut 11 of 50 responses at 4,096 tokens. The 8,192-token trial and Gemma-4-31B CPU preflight are still running. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

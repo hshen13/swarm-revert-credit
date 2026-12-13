@@ -1,0 +1,3 @@
+Qwen MuSiQue smoke completed three timing repeats at widths 4 and 16. Exact match was 20% and 22%, respectively. The swarm took 6.7× and 9.3× as long as the single-agent reference. The width-4 wrapper reported a syntax error after the GPU command succeeded. All saved results and their hashes verified. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+The faster BrowseComp-Plus retrieval path matched the original BM25 rankings in 36 checks. Development recall is running, and Q19 remains open. Width 8 holds the GPU lock. `STATE.md` ends with `WAITING_GPU`. [State](/workspace/arr_swarm/STATE.md)

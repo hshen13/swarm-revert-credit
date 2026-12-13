@@ -1,0 +1,1 @@
+Amendment 25 E2 is queued for the shared GPU. E3 is staged for after E2 exits. I verified that all four E4 arms use the answerer coefficient specified by A72 and that the staged report documents it. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

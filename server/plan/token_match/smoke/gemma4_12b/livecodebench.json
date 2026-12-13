@@ -1,0 +1,12 @@
+{
+  "model": "gemma4_12b",
+  "dataset": "livecodebench",
+  "provisional": true,
+  "problems": 8,
+  "mean_i0_tokens": 1115.25,
+  "mean_i5_tokens": 6423.375,
+  "i0_completion_cap": 4096,
+  "samples": 6,
+  "i0_source": "results/smoke/inference/gemma4_12b/qualified/livecodebench_I0.json",
+  "i5_source": "results/smoke/inference/gemma4_12b/qualified/livecodebench_I5.json"
+}

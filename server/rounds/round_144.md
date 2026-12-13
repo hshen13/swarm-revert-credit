@@ -1,0 +1,1 @@
+BL-SHARP saved update 5 with 40 optimizer steps. Its third GPU job is running. The A68 timing session is staged after the final Amendment 24 arm, and Stage 2B remains on hold. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

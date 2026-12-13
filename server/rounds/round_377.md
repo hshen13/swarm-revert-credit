@@ -1,0 +1,1 @@
+Recorded `WAITING_GPU` in [STATE.md](/workspace/arr_swarm/STATE.md). The A79 release marker is still absent. Amendment 31’s initial Qwen3.5-9B runs are staged for release.

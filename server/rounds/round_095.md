@@ -1,0 +1,3 @@
+Gemma’s fourth attempt ran out of GPU memory before the first optimizer step. I reproduced checkpointed replay retaining unused key/value tensors and disabled those writes in the Gemma-4-12B trainer. CPU replay produced identical logits and gradient norms, and all 21 focused tests passed.
+
+The fifth attempt is queued to resume from all 64 saved rollouts. GPU verification is pending. I updated [TRAIN_A13_REPORT.md](/workspace/arr_swarm/TRAIN_A13_REPORT.md) and ended [STATE.md](/workspace/arr_swarm/STATE.md) with `WAITING_GPU`.

@@ -1,0 +1,119 @@
+P13b counterfactual baseline with an arbitrary critic
+  Y - f(board without j), wrong f, uncentred  vs grad J_N: max abs diff = 1.25e-11
+  same, group mean subtracted  vs grad of E[f] on the (N-1)-swarm: max abs diff = 5.01e-12
+  same, unwritten posts set to zero: bias vs N (mu_out - E f) grad E[pi(a)]: max abs diff = 1.25e-11
+  cos(centred update with the wrong critic, grad J_N) = 0.9472
+  Y - f(board without j), wrong f, uncentred  vs grad J_N: max abs diff = 2.84e-11
+  same, group mean subtracted  vs grad of E[f] on the (N-1)-swarm: max abs diff = 1.10e-11
+  same, unwritten posts set to zero: bias vs N (mu_out - E f) grad E[pi(a)]: max abs diff = 2.84e-11
+  cos(centred update with the wrong critic, grad J_N) = 0.9698
+P20  exact expansion of the objective around the sampling policy
+  step 0.1: sum of the N+1 terms vs J(theta'): max abs diff = 2.78e-16
+     J' - J = -0.045304; order 1 (the surrogate) -0.043863, order 2 -0.001506, order 3 +0.000057, order 4 +0.000007; chi^2 = 0.0355
+  step 0.4: sum of the N+1 terms vs J(theta'): max abs diff = 1.39e-16
+     J' - J = -0.184587; order 1 (the surrogate) -0.159124, order 2 -0.028123, order 3 +0.001417, order 4 +0.001243; chi^2 = 0.6808
+  step 0.1: sum of the N+1 terms vs J(theta'): max abs diff = 3.33e-16
+     J' - J = -0.043383; order 1 (the surrogate) -0.022826, order 2 -0.020445, order 3 -0.000071, order 4 -0.000041; chi^2 = 0.0316
+  step 0.4: sum of the N+1 terms vs J(theta'): max abs diff = 1.11e-16
+     J' - J = -0.230942; order 1 (the surrogate) -0.028090, order 2 -0.211242, order 3 +0.013277, order 4 -0.004887; chi^2 = 0.3310
+P13  group mean on removal credit = gradient of the swarm with one agent fewer
+ [counts game, pi = 1/2]  J_N = 0.282280, J_(N-1) = 0.245084
+  uncentred removal credit  vs grad J_N      : max abs diff = 2.07e-11
+  centred removal credit    vs grad J_(N-1)  : max abs diff = 4.10e-12
+  mean removal credit       vs J_N - J_(N-1) : max abs diff = 5.55e-17
+  masked chain score, group mean vs (1-pi)*grad J_(N-1): max abs diff = 2.05e-12
+  cos(grad J_N, grad J_(N-1)) = 0.9994
+ [counts game, keep all]  J_N = 0.375056, J_(N-1) = 0.350849
+  uncentred removal credit  vs grad J_N      : max abs diff = 3.43e-11
+  centred removal credit    vs grad J_(N-1)  : max abs diff = 7.30e-12
+  mean removal credit       vs J_N - J_(N-1) : max abs diff = 1.73e-16
+  masked chain score, group mean vs (1-pi)*grad J_(N-1): max abs diff = 0.00e+00
+  cos(grad J_N, grad J_(N-1)) = 0.9986
+ [counts game, content-dependent rule]  J_N = 0.299110, J_(N-1) = 0.256065
+  uncentred removal credit  vs grad J_N      : max abs diff = 1.25e-11
+  centred removal credit    vs grad J_(N-1)  : max abs diff = 5.91e-12
+  mean removal credit       vs J_N - J_(N-1) : max abs diff = 1.60e-16
+  cos(grad J_N, grad J_(N-1)) = 0.9997
+ [split-evidence game, keep all]  J_N = 0.558579, J_(N-1) = 0.445677
+  uncentred removal credit  vs grad J_N      : max abs diff = 3.40e-11
+  centred removal credit    vs grad J_(N-1)  : max abs diff = 8.89e-12
+  mean removal credit       vs J_N - J_(N-1) : max abs diff = 8.33e-17
+  masked chain score, group mean vs (1-pi)*grad J_(N-1): max abs diff = 0.00e+00
+  cos(grad J_N, grad J_(N-1)) = 0.9945
+P14  removal versus substitution
+  E[removal credit | a_j] - f_1(a_j)  vs  J_N - J_(N-1): max abs diff = 4.16e-17
+  Var f_1 = 0.006139; noise of the credit around f_1 (before readout noise):
+    interactions with the other posts (both)      0.000439
+    removal: Var over the others of G(a_-j)       0.000853
+    substitution: Var over one substitute         0.006577  (divided by the number of substitutes)
+  E[removal credit | a_j] - f_1(a_j)  vs  J_N - J_(N-1): max abs diff = 1.53e-16
+  Var f_1 = 0.012335; noise of the credit around f_1 (before readout noise):
+    interactions with the other posts (both)      0.053135
+    removal: Var over the others of G(a_-j)       0.016549
+    substitution: Var over one substitute         0.065470  (divided by the number of substitutes)
+P5b  what each classical credit optimises
+  [counts game] Shapley credit vs grad of sum_k J_k / k: max abs diff = 1.61e-11
+  [counts game] Banzhaf credit vs grad of sum_k C(N,k) 2^-(N-1) J_k: max abs diff = 1.37e-11
+     cos(Shapley update, grad J_N) = 0.9926
+     cos(Banzhaf update, grad J_N) = 0.9941
+  [split-evidence game] Shapley credit vs grad of sum_k J_k / k: max abs diff = 7.00e-12
+  [split-evidence game] Banzhaf credit vs grad of sum_k C(N,k) 2^-(N-1) J_k: max abs diff = 3.35e-12
+     cos(Shapley update, grad J_N) = 0.9708
+     cos(Banzhaf update, grad J_N) = 0.9784
+  trained on sum_k J_k/k (Shapley credit): policy = (0.546, 0.454, 0.000), J_4 = 0.8039
+P7b  leave-two-out baseline
+  [counts game] removal credit minus leave-two-out baseline (c = 1) vs grad J_N: max abs diff = 3.43e-11
+     noise of the score around f_1: no extra baseline 0.001291; c = 1: 0.004796; best c = -0.49: 0.000869
+  [split-evidence game] removal credit minus leave-two-out baseline (c = 1) vs grad J_N: max abs diff = 3.40e-11
+     noise of the score around f_1: no extra baseline 0.069684; c = 1: 0.154154; best c = -0.53: 0.058047
+P15  optimal design of the boards for a given run-time write rule
+  pi = 1/2                       tau = 1  : support 16 boards, S(p*) = 16.0000, closed form = 16.0000, best of 3000 random designs = 19.3735, bias = 1.4e-17
+  pi = 1/2                       Bernoulli: support 16 boards, S(p*) = 3.9992, closed form = 3.9992, best of 3000 random designs = 4.7271, bias = 1.4e-17
+  pi = 0.9                       tau = 1  : support 16 boards, S(p*) = 26.8690, closed form = 26.8690, best of 3000 random designs = 42.6112, bias = 2.8e-17
+  pi = 0.9                       Bernoulli: support 16 boards, S(p*) = 6.7168, closed form = 6.7168, best of 3000 random designs = 9.0994, bias = 3.5e-17
+  pi = 1 (keep all)              tau = 1  : support  5 boards, S(p*) = 36.0000, closed form = 36.0000, best of 3000 random designs = 36.9264, bias = 0.0e+00
+  pi = 1 (keep all)              Bernoulli: support  5 boards, S(p*) = 8.9918, closed form = 8.9918, best of 3000 random designs = 9.1658, bias = 2.8e-17
+  deterministic gate (1,1,0,1)   tau = 1  : support  5 boards, S(p*) = 36.0000, closed form = 36.0000, best of 3000 random designs = 36.7422, bias = 0.0e+00
+  deterministic gate (1,1,0,1)   Bernoulli: support  5 boards, S(p*) = 8.9989, closed form = 8.9989, best of 3000 random designs = 9.0723, bias = 0.0e+00
+  mixed (1, 0.7, 0.2, 0.5)       tau = 1  : support 16 boards, S(p*) = 23.3163, closed form = 23.3163, best of 3000 random designs = 32.0183, bias = 5.6e-17
+  mixed (1, 0.7, 0.2, 0.5)       Bernoulli: support 16 boards, S(p*) = 5.8334, closed form = 5.8334, best of 3000 random designs = 6.9663, bias = 5.6e-17
+  special cases with tau = 1 (total over the N posts, per board):
+    N= 4  per post: pi=0.5: optimal 4.00, natural 4.00; pi=0.7: optimal 4.53, natural 4.76; pi=0.9: optimal 6.72, natural 11.11; pi=0.99: optimal 8.72, natural 101.01; pi=1: one-flip design 9.00
+    N= 8  per post: pi=0.5: optimal 4.00, natural 4.00; pi=0.7: optimal 4.65, natural 4.76; pi=0.9: optimal 8.33, natural 11.11; pi=0.99: optimal 13.72, natural 101.01; pi=1: one-flip design 14.66
+    N=16  per post: pi=0.5: optimal 4.00, natural 4.00; pi=0.7: optimal 4.70, natural 4.76; pi=0.9: optimal 9.65, natural 11.11; pi=0.99: optimal 22.03, natural 101.01; pi=1: one-flip design 25.00
+    full factorial, K readouts per cell, pi=0.5: Var(beta_hat) = 0.2500 * nu_o / K (formula 2*(pi^2+(1-pi)^2)^(N-1) = 0.2500)
+    full factorial, K readouts per cell, pi=0.9: Var(beta_hat) = 1.1027 * nu_o / K (formula 2*(pi^2+(1-pi)^2)^(N-1) = 1.1027)
+    full factorial, K readouts per cell, pi=1.0: Var(beta_hat) = 2.0000 * nu_o / K (formula 2*(pi^2+(1-pi)^2)^(N-1) = 2.0000)
+    keep-all rule, 16 boards: second-order regression Var = 1.0000 sigma^2; one-flip design with sqrt(N):1 split Var = 0.5625 sigma^2
+P16  allocation over nested levels with the ordering constraint
+  40 random instances (3 to 6 levels, 39 needed pooling): max relative gap between the pooled closed form and numerical minimisation = 9.45e-13
+P17  write rule: first-order condition and the value of a gate
+  redundant help (v_counts): best write rule by type = (0.00, 1.000, 0.00), J = 0.4814 (keep all: 0.3751)
+     E[contrast | type] at that rule = (+0.0000, +0.0870, -0.1162)   -> 1 where positive, 0 where negative, interior only where zero
+     first-order gain predicted from keep-all contrasts N*E[max(0,-m)] = 0.1028; exact gain = 0.1063
+  crowding (v_crowd): best write rule by type = (0.00, 0.607, 0.00), J = 0.3760 (keep all: 0.1987)
+     E[contrast | type] at that rule = (+0.0000, +0.0000, -0.1015)   -> 1 where positive, 0 where negative, interior only where zero
+     first-order gain predicted from keep-all contrasts N*E[max(0,-m)] = 0.4339; exact gain = 0.1773
+P18  shared seeds across boards
+  contrast variance with shared seeds vs 4 nu_o (1-rho)/(M K): max abs diff = 3.47e-18
+  N=4: uncentred noise x K vs (sqrt(N)+1)^2: max abs diff = 0.00e+00
+  N=4: centred noise x K vs N-1: max abs diff = 0.00e+00
+  N=8: uncentred noise x K vs (sqrt(N)+1)^2: max abs diff = 1.78e-15
+  N=8: centred noise x K vs N-1: max abs diff = 2.66e-15
+P19  what the swarm gradient converges to (split-evidence game, N = 4)
+  trained on J_4 (swarm)              : policy = (0.511, 0.489, 0.000), J_4 = 0.8065, Q_4(type) = (0.8065, 0.8065, 0.6631)
+  trained on J_3 (centred GRPO)       : policy = (0.517, 0.483, 0.000), J_4 = 0.8065, Q_4(type) = (0.8034, 0.8097, 0.6631)
+  trained on J_1 (each agent alone)   : policy = (1.000, 0.000, 0.000), J_4 = 0.2000, Q_4(type) = (0.2000, 0.9000, 0.1500)
+Two rounds (N = 3, board-dependent policy, content-dependent rule)
+  two rounds: uncentred removal credit, both rounds  vs grad J: max abs diff = 1.49e-11
+  two rounds: centred round-1 credit vs round-1 gradient term with N-1 agents in round 1: max abs diff = 5.38e-17
+  two rounds: centred round-2 credit vs round-2 gradient term with N-1 agents in round 2: max abs diff = 3.75e-16
+  two rounds: Var(Y) vs round-1 + round-2 + readout components: max abs diff = 5.55e-17
+     components: round 1 0.02944, round 2 0.09139, readout 0.11590, total 0.23672
+Last-round allocation under a deterministic rule (example constants)
+  N= 4: one-flip design: closed form 0.2341, integer search 0.2341 at K_0=60, K_1=30 (sqrt(N) = 2.00); extra time 30%
+        signal per unit of variance-time: one-flip 0.0683, random write 0.0541, team outcome 0.0079; ceilings 1/c_chain = 0.1121
+  N= 8: one-flip design: closed form 0.2774, integer search 0.2774 at K_0=62, K_1=22 (sqrt(N) = 2.83); extra time 39%
+        signal per unit of variance-time: one-flip 0.0577, random write 0.0521, team outcome 0.0075; ceilings 1/c_chain = 0.1063
+  N=16: one-flip design: closed form 0.3533, integer search 0.3534 at K_0=67, K_1=17 (sqrt(N) = 4.00); extra time 53%
+        signal per unit of variance-time: one-flip 0.0453, random write 0.0486, team outcome 0.0068; ceilings 1/c_chain = 0.0964

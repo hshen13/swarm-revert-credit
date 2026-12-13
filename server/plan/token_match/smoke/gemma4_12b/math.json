@@ -1,0 +1,12 @@
+{
+  "model": "gemma4_12b",
+  "dataset": "math",
+  "provisional": true,
+  "problems": 8,
+  "mean_i0_tokens": 738.5,
+  "mean_i5_tokens": 2153.5,
+  "i0_completion_cap": 1024,
+  "samples": 3,
+  "i0_source": "results/smoke/inference/gemma4_12b/math_I0.json",
+  "i5_source": "results/smoke/inference/gemma4_12b/math_I5.json"
+}

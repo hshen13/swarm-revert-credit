@@ -1,0 +1,3 @@
+The corrected Qwen Amendment 12 run finished all six arms at four updates. All four registered predictions passed. Arm O rose from 10/50 to 17/50 exact matches, a paired gain of 14 points (95% CI −2 to +30). The trained one-agent arm scored 21/50. [Training report](/workspace/arr_swarm/TRAIN_A12_REPORT.md)
+
+All 54 CPU tests passed, and the report’s source hashes verified. Pilot part 20 holds the GPU, with A6 and the Gemma checks staged behind it. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+BL-LEAD-8 completed eight updates and 64 optimizer steps. At update 8 it scored **14/50 exact matches**, 0.387 F1, and relay fill of 2/39. Exact match was 6 percentage points below the untrained base (paired 95% CI −20 to +8). [Baseline report](/workspace/arr_swarm/BASELINES_REPORT.md)
+
+Both reports reproduced from the saved manifest, and six CPU tests passed. BL-1GRPO has the next GPU ticket, followed by common-session timing. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

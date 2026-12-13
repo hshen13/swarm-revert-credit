@@ -1,0 +1,1 @@
+The GPU still had 30,267 MiB in use at 06:24 UTC, above A69’s 2 GiB limit. BL-ATGRPO-8 remains queued to resume from update 1, followed by BL-LEAD-8, BL-1GRPO, and common-session timing. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

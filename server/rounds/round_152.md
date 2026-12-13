@@ -1,0 +1,3 @@
+BL-COSAC completed 3 updates and 24 optimizer steps, using 14,371 of 14,400 GPU-lock seconds. Both links timed out before the first scheduled evaluation, so BL-COSAC has no development scores or common-session timing. Both reports reproduced from the saved manifest, and all three advantage files passed hash verification. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) · [Baseline report](/workspace/arr_swarm/BASELINES_REPORT.md)
+
+BL-C3-8 is running. The remaining baselines and A68 timing are staged in order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

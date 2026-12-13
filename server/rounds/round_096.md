@@ -1,0 +1,3 @@
+Gemma’s fifth attempt stopped during model load because the KV fix targeted the text-only wrapper. I corrected the decoder lookup for the pinned multimodal model. The CPU regression preserved logits and exact LoRA gradient norms, and all 21 focused tests passed.
+
+The sixth attempt is queued to resume from all 64 saved rollouts. GPU replay remains unverified, and no Gemma optimizer update has completed. I updated the [training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) and marked [STATE.md](/workspace/arr_swarm/STATE.md) `WAITING_GPU`.

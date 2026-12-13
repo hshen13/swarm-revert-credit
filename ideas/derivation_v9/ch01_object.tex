@@ -1,0 +1,158 @@
+\chapter{对象：swarm 上的强化学习问题}\label{ch:object}
+
+\begin{essence}
+要学的是所有 agent 共用的策略 $\pol$，目标是团队答对率 $J$；只有最终答案有标注。
+最后一步只用到一部分角色 $\needed$：$\Prob(Y=1\mid t_1,\dots,t_H)=s\prod_{h\in\needed}t_h$；各角色独立时 $J=s\prod_{h\in\needed}p_h$。
+\end{essence}
+
+\section{三类任务和它们的标注}
+
+多跳问答：一个问题和二十段文字，答案要经过两到四步才能得到，后一步要用前一步的结果。标注是最终答案字符串和它的别名，评分是规范化后的完全匹配。数据集另外标了每一步的子问题、子答案和支持段落，本稿叫它逐跳标注。
+
+数学题的标注是一个最终答案，编程题的标注是一组测试；中间量、引理、函数怎么拆、每个函数对不对，都没有标注。
+
+三类任务的标注都只落在最后的合成结果上。举例和测量都用多跳问答，只有它有保存的 swarm 运行记录；数学题只有单个 agent 的采样记录（事实~\ref{fact:agree}）。
+
+\section{一次团队运行}
+
+现在登记并运行过的结构如下。
+
+证据的划分。二十段文字洗牌后轮流发给 $K$ 个 reader，每个 reader 手里的那几段叫它的一份证据。$K=16$ 时，四个 reader 各拿两段，十二个 reader 各拿一段。发牌会重洗，直到支持段落落在至少两个 reader 手里。
+
+波次。一次运行最多 $W_{\max}=4$ 波。每一波里，所有还在工作的 reader 同时各写一条输出，只能看到这一波开始时的黑板。
+
+卡片。reader 的输出要么是一张卡片，要么是弃权。卡片有两个字段：\texttt{ANSWER} 后面跟一个答案片段，\texttt{QUOTE} 后面跟自己证据里的一句原文。弃权写 \texttt{NONE}。一条输出最多 $64$ 个 token。
+
+机检。每条输出由一段程序检查，结果是下面六种之一。
+\begin{center}
+\small
+\begin{tabular}{ll}
+\toprule
+结果 & 含义 \\
+\midrule
+\texttt{none} & 输出是弃权 \\
+\texttt{format} & 不符合卡片格式 \\
+\texttt{quote\_outside\_share} & 引文不在这个 reader 自己的证据里 \\
+\texttt{answer\_outside\_quote} & 答案片段不在引文里 \\
+\texttt{duplicate} & 和黑板上已有的卡片重复 \\
+\texttt{posted} & 通过，卡片上板 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+黑板。通过机检的卡片的集合叫黑板，记作 $B$，只增不减。
+
+回答者。从第二波起，回答者和这一波的 reader 同时提交。回答者读题目和上一波结束时的黑板，最多写 $32$ 个 token。它给出答案，运行就此结束，这一波 reader 的输出不再使用；它不给答案，这一波的输出照常机检上板。四波之后回答者必须作答，所以它被调用的次数等于被采用的 reader 波数。回答者用冻结的基础模型，不参加训练。
+
+结果和采样。最终答案和标准答案 $\gold$ 完全匹配时 $Y=1$，否则 $Y=0$。reader 和回答者的温度都是 $0.7$，每次调用有自己的随机种子。
+
+一波的输出是否被采用，只取决于回答者对上一波黑板的回答，与这一波输出的内容无关（核对自登记的运行代码 \texttt{ours\_v3.py}）。
+
+\begin{definition}[一次团队运行]\label{def:episode}
+对一道题 $x$，一次团队运行是下面这些量的全体：证据的划分；按波次排好的全部 reader 输出 $a_1,\dots,a_n$；每条输出的机检结果；每一波结束时的黑板；回答者各次的回答，其中最后一次是最终答案；结果 $Y\in\{0,1\}$。输出的条数 $n$ 随运行而变。同一道题独立重复的一次运行叫一次 rollout。
+\end{definition}
+
+\section{策略、观测、动作}
+
+所有 reader 共用一个策略 $\pol$：同一个基础模型加同一个 LoRA，参数记作 $\theta$。reader 之间的差别只在输入。第 $i$ 条输出的观测是
+\[
+o_i=\bigl(\text{题目},\ \text{这个 reader 自己的证据},\ \text{这一波开始时的黑板}\bigr),
+\]
+动作 $a_i$ 是这条输出的文本，按 $\pol(a_i\mid o_i)$ 采样。
+
+随机性有三个来源：抽到哪道题，每条 reader 输出的采样，回答者的采样。证据的划分由题目和宽度 $K$ 决定，同一道题在同一个宽度下每次 rollout 的划分相同。机检没有随机性。记 $\mu$ 为题目的分布，$\zeta$ 为回答者各次的回答，$\Upsilon$ 为回答者各次调用的概率连同机检和评分合起来的那个因子，则
+\begin{equation}\label{eq:object:density}
+\Prob_\theta(x,a_{1:n},\zeta,Y)=\mu(x)\,\prod_{i=1}^{n}\pol(a_i\mid o_i)\;\Upsilon\bigl(\zeta,Y;\,x,a_{1:n}\bigr),
+\end{equation}
+三个因子里只有中间的连乘依赖 $\theta$。
+
+一次更新有四层并行：一批题，每道题 $G$ 次 rollout，每次 rollout $K$ 个 reader，至多 $W_{\max}$ 波。目标是团队答对率
+\begin{equation}\label{eq:object:J}
+J(\theta)=\E_{x\sim\mu}\,\E_\theta\bigl[Y\mid x\bigr].
+\end{equation}
+
+\section{角色、正确输出的集合、被用到的角色}
+
+一道题需要若干块各自做对。第 $h$ 块连同负责它的 agent 叫角色 $h$，$h=1,\dots,H$，$H$ 随题目而变。
+
+在多跳问答里，角色 $h$ 就是第 $h$ 跳，负责它的是手里拿着这一跳支持段落的那个 reader，本稿叫它这一跳的持有者。手里没有任何支持段落的 reader 没有角色，它该做的是弃权。一批输出里八成以上来自没有角色的 reader（事实~\ref{fact:rivals}），不加处理时梯度主要由它们决定；推论~\ref{cor:weights} 给出各角色应占的权重。
+
+角色 $h$ 的正确输出的集合记作 $\Zset_h(x)$。在多跳问答里，$\Zset_h$ 是通过机检、并且卡片里带着第 $h$ 跳事实的输出。记
+\begin{equation}\label{eq:object:t}
+t_h=\ind{\text{角色 }h\text{ 在这次运行里至少有一条输出落在 }\Zset_h},\qquad p_h=\Prob(t_h=1).
+\end{equation}
+只有一波、每个角色只写一条输出时，$t_h=\ind{a_h\in\Zset_h}$。
+
+三类任务里这几样东西各是什么，列在下面。
+\begin{center}
+\small
+\begin{tabular}{p{0.11\textwidth}p{0.24\textwidth}p{0.27\textwidth}p{0.25\textwidth}}
+\toprule
+任务 & 角色做的一块 & 正确输出的集合 $\Zset_h$ & 最后一步 \\
+\midrule
+多跳问答 & 把一跳的事实写成卡片 & 通过机检且带着这一跳事实的输出 & 回答者读黑板写答案 \\
+数学题 & 算出一个中间量或证一条引理 & 与其他各块合起来能得到 $\gold$ 的输出 & 把各块合成最终答案 \\
+编程题 & 写一个函数或模块 & 与其他各块合起来能通过测试的输出 & 把各块拼成程序并运行测试 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{definition}[被最后一步用到的角色]\label{def:needed}
+设存在角色的一个子集 $\needed\subseteq\{1,\dots,H\}$ 和一个数 $s\in[0,1]$，使得
+\begin{equation}\label{eq:object:needed}
+\Prob\bigl(Y=1\mid t_1,\dots,t_H\bigr)=s\prod_{h\in\needed}t_h .
+\end{equation}
+称 $\needed$ 为被最后一步用到的角色集合，$s$ 为合成成功率。
+\end{definition}
+
+\section{两条假设}
+
+\begin{assumption}[连乘结构]\label{assume:product}
+式~\eqref{eq:object:needed} 对某个 $\needed$ 和某个 $s$ 成立；$s$ 不依赖 $(t_1,\dots,t_H)$，可以依赖 $\theta$。
+\end{assumption}
+
+$\needed=\{H\}$ 时它与记录的对照见事实~\ref{fact:onefactor}。$s$ 是对黑板取平均后的值，它随其他卡片的变化见事实~\ref{fact:rivals}。
+
+\begin{assumption}[独立]\label{assume:indep}
+\begin{enumerate}[label=(\alph*)]
+\item 给定题目和这一波开始时的黑板，同一波里不同 reader 的输出相互独立。
+\item 在题目的分布上，不同角色的 $t_h$ 相互独立。
+\end{enumerate}
+\end{assumption}
+
+(a) 由采样方式保证：每个 reader 的输出只依赖它自己的输入和随机种子。(b) 近似成立，每组只有 $3$ 到 $7$ 题（事实~\ref{fact:indephops}）。
+
+\begin{proposition}\label{prop:object:J}
+在假设~\ref{assume:product} 和假设~\ref{assume:indep}(b) 下，对角色数 $H$ 相同的一组题，
+\begin{equation}\label{eq:object:product}
+J=s\prod_{h\in\needed}p_h .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+对式~\eqref{eq:object:needed} 取期望并用 $t_h$ 相互独立：$J=\E[Y]=s\,\E\bigl[\prod_{h\in\needed}t_h\bigr]=s\prod_{h\in\needed}p_h$。
+\end{proof}
+
+这里的 $p_h$ 是对题目取平均后的值。各道题自己的成功率相差很大（事实~\ref{fact:icc}）；在假设~\ref{assume:indep}(b) 下这不影响式~\eqref{eq:object:product}，它决定的是同题重复采样能提供多少信息（定理~\ref{thm:within}、定理~\ref{thm:frailty}）。
+
+\section{两种结构}
+
+并行盲写：每个 reader 只凭题目和自己的证据写，最后一步只用到带最终答案的那一张卡片，$\needed=\{H\}$，$J=p_H\cdot s$。现在登记的结构允许后面几波看黑板，但量出来的行为属于这一种（事实~\ref{fact:onefactor}、事实~\ref{fact:blind}）。
+
+合成：最后一步要把每一块接起来才能得到答案，$\needed=\{1,\dots,H\}$，$J=s\prod_{h=1}^{H}p_h$。后一跳的持有者看到前一跳的结果再写、由几个中间量算出最终答案、由几个函数拼成通过测试的程序，都属于这一种。
+
+并行盲写里只有一个角色决定结果，记功容易，但答对率被“不看别人能不能把最后一跳写上板”封顶。合成结构没有这个顶，但需要的角色越多，团队结果里关于单个角色的信息越少（定理~\ref{thm:ceiling}）；它要学的“看到前一块的结果再做自己这一块”在现有运行里几乎不出现（事实~\ref{fact:guided}），现有记录不能用来训练或估计它（定理~\ref{thm:starve}）。
+
+\section{训练时能看到什么}
+
+训练时能观察到的全部信息记作 $\obs$：题目和每个 reader 的证据；每条输出的文本和机检结果；每一波结束时的黑板；回答者的最终答案和结果 $Y$；标准最终答案 $\gold$ 和它的别名；同一道题的其他 rollout 的上面这些量。$\obs$ 不包含逐跳标注：哪一段是哪一跳的支持段落，每一跳的子问题和子答案，哪个 reader 是哪一跳的持有者。$\Zset_h$ 和 $t_h$ 要用逐跳标注才能知道。
+
+\begin{quote}
+记功规则可以读 $\gold$，不能读逐跳标注。逐跳标注只用来测量一条记功规则有多准。
+\end{quote}
+
+团队结果 $Y$ 本来就是拿 $\gold$ 算出来的，用 $\gold$ 记功没有引入新的监督。数学题和编程题没有逐跳标注，一条要读逐跳标注的规则搬不过去。
+
+\begin{openitem}
+合成结构还没有运行过：凡是 $\needed$ 含多个角色的结论，都是在假设~\ref{assume:product} 和假设~\ref{assume:indep} 下推出并用精确枚举核对的，第~\ref{ch:predictions}~章把它们列成可检验的预测。
+\end{openitem}

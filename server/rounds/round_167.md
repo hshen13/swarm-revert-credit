@@ -1,0 +1,1 @@
+A68 timing and reporting are complete for all 11 available checkpoints. Stage 2B remains on hold under A49, and no eligible GPU work is pending. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

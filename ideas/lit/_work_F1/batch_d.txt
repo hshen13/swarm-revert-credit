@@ -1,0 +1,34 @@
+=== d2 200 "predict" "own" benchmark score language model self-assessment
+2610.19176 | 13 October, 2026 |  | Learning from Self-Generated Responses: Reliability--Uncertainty Self-Distillation for Reasoning
+=== d3 200 "self-prediction" language models
+2611.28632 | 21 November, 2026 |  | Self-prediction residuals improve single-pass detection of wrong-object boxes in grounded vision-language models
+2610.20592 | 14 October, 2026 |  | GeoThinker-$F$: Endogenous Predictive World Representations for Fast Spatial Intelligence
+2609.17251 | 15 September, 2026 |  | Persistent Recurrent Memory Between Transformer Layers - Improves Language Model Generalization
+2609.09899 | 9 September, 2026 |  | Strangers to Themselves: What Language Models Say About Themselves Is Generic
+2608.12719 | 28 September, 2026 |  | Error-Aware Reverse Auction Mechanism for Large Language Model Routing
+2604.19809 | 15 April, 2026 |  | MIRROR: A Hierarchical Benchmark for Metacognitive Calibration in Large Language Models
+2604.03253 | 11 March, 2026 |  | Self-Execution Simulation Improves Coding Models
+2601.13155 | 13 October, 2026 |  | Probe and Skip: Self-Predictive Token Skipping for Efficient Long-Context LLM Inference
+2510.24285 | 28 October, 2025 |  | ViPER: Empowering the Self-Evolution of Visual Perception Abilities in Vision-Language Model
+2510.03259 | 30 May, 2026 |  | Verifying Meta-Awareness via Predictive Rewards in Reasoning Models
+2310.08309 | 12 October, 2023 |  | Not All Demonstration Examples are Equally Beneficial: Reweighting Demonstration Examples for In-Context Learning
+2203.06125 | 27 January, 2023 |  | Protein Representation Learning by Geometric Structure Pretraining
+=== d4 200 "cross-prediction" language models
+2509.24262 | 21 October, 2025 |  | LAMP-PRo: Label-aware Attention for Multi-label Prediction of DNA- and RNA-binding Proteins using Protein Language Models
+=== d5 200 "which tasks" "own" capabilities language models predict
+=== d6 200 "capability self-knowledge"
+2604.04788 | 19 July, 2026 |  | From Sycophancy to Deception: A Unified Taxonomy for LLM Spontaneous Misalignment
+=== d7 200 "self-knowledge" capabilities benchmark LLM predict accuracy
+=== d8 200 "metacognition" "benchmark-level" OR "task-level" language models own accuracy
+2611.32940 | 24 November, 2026 |  | Do Vision-Language Models Know Their Own Visual Weaknesses? Probing Capability-Level Metacognition
+2610.26793 | 19 October, 2026 |  | SOMA: Continuous Monitoring and Intervention for System Two Reasoning with System One Models
+2609.33886 | 29 September, 2026 |  | LLMs learn different forms of metacognition when trained to predict their own accuracy
+2605.17292 | 17 May, 2026 |  | MetaCogAgent: A Metacognitive Multi-Agent LLM Framework with Self-Aware Task Delegation
+2605.13414 | 7 November, 2026 |  | TRIAGE: Evaluating Prospective Metacognitive Control in LLMs under Resource Constraints
+2602.13280 | 5 May, 2026 |  | BEAGLE: Behavior-Enforced Agent for Grounded Learner Emulation
+2602.00103 | 24 January, 2026 |  | Autonomous Multi-Agent AI for High-Throughput Polymer Informatics: From Property Prediction to Generative Design Across Synthetic and Bio-Polymers
+2510.05126 | 18 June, 2026 |  | Generalization of Fine-Tuned Uncertainty Communication and Metacognition in Large Language Models
+2509.13237 | 16 September, 2025 |  | Metacognitive Reuse: Turning Recurring LLM Reasoning Into Concise Behaviors
+2507.00092 | 30 June, 2025 |  | Thinking About Thinking: SAGE-nano's Inverse Reasoning for Self-Aware Language Models
+2410.13392 | 6 June, 2025 |  | Judgment of Learning: A Human Ability Beyond Generative Artificial Intelligence
+=== d9 200 "self-assessment" "other models" language models predict

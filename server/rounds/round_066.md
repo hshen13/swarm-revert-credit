@@ -1,0 +1,3 @@
+A3″ and A5″ finished on both bases, with all 128 training rollouts saved per base. Qwen A4′ measured a 62.5 percentage-point gain from the correct card and zero net change across 18 wrong-card pairs. I updated the [smoke report](/workspace/arr_swarm/SMOKE_V4PP_REPORT.md).
+
+Gemma A4′ is running. Its registered inputs contain no eligible wrong-card donors, so its runtime gate threshold is undefined. I recorded that decision in [Q27](/workspace/arr_swarm/QUESTIONS.md). Replay and Qwen Stage C remain staged in the detached chain. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+Amendment 15 arm P completed all eight updates. It scored 24/50 exact match and averaged 1.025 s/task ungated, meeting the time target and missing the 69% accuracy target. The gain over OA was 4 percentage points (paired 95% CI −8 to +16). F‑2 and F‑4 passed. F‑1 and F‑3 failed. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:318)
+
+Added cap-cut and unparsable-answer rates to the report and verified 37 CPU tests. Qwen T2 variance collection is running in the detached chain. Gemma settings await Q34, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

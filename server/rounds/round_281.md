@@ -1,0 +1,3 @@
+Amendment 25 is complete. F-GU finished all eight updates and scored 17/50 exact match on dev50 and 96/300 on H300. X2 passed. Across the amendment, 11 of 16 registered predictions passed, and the runs used 8.55 of the 24 GPU-hours allotted. [Report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1036) · [Machine-readable results](/workspace/arr_swarm/results/report_data.json)
+
+Stage 2B remains on hold under A49. The driver is at `WAITING_GPU`. [STATE.md](/workspace/arr_swarm/STATE.md)

@@ -1,0 +1,1 @@
+A68 timing is complete and recorded in both reports. A49 keeps Stage 2B on hold because the pilot reached its cap before completing the required measurements. No GPU work was eligible. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

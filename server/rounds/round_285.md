@@ -1,0 +1,1 @@
+Amendment 26 E5a is staged and waiting for the reproduction job to release the shared GPU lock. E5b awaits the E5a report and registered training predictions. Recorded `WAITING_GPU` in [STATE.md](/workspace/arr_swarm/STATE.md).

@@ -1,0 +1,228 @@
+% Appendix C. Baseline mapping (BASELINES_REPORT.md "Deviations" table; reproduction cards baselines/CARD_*.md on the
+% server) and the one-step-per-batch runs of Amendment 19.
+\section{Reproduced Baselines}
+\label{app:baselines}
+
+Each method was reimplemented from its paper and official code, tested on toy cases on the CPU, and mapped to the
+swarm as follows. All share the runtime, tasks, rollouts and clipped loss of Section~\ref{sec:method}.
+
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item \textbf{MAGRPO}: team EM minus the task-group mean on every reader and answerer output; four aligned
+trajectories replace the paper's recursive joint tree.
+\item \textbf{CCPO}: per-reader counterfactual margins, normalized by a running scale and centered per task and
+reader, with a solo final answerer on an empty board as the reference.
+\item \textbf{SHARP}: Shapley-style removal credit plus the team outcome and a process term; the card check supplies the
+process term and worker masking follows the router.
+\item \textbf{MaxRL}: the maximum-likelihood objective with four trajectories per task.
+\item \textbf{Dr.\,MAS}: per-agent normalized team advantage; penalties apply to format failures only.
+\item \textbf{MAPPO}: a centralized value head on the shared adapter, with the question and the board before the wave
+as state.
+\item \textbf{COSAC}: counterfactual credit from a ridge model of held versus replaced outputs, normalized open-answer
+bins, dual clip 3.
+\item \textbf{C3}: counterfactual continuations from the shared trace under the swarm runtime.
+\item \textbf{AT-GRPO}: per-agent, per-turn grouping; one path is selected at training time and evaluation samples
+without selection.
+\item \textbf{LEAD-RL}: a rubric judge, the frozen base with the reference answer, gates each reader's team advantage
+using the board before the wave and the reader's evidence.
+\item \textbf{GRPO, one agent}: the full-evidence single-agent runtime with four completions per task.
+\end{itemize}
+
+\paragraph{One optimizer step per batch.} Table~\ref{tab:onestep} lists the runs that followed the papers' schedule of
+one step per batch, eight steps in total. Four of the five end within two correct answers of the untrained swarm
+(17). Dr.\,MAS collapsed to silence in that run because content rejections were counted as invalid actions; its rerun
+penalizes format failures only and runs under the equal-step protocol.
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Rule & Update & EM & Fill $\rho$ \\
+\midrule
+MAGRPO & 8 & 0.36 & 3/41 \\
+C3 & 4$^\dagger$ & 0.32 & 5/41 \\
+Dr.\,MAS (rejections as invalid) & 8 & 0.06 & 0/50 \\
+AT-GRPO & 8 & 0.38 & 6/38 \\
+LEAD-RL & 8 & 0.38 & 3/42 \\
+\bottomrule
+\end{tabular}
+\caption{Baselines at one optimizer step per update, on the same 50 development questions. $^\dagger$Stopped by the
+compute cap.}
+\label{tab:onestep}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/holder_rate.pdf}
+\caption{Share of wave-1 holders that write the exact span of their hop, in the training rollouts of each update.
+MAPPO and AT-GRPO draw one rollout for each of 64 tasks; the others share 16 tasks per update.}
+\label{fig:holder}
+\end{figure}
+
+\paragraph{Training statistics.} Table~\ref{tab:credit} reads the saved credits of each run under the equal-step
+protocol (Section~\ref{sec:results}).
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Method & \shortstack{Constant\\tasks} & \shortstack{Positive\\updates} & \shortstack{Exact\\share} \\
+\midrule
+MAGRPO & 7--13 & 5/8 & 0.34 \\
+CCPO & 10--14 & 6/8 & 0.44 \\
+SHARP & 9--12 & 6/6 & 0.44 \\
+MaxRL & 8--13 & 7/8 & 0.36 \\
+Dr.\,MAS & 7--12 & 6/8 & 0.30 \\
+MAPPO & n/a & 8/8 & 0.31 \\
+AT-GRPO & n/a & 5/6 & 0.34 \\
+LEAD-RL & 7--14 & 8/8 & 0.32 \\
+COSAC & 10--14 & 3/3 & 0.38 \\
+revert credit & 10--15 & 8/8 & 0.56 \\
+\bottomrule
+\end{tabular}
+\caption{Training statistics. Constant tasks: tasks of 16 per update whose four rollouts share one EM. Positive
+updates: holder exact spans received positive summed credit. Exact share: mean over updates 2 to 7 or those run.}
+\label{tab:credit}
+\end{table}
+
+% Table tab:seeds: TRAIN_A13_REPORT.md "Amendment 33 / X2" (recorded 2026-12-11T05:22Z); seed k changes only the
+% rollout sampling seed (+1000(k-1)); pooled intervals average over seeds within each question, 10,000 resamples.
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Development (50)} & \multicolumn{3}{c}{Held-out (300)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Seed & revert & CCPO & SHARP & revert & CCPO & SHARP \\
+\midrule
+1 & 0.50 & 0.38 & 0.40 & 0.413 & 0.363 & 0.380 \\
+2 & 0.46 & 0.40 & 0.36 & 0.420 & 0.363 & 0.390 \\
+3 & 0.52 & 0.28 & 0.40 & 0.413 & 0.367 & 0.370 \\
+\midrule
+mean & 0.493 & 0.353 & 0.387 & 0.416 & 0.364 & 0.380 \\
+\bottomrule
+\end{tabular}
+\caption{EM of three training seeds; a seed changes only the sampling of rollouts. CCPO's third seed is evaluated
+after 6 updates and every SHARP seed after 4, where the 4 GPU-hour budget ended them.}
+\label{tab:seeds}
+\end{table}
+
+\paragraph{Three seeds.} Table~\ref{tab:seeds} repeats revert credit, CCPO and SHARP with two more rollout seeds. On
+the held-out questions every seed of revert credit (0.413 to 0.420) scores above every seed of CCPO and SHARP (0.363
+to 0.390). Averaging each question over seeds, revert credit leads CCPO by $+0.051$ [$+0.009$, $+0.093$] and SHARP by
+$+0.036$ [$-0.007$, $+0.077$]. The woken holders of the new seeds write the exact span in 32\% of cases under revert
+credit and in 4\% to 7\% under CCPO and SHARP. Revert credit's third seed finished its 8 updates in 0.84 GPU-hours;
+CCPO's second seed used 3.1 GPU-hours for 8 updates, and SHARP's seeds 3.2 to 3.3 for 4.
+
+\paragraph{The synchronized score has the predicted cost.} $\ssync$ gives no credit to an answer the board does not
+carry, so the answerer stops guessing: EM without the last hop falls from 6 of 39 tasks to 0 of 19, a trade that
+pays because the last hop now reaches the board in most tasks. The answerer is also less distracted by extra cards: removing every card that carries no hop from 83 final boards raised a fixed answerer's EM,
+averaged over eight sampled answers per board, from 0.773 to 0.875, and under revert credit this cost per card fell from 0.029 to 0.010 between updates 4 and 8.
+
+\paragraph{Rescored and rerun credit.} Removing a card changed the next-wave output of 22.7\% of the readers
+it did not wake, the part of Proposition~\ref{prop:revert} that the runtime violates. On the 88 replayed training
+cards with nonzero rerun credit, rescored and rerun credit share their sign on 92\% (Spearman 0.84). A second audit
+drew 300 cards uniformly from the held-out rollouts of revert credit and reran each four times with fresh samples.
+On the 169 with nonzero rerun credit the two share their sign on 79\% (Spearman 0.67); they differ by 0.032 on
+average, against a standard deviation of 0.015 across reruns. Over the 300 cards, the LoRA gradients the two credits
+give have cosine 0.37 and norm ratio 1.08. Sign agreement is 81\% on cards whose removal changes the answerer's
+\texttt{MORE} decision, 100\% on cards whose reader was woken by several values, and 52\% on cards whose removal
+re-admits a suppressed duplicate.
+
+\section{HotpotQA}
+\label{app:hotpot}
+
+% Source: server GRID_REPORT.md "Amendment 33 X3 · HotpotQA on Qwen3.5-9B" (round 447, 2026-12-11 19:51Z);
+% training GPU-lock seconds from rounds 442-446 (S 1.637 h, CCPO 3.477 h at u6, MAGRPO 3,133 s, SHARP 14,388 s at u5,
+% MaxRL 7,821 s). Paired intervals: 10,000 resamples over the 300 held-out questions.
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcccccccc}
+\toprule
+& & Dev. (50) & \multicolumn{4}{c}{Held-out (300)} & \multicolumn{2}{c}{Woken: exact} & \\
+\cmidrule(lr){3-3}\cmidrule(lr){4-7}\cmidrule(lr){8-9}
+& Method & EM & EM & $\Delta$EM & Wave 1 & s\,/\,question & Bridge & Comp. & GPU-h \\
+\midrule
+\multirow{3}{*}{One agent} & direct answer & 0.64 & 0.517 & & & 0.35 & & & \\
+ & default thinking & 0.68 & 0.577 & & & 4.04 & & & \\
+ & long thinking & 0.68 & 0.59$^\S$ & & & 82.6 & & & \\
+\midrule
+\multirow{6}{*}{Swarm} & untrained & 0.54 & 0.453 & & 0.437 & 1.77 & 16/188 & 1/62 & \\
+ & MAGRPO & 0.58 & 0.503 & $+0.050$ {\scriptsize[$+0.000$, $+0.100$]} & 0.483 & 2.61 & 23/232 & 2/74 & 0.87 \\
+ & CCPO$^\dagger$ & 0.62 & 0.470 & $+0.017$ {\scriptsize[$-0.037$, $+0.073$]} & 0.457 & 2.48 & 15/181 & 2/60 & 3.48 \\
+ & SHARP$^\dagger$ & 0.62 & 0.520 & $+0.067$ {\scriptsize[$+0.017$, $+0.120$]} & 0.513 & 2.29 & 14/267 & 2/82 & 4.00 \\
+ & MaxRL & 0.58 & 0.500 & $+0.047$ {\scriptsize[$-0.003$, $+0.097$]} & 0.487 & 2.70 & 19/222 & 2/73 & 2.17 \\
+ & revert credit (ours) & 0.62 & 0.500 & $+0.047$ {\scriptsize[$-0.003$, $+0.097$]} & 0.480 & 2.53 & 105/314 & 11/96 & 1.64 \\
+\bottomrule
+\end{tabular}
+\caption{Qwen3.5-9B on HotpotQA, distractor setting, each trained method with its MuSiQue settings. $\Delta$EM:
+change from the untrained swarm, paired 95\% bootstrap intervals. Wave 1: EM with the answerer reading the board
+after wave 1 alone. Woken: held-out holders of a supporting paragraph woken by the board, and how many post the
+exact answer, on the 235 bridge and 65 comparison questions. GPU-h: training. $^\dagger$The 4 GPU-hour budget ended CCPO
+after 6 updates and SHARP after 5. $^\S$First 100 held-out questions.}
+\label{tab:hotpot}
+\end{table*}
+
+\paragraph{Setup.} In HotpotQA's distractor setting each question comes with ten paragraphs, two of which support the
+answer~\citep{arx180909600}. Readers 1 to 10 hold one paragraph each and readers 11 to 16 hold none; one agent reads
+all ten. Revert credit, CCPO, MAGRPO, SHARP and MaxRL train on a fixed schedule of 128 questions, every rollout
+starting from an empty board, with their MuSiQue hyperparameters and the same 8 updates of 8 optimizer steps or
+4 GPU-hours. Supporting-fact titles label woken holders at evaluation only.
+
+\paragraph{Results.} Table~\ref{tab:hotpot} gives the comparison. On bridge questions, woken holders of a supporting
+paragraph post the exact answer in 105 of 314 cases under revert credit, against 14 to 23 of 181 to 267 under the
+four published methods and 16 of 188 untrained; on comparison questions they do so in 11 of 96 cases against at
+most 2.
+The answer here is mostly posted in wave 1: later waves add 0.007 to 0.020 EM under every swarm, so the five trained
+swarms differ mainly in what wave 1 posts and reach 0.470 to 0.520 EM against 0.453 untrained. Revert credit
+completes its 8 updates in 1.64 GPU-hours.
+
+\section{A second base model}
+\label{app:qwen38}
+
+% Source: server GRID_REPORT.md "Amendment 33 X4 · MuSiQue on Qwen3.8-27B" (2026-12-13 02:37Z); training GPU-lock
+% seconds from STATE rounds 451 (S 32,594 s, 8 updates) and 456 (CCPO 40,670 s, 5 updates); no-answer shares from the
+% report's unparsable column; S minus default thinking from per-question EM in results/a33/X4/evaluation
+% (10,000 resamples, seed 20261207): +0.010 [-0.047, +0.070].
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcccccccc}
+\toprule
+& & Dev. (50) & \multicolumn{5}{c}{Held-out (300)} & Woken & \\
+\cmidrule(lr){3-3}\cmidrule(lr){4-8}\cmidrule(lr){9-9}
+& Method & EM & EM & $\Delta$EM & Wave 1 & No answer & s\,/\,q. & exact & GPU-h \\
+\midrule
+\multirow{3}{*}{One agent} & direct answer & 0.44 & 0.450 & & & 0.360 & 11.8 & & \\
+ & default thinking & 0.52 & 0.473 & & & 0.353 & 23.6 & & \\
+ & long thinking & 0.58 & 0.61$^\S$ & & & 0.090 & & & \\
+\midrule
+\multirow{3}{*}{Swarm} & untrained & 0.36 & 0.297 & & 0.253 & 0.257 & 4.70 & 0.107 & \\
+ & CCPO$^\dagger$ & 0.34 & 0.460 & $+0.163$ {\scriptsize[$+0.107$, $+0.220$]} & 0.410 & 0.073 & 5.37 & 0.166 & 11.30 \\
+ & revert credit (ours) & 0.40 & 0.483 & $+0.187$ {\scriptsize[$+0.123$, $+0.250$]} & 0.470 & 0.000 & 4.15 & 0.221 & 9.05 \\
+\bottomrule
+\end{tabular}
+\caption{Qwen3.8-27B on MuSiQue, each trained method with its Qwen3.5-9B settings. $\Delta$EM: change from the
+untrained swarm, paired 95\% bootstrap intervals. Wave 1: EM with the answerer reading the board after wave 1 alone.
+No answer: share of held-out questions without a parsable answer; one agent writes at most 512, 1,024 and 8,192
+tokens. Woken exact: share of woken holders that post the exact span of their hop. GPU-h: training.
+$^\dagger$The 12 GPU-hour budget ended CCPO after 5 updates. $^\S$First 100 held-out questions.}
+\label{tab:qwen38}
+\end{table*}
+
+\paragraph{Setup.} Revert credit and CCPO train Qwen3.8-27B with the schedule, hyperparameters and 8 updates of 8
+optimizer steps used for Qwen3.5-9B, within 12 GPU-hours each. To fit the larger model on one GPU, serving and
+training run as separate phases, with gradient checkpointing. Evaluation uses the same 50 development and 300
+held-out questions, with a fresh engine per checkpoint.
+
+\paragraph{Results.} Revert credit raises held-out EM from 0.297 to 0.483 in 9.05 GPU-hours, and CCPO reaches 0.460
+after the 5 updates its budget allowed. Most of the gain is present after wave 1 (0.470 against 0.253 untrained).
+Part of it is answer format: the trained swarm gives a parsable answer to every held-out question and the untrained
+swarm to 74\% of them. Woken holders post the exact span of their hop in 22\% of cases under revert credit, against
+17\% under CCPO and 11\% untrained. The trained swarm takes 4.2~s per question. One agent with default thinking takes
+23.6~s and scores 0.473 ($+0.01$ [$-0.05$, $+0.07$] for the swarm); this model often writes past the one-agent token
+limits, and direct answer and default thinking leave 36\% of held-out questions without an answer.

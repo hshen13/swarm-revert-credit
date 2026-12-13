@@ -1,0 +1,1 @@
+Qwen3.8 CCPO completed update 1 with eight optimizer steps. The detached job saved update 2’s rollouts and advantages and is replaying them under the GPU lock. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

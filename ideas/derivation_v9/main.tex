@@ -1,0 +1,66 @@
+\input{preamble}
+
+% a chapter that is not written yet shows up as a visible placeholder instead of stopping the build
+\newcommand{\chapterfile}[1]{\InputIfFileExists{#1}{}{\chapter{（缺文件）}\texttt{\detokenize{#1}}}}
+
+\title{\bfseries Agent swarm 做这些任务，应该如何做强化学习\\[0.4em]\Large 推导稿 v15：目标、记功、更新，单卡并发与 KV cache，接力情形与速度，为什么和单个 agent 拉不开}
+\author{FastCodeGeass 项目内部推导}
+\date{2026 年 11 月 30 日}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\chapterfile{ch00_overview}
+
+\part{问题与数据}
+\chapterfile{ch01_object}
+\chapterfile{ch02_data}
+\input{ch02b_gpu_facts}
+
+\part{现有做法能走多远}
+\chapterfile{ch03_pg}
+\chapterfile{ch04_ceilings}
+\chapterfile{ch05_difference}
+
+\part{目标的分解与成功后验}
+\chapterfile{ch06_logj}
+\chapterfile{ch07_em}
+\chapterfile{ch08_estep}
+
+\part{做对的证据从哪里来}
+\chapterfile{ch09_erasure}
+\chapterfile{ch10_pooling}
+\chapterfile{ch11_critic}
+\chapterfile{ch12_construct}
+
+\part{更新、探索与三类任务}
+\chapterfile{ch13_update}
+\chapterfile{ch14_explore}
+\chapterfile{ch15_qa}
+\chapterfile{ch16_math}
+\chapterfile{ch17_code}
+
+\part{单卡：并发与 KV cache}
+\chapterfile{ch19_concurrency}
+\chapterfile{ch19b_kvcache}
+\chapterfile{ch19c_budget}
+
+\part{接力：需要强化学习的情形}
+\chapterfile{ch23_relay}
+\chapterfile{ch24_verdict}
+\chapterfile{ch25_speed}
+\chapterfile{ch26_gap}
+
+\part{基线、预测与位置}
+\chapterfile{ch22_baselines}
+\chapterfile{ch18_dynamics}
+\chapterfile{ch20_predictions}
+\chapterfile{ch21_related}
+
+\appendix
+\chapterfile{app_a_proofs}
+\chapterfile{app_b_checks}
+\chapterfile{app_c_measurements}
+
+\end{document}

@@ -1,0 +1,1 @@
+Amendment 33 X3 HotpotQA MAGRPO finished eight updates in 0.870 GPU-lock hours. Its checkpoint awaits evaluation. SHARP saved update 3, and the detached chain continues through MaxRL and X3 evaluation. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

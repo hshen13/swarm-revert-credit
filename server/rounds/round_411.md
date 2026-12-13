@@ -1,0 +1,1 @@
+Amendment 31’s initial Qwen3.5-9B runs are staged and await the A79 GPU release marker. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

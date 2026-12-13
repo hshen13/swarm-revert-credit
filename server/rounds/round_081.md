@@ -1,0 +1,3 @@
+Applied A45. Pilot part 20 is still running. The detached handoff now puts Qwen D0 and D1 before A6, followed by the Gemma A4′ follow-up and Gemma Stage D.
+
+A6 is configured to use I8‴ on development items 51–100 across the three larger bases. All 67 CPU tests passed, and a CPU fixture verified routing, reference reuse, resume behavior, and report labels. GPU verification is pending. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

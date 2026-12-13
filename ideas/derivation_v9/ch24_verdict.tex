@@ -1,0 +1,104 @@
+\chapter{只能验证或打分时：证据、学习信号、宽度怎么用}\label{ch:verdict}
+
+\begin{essence}
+中间一块做对没有，只有链验证能给确定的结论。其余三种证据各解释一到四成的方差，要合成评论家；校准只能用“验证它的那一端没有读过它”的样本。
+
+从一个情形自己采样得到的信号是 $q(1-q)$ 乘一个有界向量。总是错的情形靠采样学不动，正样本要从外面来。
+
+$16$ 个槽位是多分几份证据，还是同一份多写几次，两个模型给出的答案不同。
+\end{essence}
+
+\section{四种证据}
+
+式~\eqref{eq:relay:coef} 需要每条输出做对的后验 $c_i$。最后一块可以直接对照标准答案，中间各块只有下面这些。
+
+\begin{center}
+\small
+\begin{tabular}{p{0.17\textwidth}p{0.27\textwidth}p{0.44\textwidth}}
+\toprule
+证据 & 需要什么 & 已测到的 \\
+\midrule
+链验证 & 后面各块都接上并到达标准答案 & 靠前各跳的卡片现在通过 $3/12$ 和 $6/16$，最后一跳不在板上时为零（事实~\ref{fact:verify}） \\
+反推的值 & 含标准答案的段落唯一，且它的标题就是键 & 查准 $10/12$、$8/9$、$22/60$，查全 $0.27$ 到 $0.40$；最后一跳不在板上时 \qwen{} 仍有 $6/15$ 和 $12/54$，\gemma{} 是 $0/9$（事实~\ref{fact:hindsight}） \\
+同一观测多次采样是否一致 & 同一份证据写几次 & reader 的卡片：只出现一次的 $0.13$ 带着需要的事实，四次都出现的 $0.52$，解释方差 $0.108$（事实~\ref{fact:agree}） \\
+机检 & 无 & 解释方差 $0.246$ 和 $0.387$（事实~\ref{fact:credits}） \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+链验证通过的记 $c_i=1$，前提是带键的卡片把误通过压下去。其余三种只是特征：并入 $\phi$，由评论家给出 $c(\phi)$（定理~\ref{thm:critic}）。合成之后能解释多少方差，要拟合之后才知道。
+
+接力情形下校准要多一条限制。命题~\ref{prop:calib} 要求一条输出是否被验证不依赖它自己对不对之外的东西；后面的块读过这张卡时这不成立，读到对的卡片更容易接上，被验证的机会也更大（备注~\ref{ch09:rem:reads}）。所以校准只用这样的样本：验证它的那一端没有读过它，即别的 rollout 的后继、从注入的黑板开始的后继，或反推的值。
+
+\section{学习信号在哪些情形里}
+
+\begin{proposition}[一个情形自己的信号]\label{prop:signal}
+固定一个观测 $o$，$q(o)=\Prob(\text{做对}\mid o)$。则
+\[
+\nabla_\theta q(o)=q(o)\bigl(1-q(o)\bigr)\,\Bigl(\E[\score\mid\text{对},o]-\E[\score\mid\text{错},o]\Bigr).
+\]
+得分函数的范数不超过 $\bar s$ 时，$\|\nabla_\theta q(o)\|\le 2\bar s\,q(o)(1-q(o))$。
+\end{proposition}
+\begin{proof}
+$\nabla q=\E[\ind{\text{对}}\score]=q\,\E[\score\mid\text{对}]$，又 $\E[\score]=0$ 给出 $q\,\E[\score\mid\text{对}]+(1-q)\E[\score\mid\text{错}]=0$，两式合起来\chk{S31}。
+\end{proof}
+
+这是从这个情形自己采样、对 $q$ 无偏的任何记功能得到的信号的上界。对情形取平均，它正比于 $\E_o[q(1-q)]$，也就是定理~\ref{thm:within} 里那个 $1-\icc$：同一道题同一个 reader 的第一波，观测相同，$\icc$ 近似是事实~\ref{fact:icc} 的组内相关。功劳记得准，决定的是有信号的情形里哪些输出被强化。
+
+$q\approx0$ 的情形靠这种信号学不动。它们的正样本要从外面来：构造的目标（命题~\ref{prop:construct}），换证据的划分或用慢速模式（第~\ref{ch:explore}~章），或者别的情形上的更新通过共用的参数带动。注入造出的是新的情形，其中的 $q$ 落在哪里没有数据。
+
+\section{宽度怎么用：多分几份，还是同一份多写几次}
+
+$K$ 个槽位可以分成 $n$ 份证据、每份写 $m$ 次，$nm=K$。同一份的 $m$ 次是同一个观测下的独立样本（引理~\ref{lem:conc:baseline}），提示完全相同。多分几份提高单次写对的概率，同一份多写几次提高至少一次上板的概率，后者受相关限制（定理~\ref{thm:frailty}）。
+
+\begin{prediction}
+$16$ 个槽位，最后一跳的事实在第一波上板的比例。$16$ 份各一次是实测\meas{A2}；$4$ 份各四次是用 $K=4$ 的实测单次比例和假定的相关 $\icc$ 按贝塔二项算出的\chk{S32}，不是测量。
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & $16\times1$（实测） & $K=4$ 单次（实测） & $4\times4$，$\icc=0.5$ & $\icc=0.65$ & $\icc=0.8$ \\
+\midrule
+\qwen  & 0.30 & 0.12 & 0.23 & 0.19 & 0.16 \\
+\gemma & 0.40 & 0.30 & 0.51 & 0.44 & 0.38 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{prediction}
+
+\qwen{} 上多分几份更好，对表里的相关都成立。\gemma{} 上两种分法接近，哪个好取决于相关，而 \gemma{} 的相关和 $K=4$ 下的相关都没有量过。结论取决于单次比例随份数涨得多快；直接各跑一组就能定。
+
+同一份多写的几次还有两个用处：训练时它们是同一观测下的对照组，提示只算一次，按命题~\ref{prop:G} 这是同题多采最便宜的地方，也是 AT-GRPO 的分组（第~\ref{ch:baselines}~章）；它们之间是否一致是评论家的特征。
+
+\section{数学和编程}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.15\textwidth}p{0.24\textwidth}p{0.24\textwidth}p{0.24\textwidth}}
+\toprule
+ & 多跳问答 & 数学 & 编程 \\
+\midrule
+一块 & 一跳的事实 & 一个子结论 & 一个函数 \\
+被检查、可显示的内容 & 键和值 & 写明的子结论 & 签名和说明 \\
+末端的检查 & 答案匹配 & 答案匹配 & 测试 \\
+已有的测量 & 第~\ref{ch:data}~章 & 最终答案的一致性（事实~\ref{fact:agree}） & 无 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+定理~\ref{thm:relay} 对三类任务都成立，它只用到接口充分。“做对的内容只有一种”是问答的性质：数学的一个子结论、编程的一个函数可以有多种正确写法，$\Delta^{+}$ 那一项要对正确内容的集合求和，集合内部价值不同时又出现命题~\ref{prop:usability} 的那种项。数学题上，接口充分要求后面的 agent 只看写明的子结论、不看推理过程，这样丢掉多少有用的信息没有测过；中间一块的链验证要靠跨 rollout 重组，它需要的机器合成能不能执行还没有定（命题~\ref{prop:recombine}）。
+
+\section{对更新规则的改动}
+
+算法~\ref{alg:update} 在接力情形下改五处。
+\begin{enumerate}
+\item 显示（运行结构）。后面各波和回答者的提示里只放卡片上被检查的字段。
+\item 采样（第 1 步）。槽位有余时，同一份证据写 $m$ 次。
+\item 取证（第 3 步）。评论家的特征加上：答案片段是否等于反推的值；同一观测的 $m$ 次里有几次与它一致。
+\item 校准（第 7 步）。只用验证的那一端没有读过它的样本。
+\item 损失（第 5 步）。$\Delta^{-}$ 量出来之后，加上式~\eqref{eq:relay:extra}。
+\end{enumerate}
+
+\begin{openitem}
+没有数据的量：引导情形下的 $q^{\Gamma}_h$；做对的卡片之间下游成功率的差别；$\Delta^{-}$。往已保存的黑板上加一张错卡、只调回答者，量到的是错卡对回答者选择的影响；它误导下一个 reader 的那部分，和前两个量一样要等带键的卡片跑出来。
+\end{openitem}

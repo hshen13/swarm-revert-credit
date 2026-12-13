@@ -1,0 +1,3 @@
+Qwen R1 timed out during its second update. Both rollout batches and the first checkpoint are saved. The [smoke report](/workspace/arr_swarm/SMOKE_REPORT.md) records the failure and the measurements from the completed update. All 16 CPU tests passed.
+
+Qwen R2 is running within the remaining smoke budget. Completed jobs used 9.73 of 10 GPU-hours. Q14 and Q15 remain open, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

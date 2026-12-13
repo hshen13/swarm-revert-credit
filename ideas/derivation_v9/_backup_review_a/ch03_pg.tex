@@ -1,0 +1,202 @@
+\chapter{策略梯度恒等式：记功有多少自由度}\label{ch:pg}
+
+\begin{essence}
+对任何不依赖这条输出自己的 $b_i$，$\nabla_\theta J=\E\bigl[\sum_i(Y-b_i)\,\score(a_i\mid o_i)\bigr]$。
+逐条输出来看，期望梯度不变的记功恰好是 $\E[A_i\mid o_i,a_i]=U_i(o_i,a_i)-\beta_i(o_i)$ 的那一类；其中逐项方差最小的只依赖 $(o_i,a_i)$。
+连乘结构下它是 $(J/p_h)(t_h-p_h)$，团队结果的方差里与角色 $h$ 有关的一份占 $\odds(J)/\odds(p_h)$。
+\end{essence}
+
+\section{恒等式}
+
+一次运行里的输出按波次排成 $a_1,\dots,a_n$。对第 $i$ 条输出，把下面这些量合起来记作 $\mathrm{pre}(i)$：题目 $x$，它之前各波的全部输出，同一波里别的 reader 的输出，回答者此前各次的回答。观测 $o_i$ 是 $\mathrm{pre}(i)$ 的函数；第 $i$ 条输出存在与否也是 $\mathrm{pre}(i)$ 的函数（第~\ref{ch:object}~章的结束规则）。由式~\eqref{eq:object:density} 和假设~\ref{assume:indep}(a)，给定 $\mathrm{pre}(i)$ 时 $a_i$ 的分布就是 $\pol(\cdot\mid o_i)$。
+
+\begin{theorem}[策略梯度恒等式]\label{thm:pg}
+设 $b_i$ 是 $\mathrm{pre}(i)$ 的函数，也可以再依赖一个随机量 $\xi_i$，只要给定 $\mathrm{pre}(i)$ 时 $\xi_i$ 与 $a_i$ 条件独立。同一道题的其他 rollout 是这样的量：给定题目时它们与这次运行独立。则
+\begin{equation}\label{eq:pg:main}
+\nabla_\theta J=\E\Bigl[\sum_{i=1}^{n}\bigl(Y-b_i\bigr)\,\score(a_i\mid o_i)\Bigr].
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+第一步，$b_i\equiv 0$ 的情形。输出、回答的长度和波数都有上限，$J=\sum_{\tau}\Prob_\theta(\tau)\,Y(\tau)$ 是有限和，可以逐项求导。式~\eqref{eq:object:density} 里只有 $\prod_i\pol(a_i\mid o_i)$ 依赖 $\theta$，所以
+\[
+\nabla_\theta\Prob_\theta(\tau)=\Prob_\theta(\tau)\sum_{i=1}^{n}\score(a_i\mid o_i),
+\qquad
+\nabla_\theta J=\E\Bigl[Y\sum_{i=1}^{n}\score(a_i\mid o_i)\Bigr].
+\]
+
+第二步，基线项的期望为零。把对 $i$ 的求和写成对全部可能位置（第几波、哪个 reader）的求和，每一项乘上“这个位置有输出”的示性函数，它是 $\mathrm{pre}(i)$ 的函数。对有输出的位置，
+\[
+\E\bigl[\score(a_i\mid o_i)\,\big|\,\mathrm{pre}(i)\bigr]=\sum_{a}\pol(a\mid o_i)\,\nabla_\theta\log\pol(a\mid o_i)=\nabla_\theta\sum_{a}\pol(a\mid o_i)=0 .
+\]
+给定 $\mathrm{pre}(i)$ 时 $b_i$ 与 $a_i$ 条件独立，所以
+\[
+\E\bigl[b_i\,\score(a_i\mid o_i)\bigr]
+=\E\Bigl[\E\bigl[b_i\,\big|\,\mathrm{pre}(i)\bigr]\;\E\bigl[\score(a_i\mid o_i)\,\big|\,\mathrm{pre}(i)\bigr]\Bigr]=0 .
+\]
+从第一步的式子里逐项减去这些零。
+\end{proof}
+
+式~\eqref{eq:pg:main} 里的 $Y-b_i$ 叫第 $i$ 条输出的功劳。同一波里别人的输出可以进 $b_i$，后面各波的输出和 $Y$ 不可以。
+
+\section{记功的全部自由度}
+
+记 $U_i(o,a)=\E\bigl[Y\mid o_i=o,\ a_i=a\bigr]$ 为第 $i$ 条输出的动作价值。
+
+\begin{proposition}[可用的记功]\label{prop:admissible}
+设 $A_i$ 是有界随机变量。
+\begin{enumerate}[label=(\roman*)]
+\item 若存在只依赖观测的函数 $\beta_i$ 使
+\begin{equation}\label{eq:pg:class}
+\E\bigl[A_i\mid o_i,a_i\bigr]=U_i(o_i,a_i)-\beta_i(o_i),
+\end{equation}
+则 $\E[A_i\,\score(a_i\mid o_i)]=\E[Y\,\score(a_i\mid o_i)]$。
+\item 反过来，设对每个满足 $\E[g(o_i,a_i)\mid o_i]=0$ 的有界函数 $g$ 都有
+\[
+\E\bigl[A_i\,g(o_i,a_i)\bigr]=\E\bigl[Y\,g(o_i,a_i)\bigr],
+\]
+则式~\eqref{eq:pg:class} 对某个 $\beta_i$ 成立。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) 得分函数是 $(o_i,a_i)$ 的函数。由塔性质，
+\[
+\E[A_i\,\score]=\E\bigl[\E[A_i\mid o_i,a_i]\,\score\bigr]=\E[U_i\,\score]-\E[\beta_i(o_i)\,\score].
+\]
+第一项等于 $\E[Y\,\score]$。第二项为零，因为 $\E[\score\mid o_i]=0$。
+
+(ii) 令 $\Delta=\E[A_i\mid o_i,a_i]-U_i(o_i,a_i)$，取 $g=\Delta-\E[\Delta\mid o_i]$，它有界且 $\E[g\mid o_i]=0$。由条件，
+\[
+0=\E[(A_i-Y)\,g]=\E[\Delta\,g]=\E\bigl[(\Delta-\E[\Delta\mid o_i])\,g\bigr]+\E\bigl[\E[\Delta\mid o_i]\,g\bigr]=\E[g^2]+0 .
+\]
+所以 $g=0$ 几乎必然成立，$\Delta$ 只依赖观测。取 $\beta_i(o_i)=-\E[\Delta\mid o_i]$。
+\end{proof}
+
+(ii) 里的条件就是“对任何参数化都给出同一个期望梯度”：每个满足 $\E[g\mid o_i]=0$ 的有界函数 $g$ 都是单参数策略族 $\pi_\varepsilon(a\mid o)=\pol(a\mid o)\,(1+\varepsilon\,g(o,a))$ 在 $\varepsilon=0$ 处的得分函数。(ii) 是对单个位置说的；所有位置共用参数时，观测相同的位置之间还可以互相挪动功劳而不改变总梯度，例如黑板没变时同一个 reader 的相邻两波。定理~\ref{thm:pg} 里的 $Y-b_i$ 属于这一类：$\E[Y-b_i\mid o_i,a_i]=U_i(o_i,a_i)-\E[b_i\mid o_i]$。
+
+\section{已有的几类做法在哪里}
+
+\paragraph{组基线。}同一道题采样 $G$ 次，第 $g$ 次里每条输出的功劳取
+\[
+A^{(g)}_i=Y^{(g)}-\bar Y,\qquad \bar Y=\frac1G\sum_{g'=1}^{G}Y^{(g')} .
+\]
+这是 GRPO 一类做法的记功（通常再除以组内标准差）。
+
+\begin{lemma}\label{lem:pg:group}
+组基线给出的期望梯度是式~\eqref{eq:pg:main} 的 $(G-1)/G$ 倍。
+\end{lemma}
+
+\begin{proof}
+$\bar Y=\frac1G\,Y^{(g)}+\frac1G\sum_{g'\ne g}Y^{(g')}$。后一部分只依赖别的 rollout，是定理~\ref{thm:pg} 允许的基线，乘得分函数的期望为零。前一部分给出 $-\frac1G\E[Y^{(g)}\score]$。所以
+\[
+\E\bigl[A^{(g)}_i\,\score\bigr]=\Bigl(1-\frac1G\Bigr)\,\E\bigl[Y^{(g)}\score\bigr].
+\qedhere
+\]
+\end{proof}
+
+把均值改成不含自己的留一均值，倍数就是 $1$。除以组内标准差改变各题的权重，不改变一道题内部各条输出之间的相对功劳。组基线下，同一次 rollout 里所有输出的功劳是同一个数。
+
+\paragraph{按角色的基线和差分奖励。}$b_i$ 取同一道题其他 rollout 的平均结果，或任何只依赖 $o_i$ 的估计，都在式~\eqref{eq:pg:class} 的类里。只有一波时，“把第 $i$ 条输出从黑板上拿掉以后最后一步答对的概率”是 $\mathrm{pre}(i)$ 的函数，也是定理~\ref{thm:pg} 允许的基线（第~\ref{ch:difference}~章）。
+
+\paragraph{局部奖励。}取 $A_i=r(o_i,a_i)$，例如机检通过记 $1$。只有一波时，
+\[
+\E\Bigl[\sum_i r(o_i,a_i)\,\score(a_i\mid o_i)\Bigr]=\nabla_\theta\,\E\Bigl[\sum_i r(o_i,a_i)\Bigr],
+\]
+它是“通过机检的输出条数的期望”的梯度，一般不是 $J$ 的梯度。有多波时一条输出还会改变后面各波（上了板就不再重试，运行可能提前结束），只用 $r_i$ 当功劳连这个量的梯度也不是。按命题~\ref{prop:admissible}，局部奖励属于可用的那一类，当且仅当 $r(o_i,a_i)$ 与 $U_i(o_i,a_i)$ 只差一个依赖观测的量；机检不满足这一条，上板的卡片多数不带需要的事实（事实~\ref{fact:rivals}）。
+
+\section{同一类里方差最小的是哪一个}
+
+\begin{lemma}\label{lem:pg:condexp}
+设 $A$ 是第 $i$ 条输出的一个有界记功，$\tilde A=\E[A\mid o_i,a_i]$。则对 $(o_i,a_i)$ 的任意有界函数 $g$，
+\[
+\E[\tilde A\,g]=\E[A\,g],\qquad \E\bigl[(\tilde A\,g)^2\bigr]\le\E\bigl[(A\,g)^2\bigr].
+\]
+所以单独一条输出的那一项，用 $\tilde A$ 代替 $A$，均值不变，方差不增。整个梯度估计是各条输出的项之和，项与项之间的协方差不在这条引理里。
+\end{lemma}
+
+\begin{proof}
+由塔性质 $\E[A\,g]=\E[\E[A\mid o_i,a_i]\,g]=\E[\tilde A\,g]$。由条件 Jensen 不等式，$\tilde A^2\le\E[A^2\mid o_i,a_i]$，两边乘 $g^2$ 再取期望得第二式。取 $g$ 为得分函数的一个分量即得方差不增。
+\end{proof}
+
+\begin{proposition}\label{prop:pg:ideal}
+设只有一波，每个角色一条输出。固定一道题，设式~\eqref{eq:object:needed} 和各角色的独立性对这道题成立，$p_j$、$s$、$J$ 都取这道题的值，并且给定 $(t_1,\dots,t_H)$ 时 $Y$ 与输出的具体文本无关。对角色 $h\in\needed$ 的输出，
+\begin{equation}\label{eq:pg:ideal}
+U_i(o_i,a_i)-\E\bigl[U_i(o_i,a_i)\mid o_i\bigr]=\frac{J}{p_h}\,\bigl(t_h-p_h\bigr),\qquad t_h=\ind{a_i\in\Zset_h}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+固定题目、只有一波时观测 $o_i$ 不变。给定这条输出，$t_h$ 已定，别的角色与它独立，$Y$ 只通过各个 $t_j$ 依赖输出，所以
+\[
+U_i(o_i,a_i)=\E[Y\mid a_i]=s\,t_h\prod_{j\in\needed,\,j\ne h}p_j=\frac{J}{p_h}\,t_h .
+\]
+对 $a_i$ 取期望得 $\E[U_i\mid o_i]=J$。相减即得。
+\end{proof}
+
+$t_h$ 不在标注里。后面各章要做的，是在不读逐跳标注的前提下估计式~\eqref{eq:pg:ideal} 里的 $t_h$。把目标换成 $\log J$，系数 $J/p_h$ 变成 $1/p_h$（定理~\ref{thm:logj}）。
+
+\section{梯度流向哪些角色}
+
+\begin{corollary}\label{cor:pg:flow}
+在假设~\ref{assume:product} 和假设~\ref{assume:indep}(b) 下，对角色数相同的一组题，
+\begin{equation}\label{eq:pg:flow}
+\nabla_\theta J=\sum_{h\in\needed}\frac{J}{p_h}\,\nabla_\theta p_h+\frac{J}{s}\,\nabla_\theta s .
+\end{equation}
+不在 $\needed$ 里的角色，它的成功率 $p_h$ 不出现在右边。
+\end{corollary}
+
+\begin{proof}
+对式~\eqref{eq:object:product} 两边求导。
+\end{proof}
+
+在现在的结构上 $\needed=\{H\}$，$\nabla_\theta J=s\,\nabla_\theta p_H+p_H\,\nabla_\theta s$。对 $J$ 做强化学习能改进的只有两件事：最后一跳的持有者把带答案的卡片写上板，以及别的 reader 少发不带最后一跳事实的卡片。前面各跳的持有者写得多好，$J$ 对它没有梯度，任何无偏的记功都是这样；要让它们得到梯度，得换成合成结构。
+
+\section{方差分成几份}
+
+\begin{proposition}[方差的分解]\label{prop:pg:variance}
+对任意一条输出 $i$，记 $U_i=U_i(o_i,a_i)$，则
+\begin{equation}\label{eq:pg:three}
+\begin{aligned}
+\Var(Y)={}&\underbrace{\Var\bigl(\E[Y\mid o_i]\bigr)}_{\text{题目和当时的黑板}}
++\underbrace{\E\bigl[\Var(U_i\mid o_i)\bigr]}_{\text{这条输出自己}}\\
+&+\underbrace{\E\bigl[\Var\bigl(\E[Y\mid x,a_{1:n}]\,\big|\,o_i,a_i\bigr)\bigr]}_{\text{别的输出}}
++\underbrace{\E\bigl[\Var(Y\mid x,a_{1:n})\bigr]}_{\text{最后一步}} .
+\end{aligned}
+\end{equation}
+固定一道题、只有一波时 $o_i$ 不变，第一项为零；剩下的三项依次叫第一份、第二份、第三份。
+
+固定一道题，设式~\eqref{eq:object:needed} 和各角色的独立性对这道题成立。把条件换成“角色 $h$ 做对没有”，$h\in\needed$，记 $p=p_h$，$P=\prod_{j\in\needed,\,j\ne h}p_j$，都取这道题的值，则三份分别是
+\begin{equation}\label{eq:pg:threeproduct}
+s^2P^2\,p(1-p),\qquad s^2\,p\,P(1-P),\qquad J(1-s),
+\end{equation}
+它们的和是 $J(1-J)$，第一份占总方差的比例是 $\odds(J)/\odds(p_h)$。各题的成功率相同时，式~\eqref{eq:pg:threeproduct} 对混在一起的题同样成立。
+\end{proposition}
+
+\begin{proof}
+$o_i$ 是 $(o_i,a_i)$ 的函数，$(o_i,a_i)$ 又是 $(x,a_{1:n})$ 的函数。对这三层信息逐层用全方差公式：
+\begin{align*}
+\Var(Y)&=\Var\bigl(\E[Y\mid o_i]\bigr)+\E\bigl[\Var(Y\mid o_i)\bigr],\\
+\Var(Y\mid o_i)&=\Var\bigl(U_i\mid o_i\bigr)+\E\bigl[\Var(Y\mid o_i,a_i)\,\big|\,o_i\bigr],\\
+\Var(Y\mid o_i,a_i)&=\Var\bigl(\E[Y\mid x,a_{1:n}]\,\big|\,o_i,a_i\bigr)+\E\bigl[\Var(Y\mid x,a_{1:n})\,\big|\,o_i,a_i\bigr].
+\end{align*}
+逐层代入并取期望，得到式~\eqref{eq:pg:three}。
+
+连乘结构下，固定一道题，同样的步骤用在 $t_h$ 和 $(t_1,\dots,t_H)$ 上。记 $T=\prod_{j\in\needed,\,j\ne h}t_j$，它服从参数为 $P$ 的伯努利分布，与 $t_h$ 独立。由式~\eqref{eq:object:needed}，
+\[
+\E[Y\mid t_h]=s\,P\,t_h,\qquad \E[Y\mid t_1,\dots,t_H]=s\,t_h\,T,\qquad \Var(Y\mid t_1,\dots,t_H)=s(1-s)\,t_h\,T .
+\]
+于是三份依次是
+\begin{align*}
+\Var\bigl(\E[Y\mid t_h]\bigr)&=s^2P^2\,p(1-p),\\
+\E\bigl[\Var(s\,t_hT\mid t_h)\bigr]&=s^2\,p\,P(1-P),\\
+\E\bigl[s(1-s)\,t_hT\bigr]&=s(1-s)\,pP=J(1-s) ,
+\end{align*}
+它们的和是 $\Var(Y)=J(1-J)$。第一份的比例是
+\[
+\frac{s^2P^2p(1-p)}{J(1-J)}=\frac{sP(1-p)}{1-J}=\frac{J}{1-J}\cdot\frac{1-p}{p}=\frac{\odds(J)}{\odds(p_h)} .
+\qedhere
+\]
+\end{proof}
+
+把很多题混在一起时，式~\eqref{eq:pg:three} 的第一项不为零：它说的是题目的难易，不是这条输出。训练题的 rollout 上，它至少占团队结果方差的 $0.53$（事实~\ref{fact:icc} 里团队答对的组内相关）。

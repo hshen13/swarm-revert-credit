@@ -1,0 +1,46 @@
+2106.09685	LoRA: Low-Rank Adaptation of Large Language Models
+2203.11171	Self-Consistency Improves Chain of Thought Reasoning in Language Models
+2308.00352	MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework
+2305.14325	Improving Factuality and Reasoning in Language Models through Multiagent Debate
+2311.17371	Should we be going MAD? A Look at Multi-Agent Debate Strategies for LLMs
+2303.17760	CAMEL: Communicative Agents for "Mind" Exploration of Large Language Model Society
+2306.05685	Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena
+2103.03874	Measuring Mathematical Problem Solving With the MATH Dataset
+2103.01955	The Surprising Effectiveness of PPO in Cooperative, Multi-Agent Games
+2312.07104	SGLang: Efficient Execution of Structured Language Model Programs
+2510.12872	KVCOMM: Online Cross-context KV-cache Communication for Efficient LLM-based Multi-agent Systems
+2508.17536	Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models?
+2507.17746	Rubrics as Rewards: Reinforcement Learning Beyond Verifiable Domains
+2509.21240	Tree Search for LLM Agent Reinforcement Learning
+2410.01679	VinePPO: Refining Credit Assignment in RL Training of LLMs
+2505.00212	Which Agent Causes Task Failures and When? On Automated Failure Attribution of LLM Multi-Agent Systems
+2402.05120	More Agents Is All You Need
+2505.11556	Systematic Failures in Collective Reasoning under Distributed Information in Multi-Agent LLMs
+2602.01053	LRAgent: Efficient KV Cache Sharing for Multi-LoRA LLM Agents
+2604.17693	COSAC: Counterfactual Credit Assignment in Sequential Cooperative Teams
+2602.08847	Dr. MAS: Stable Reinforcement Learning for Multi-Agent LLM Systems
+2406.04692	Mixture-of-Agents Enhances Large Language Model Capabilities
+2412.01928	MALT: Improving Reasoning with Multi-Agent LLM Training
+2510.11062	Stronger-MAS: Multi-Agent Reinforcement Learning for Collaborative LLMs
+2308.08155	AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation
+2311.04934	Prompt Cache: Modular Attention Reuse for Low-Latency Inference
+2405.19888	Parrot: Efficient Serving of LLM-based Applications with Semantic Variable
+2411.02820	DroidSpeak: KV Cache Sharing for Cross-LLM Communication and Multi-LLM Serving
+2502.13965	Autellix: An Efficient Serving Engine for LLM Agents as General Programs
+2402.05099	Hydragen: High-Throughput LLM Inference with Shared Prefixes
+2502.18439	MAPoRL: Multi-Agent Post-Co-Training for Collaborative Large Language Models with Reinforcement Learning
+1809.09600	HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering
+2108.00573	MuSiQue: Multihop Questions via Single-hop Question Composition
+1705.08926	Counterfactual Multi-Agent Policy Gradients
+2309.06180	Efficient Memory Management for Large Language Model Serving with PagedAttention
+2503.08311	Mind the Memory Gap: Unveiling GPU Bottlenecks in Large-Batch LLM Inference
+2504.06261	Hogwild! Inference: Parallel LLM Generation via Concurrent Attention
+2603.13281	ICaRus: Identical Cache Reuse for Efficient Multi Model Inference
+2601.21473	ScaleSim: Serving Large-Scale Multi-Agent Simulation with Invocation Distance-Based Memory Management
+2507.08616	AgentsNet: Coordination and Collaborative Reasoning in Multi-Agent LLMs
+2510.04678	Multi-Agent Tool-Integrated Policy Optimization
+2504.16129	MARFT: Multi-Agent Reinforcement Fine-Tuning
+2512.23049	Accelerating Language Model Workflows with Prompt Choreography
+2506.02718	End-to-End Optimization of LLM-Driven Multi-Agent Search Systems via Heterogeneous-Group-Based Reinforcement Learning
+2604.10660	Efficient Process Reward Modeling via Contrastive Mutual Information
+2606.05263	Learning Which Evidence-Seeking Decisions Matter: Calibrated Counterfactual Replay for Language Agents

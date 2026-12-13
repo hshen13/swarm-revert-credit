@@ -1,0 +1,1327 @@
+
+Skip to main content
+ Report GitHub Issue
+ ×
+ Title:
+ Content selection saved. Describe the issue below:
+ Description:
+ Submit without GitHub
+ Submit in GitHub
+ Why HTML?
+ Report Issue
+ Back to Abstract
+ Download PDF
+ Contents
+ Reading mode
+ Colour theme
+Abstract
+1 Introduction
+2 Related Work
+Performance Prediction
+LLMs for Prediction
+Extracting Structured Records from Literature
+3 Task
+Formulation
+Evaluation
+4 Data Curation
+Source Corpus
+Record Provenance and Paper Types
+Dataset Source Paper Retrieval
+Extracting Input Description
+Data Statistics and Quality Control
+5 Experiments
+5.1 Experimental Setup
+Baselines
+LLMs
+5.2 Evaluation Results
+Performance Forecasting.
+Prioritization under Matched Settings.
+5.3 Prediction Heterogeneity Across Subsets
+5.4 Pilot Human Study
+6 Understanding the Prediction Signal
+6.1 Sensitivity to Task-Design Cues
+6.2 Failure Modes of Anticipatory Evaluation
+7 Retrieval Analysis
+8 Confidence and Prediction Error
+9 Streaming Prediction
+Setup
+Results
+10 Discussion and Conclusion
+Planning-oriented scope.
+Focus on the dataset axis.
+Dependence on reconstructed descriptions.
+Correlational rather than causal signals.
+Residual leakage risk.
+References
+A Details of Data Curation
+LLMs
+Dataset-source arXiv annotation
+Description extraction
+Additional filtering
+B Annotation Guidelines
+B.1 Description Quality
+Annotation Task
+B.2 Evaluation Criteria
+Anonymization (Binary).
+Schema coverage (1–5).
+Factual grounding (1–5).
+B.3 Human Performance Prediction
+Annotation Task
+Instructions and Constraints
+C Supplementary Experimental Results
+Per Metric MAE for all the baselines & LLMs
+Additional results with newer embedding backbones.
+D Illustrative Case Study Example
+D.1 Puzzle QA case study (on-air vs. off-air puzzles).
+D.2 MMLU-Pro: Choosing the number of answer options
+D.3 on-air setting description
+D.4 off-air setting description
+E 
+EvalCast Samples
+F Prompts
+F.1 Prompt for prediction using search
+F.2 Prompt for prediction without using search
+G Compliance with arXiv Access Policies
+Streaming evaluation.
+Scope of access.
+Preferred interfaces.
+Robots rules and rate limiting.
+Identification and advance notice.
+Low-impact retrieval policy.
+Monitoring and fail-safe behavior.
+Summary.
+ License: CC BY 4.0
+arXiv:2509.20645v4 [cs.CL] 13 Oct 2026
+Anticipatory Evaluation of Language Models: 
+Predicting LLM Benchmark Scores from Descriptions
+Jungsoo Park
+Email: jpark3272@gatech.edu
+Ethan Mendes
+Email: emendes3@gatech.edu
+Gabriel Stanovsky
+Email: gabriel.stanovsky@mail.huji.ac.il
+Alan Ritter
+Email: alan.ritter@cc.gatech.edu
+Georgia Institute of Technology
+The Hebrew University of Jerusalem
+Abstract
+Modern ML research increasingly faces an evaluation bottleneck: building benchmarks and running experiments is costly, slowing iteration.
+We ask how much can be inferred about evaluation outcomes before experiments, given only a natural-language description of the task and setup.
+We call this setting anticipatory evaluation.
+We introduce 
+EvalCast, a literature-grounded resource of 2,290 description–performance pairs from 1,519 arXiv papers, including a test set of papers published after the model’s knowledge cutoff.
+We evaluate two tasks: predicting absolute performance through regression and comparing benchmark difficulty through pairwise prediction.
+Experiments with frontier LLMs show that accurate regression remains challenging, while pairwise predictions can recover relative performance ordering under matched settings.
+Comparable performance on post-cutoff and streaming evaluations suggests that the observed signal is not solely attributable to previously reported results.
+Overall, 
+EvalCast provides a resource and evaluation framework for studying anticipatory evaluation and its potential use in prioritizing benchmarks.
+1 Introduction
+A growing fraction of machine learning progress is constrained not only by model development, but also by the cost of evaluation.
+Building a new benchmark, annotating data, and comparing model variants can require substantial time, engineering effort, and compute.
+Researchers may incur these costs before knowing whether the proposed task provides a meaningful evaluation.
+For instance, the task may be too easy, too hard, or insufficiently discriminative among the models being evaluated.
+What if it was possible to know how difficult a proposed task is before building a benchmark?
+Motivated by this challenge, we ask how much can be inferred about expected benchmark performance from only a natural-language description of the task and experimental setup.
+We call this setting anticipatory evaluation.
+Our goal is not to replace empirical benchmarking, but to study signals available before any benchmark is available for prioritization.
+This is analogous to virtual screening in drug discovery, where scoring functions help to prioritize candidate molecules for expensive experimentation (Sánchez-Lengeling and Aspuru-Guzik, 2018; Han et al., 2025).
+Researchers similarly face many candidate tasks, dataset variants, and evaluation protocols, but can empirically explore only a subset.
+For example, a researcher seeking to identify model weaknesses could use anticipatory forecasts to prioritize benchmarks where the model is expected to struggle.
+This framing differs from the existing literature on performance prediction.
+Prior work has inferred missing results from observed experimental tables (Xia et al., 2020; Ye et al., 2021; Ye et al., 2023; Zhao et al., 2025) and estimated full-benchmark performance from small pilot runs (Maia Polo et al., 2024; Pacchiardi et al., 2024; Anugraha et al., 2025).
+Other work has modeled performance trends across scale, data, and compute (Kaplan et al., 2020; Hoffmann et al., 2022).
+More recently, Wen et al. (2025) explored predicting which of two methods would perform better on existing benchmarks.
+In contrast, we predict a fixed model’s performance on novel benchmarks from their descriptions alone, without requiring empirical measurements.
+This enables early screening of candidate benchmarks.
+To study this setting, we introduce 
+EvalCast, a literature-grounded resource of description–performance pairs curated from arXiv papers.
+The dataset spans diverse tasks, domains, and metrics, with splits that carefully control for data contamination.
+We evaluate anticipatory prediction using two tasks: a regression task that measures mean absolute prediction error, in addition to a pairwise evaluation task that measures the ability of models to rank evaluation configurations by difficulty.
+Our results show that accurate regression remains
+challenging, while pairwise prediction reveals
+a useful signal for prioritizing candidate evaluations.
+Controlled ablations and error analysis further characterize which task characteristics affect predicted difficulty and when predictions fail.
+Taken together, these results suggest that anticipatory evaluation can provide a coarse signal for screening and prioritization. While prediction is not a substitute for empirical evaluation, we argue that this approach could be useful in the design of future benchmarks.
+Our main contribution is to establish anticipatory evaluation as an empirical research problem and provide a resource and evaluation methodology for studying it systematically.
+Our experiments with frontier LLMs characterize current capabilities and limitations, providing baselines for future work.
+11
+ 1
+ Our data and code are available in https://github.com/JJumSSu/EVALCAST
+2 Related Work
+Performance Prediction
+Prior works primarily fall into two categories.
+(1) Missing-entry prediction: infer unobserved cells from observed ones using matrix-completion (Achille et al., 2019; Xia et al., 2020; Chen and Ritter, 2021; Ye et al., 2021; Ye et al., 2023; Rabinovich et al., 2023; Shi et al., 2025; Zhao et al., 2025); these assume seed results, stable task identities, and overlap for interpolation.
+(2) Efficient evaluation: run a small subset of trials and extrapolate full-benchmark performance (Maia Polo et al., 2024; Pacchiardi et al., 2024; Anugraha et al., 2025); these still require executing target (or closely related) runs.
+Finally, we note work by Wen et al. (2025), which aims to predict which of two novel research ideas is likely to perform better on a set of existing benchmarks. In contrast, we study whether the performance of a fixed model on a novel benchmark can be anticipated from its description alone (see Table 1).
+LLMs for Prediction
+LLMs have been used as regressors in AutoML and black-box optimization (Song et al., 2024; Vacareanu et al., 2024; Nguyen et al., 2024; Requeima et al., 2024; Tang et al., 2024), often with structured inputs, seed trials, or target-task finetuning.
+In contrast, we predict performance from free-form descriptions of novel datasets and evaluation protocols, without running the target model on those datasets (Zou et al., 2022; Schoenegger and Park, 2023; Karger et al., 2024; Halawi et al., 2024; Abolghasemi et al., 2025; Moussa et al., 2025).
+Related work has also explored LLMs for time-series forecasting (Gruver et al., 2023; Jin et al., 2023; Cao et al., 2023; Ansari et al., 2024; Das et al., 2024; Tan et al., 2024; Ning et al., 2025; Jiang et al., 2025).
+We similarly take a prospective view, but forecast evaluation outcomes for new datasets.
+Extracting Structured Records from Literature
+Prior work extracts structured result tuples (e.g., task, dataset, metric) from scientific articles (Singh et al., 2019; Hou et al., 2019; Kardas et al., 2020; Yang et al., 2022; Bai et al., 2023; Şahinuç et al., 2024; Park et al., 2025).
+EvalCast builds on these tuples: for each experimental record, we synthesize a richer natural-language description that augments the tuple with additional context.
+ | 
+Task Design | 
+Work | 
+Text | 
+Task | 
+Reg. | 
+No Feat. | 
+No Runs | 
+Xia et al. (2020) | 
+✗ | 
+✗ | 
+✓ | 
+✗ | 
+✓ | 
+Ye et al. (2021) | 
+✗ | 
+✗ | 
+✓ | 
+✗ | 
+✓ | 
+Ye et al. (2023) | 
+✗ | 
+✗ | 
+✓ | 
+✗ | 
+✓ | 
+Maia Polo et al. (2024) | 
+✗ | 
+✗ | 
+✓ | 
+✓ | 
+✗ | 
+Pacchiardi et al. (2024) | 
+✗ | 
+✗ | 
+✓ | 
+✗ | 
+✗ | 
+Anugraha et al. (2025) | 
+✗ | 
+✗ | 
+✓ | 
+✗ | 
+✓ | 
+Wen et al. (2025) | 
+✓ | 
+✗ | 
+✗ | 
+✓ | 
+✓ | 
+EvalCast (ours) | 
+✓ | 
+✓ | 
+✓ | 
+✓ | 
+✓ | 
+Table 1: Comparison of performance-prediction schemas. Text: uses text descriptions as input; Task: predicts performance on unseen tasks; Reg.: predicts a metric value (regression); No Feat.: requires no manual feature engineering; No Runs: does not require running the model on the benchmark.
+3 Task
+Formulation
+We formulate performance prediction from textual descriptions, without access to observed evaluation results, as a regression problem.
+Given a self-contained description $x_{i}$ of a dataset and evaluation configuration, with the dataset name removed,
+a model $f_{\theta}$ predicts a normalized performance score $\hat{y}_{i}\in[0,100]$ without access to dataset instances or observed evaluation results:
+ $\hat{y}_{i}=f_{\theta}(x_{i})$ .
+The description captures relevant task, dataset, and experimental context in structured yet free-form text.
+To compare heterogeneous metrics such as Accuracy and F1, we normalize each paper-reported score $y_{i}^{\text{paper}}$ to a common 0–100 scale, $y_{i}=N(y_{i}^{\text{paper}})$ .
+Figure 1: Overview of the 
+EvalCast curation pipeline. Each record combines a result paper (Mitchell et al., 2023) and a dataset paper (Moskvichev et al., 2023) to describe the task and evaluation setup. The reported score is normalized to $0$ – $100$ as the prediction target.
+Evaluation
+We evaluate the resulting forecasts at two complementary levels: absolute performance prediction and relative ordering.
+For absolute prediction, following prior work (Srinivasan et al., 2021; Ahuja et al., 2022; Jawahar et al., 2024), we report mean absolute error (MAE) and Pearson correlation $\mathrm{r}$ between predicted and observed scores.
+MAE (lower is better) measures the magnitude of prediction error, while $\mathrm{r}$ (higher is better) measures linear association between predictions and targets.
+For relative ordering, we compute pairwise accuracy by comparing predicted scores under matched evaluation settings.
+For a pair $(i,j)$ , the predicted ordering is correct when
+ $\operatorname{sign}(\hat{y}_{i}-\hat{y}_{j})=\operatorname{sign}(y_{i}-y_{j})$ .
+Pairwise accuracy is the fraction of evaluated pairs whose relative ordering is predicted correctly.
+Unlike MAE, pairwise accuracy does not require precise score prediction; it measures whether the forecasts preserve which candidate is expected to perform better.
+Together, these metrics distinguish the more demanding task of absolute performance prediction from the weaker but potentially useful signal of relative ordering.
+4 Data Curation
+To evaluate at scale, we require diverse and realistic description–performance pairs $(x_{i},y_{i})$ .
+Rather than synthesizing experimental configurations and running costly experiments, we curate configurations and reported results directly from the scientific literature.
+As shown in Figure 1, our pipeline (i) uses arXiv experimental records, (ii) identifies record provenance and paper types, (iii) retrieves the corresponding sources, (iv) extracts structured descriptions, and (v) performs validation.
+Source Corpus
+We build on LLMEvalDB (Park et al., 2025), a literature-derived database of LLM evaluation results extracted from experimental tables in arXiv papers, together with their dataset, model, metric, and configurations.
+We use its 2023–2024 entries and 2025 entries, which are dominated by non-finetunable, proprietary models.
+We restrict the target models whose benchmark scores are predicted to GPT-4 and GPT-4o (Achiam et al., 2023; Hurst et al., 2024).
+This choice reduces variation from model and method tuning and better isolates dataset and task effects.
+The 2025 entries also provide a post-cutoff split that helps mitigate leakage.
+We treat each reported table cell as an experimental record and normalize its score to define $y_{i}$ .
+Record Provenance and Paper Types
+Each record is grounded in two literature sources: the result paper, which reports the score, and the dataset paper, which introduced the dataset.
+These may coincide or differ.
+For example, Paper A introduces a QA dataset and reports accuracy for several models (result paper=dataset paper).
+Alternatively, a different Paper B evaluates a new prompting/evaluation protocol on the same dataset under a revised setup (result paper $\neq$ dataset paper) (Park et al., 2021; Rangapur and Rangapur, 2024).
+Dataset Source Paper Retrieval
+To compile faithful descriptions for each record, we first collect its sources. LLMEvalDB (Park et al., 2025) provides the result papers.
+When the result paper differs from the dataset paper, we automatically recover the latter by inferring the citation with an LLM, resolving it to an arXiv ID, downloading the PDF, and verifying the dataset name/title.
+We then run a rule-based check to confirm that the PDF explicitly mentions the dataset.
+Extracting Input Description
+Given the result and dataset papers, an extractor LLM produces a structured description $x_{i}$ with the dataset name removed.
+The description captures the task (problem definition and input/label format), data collection (provenance, domain, collection protocol), evaluation (metric and protocol), difficulty cues (e.g., number of classes, long context, reasoning depth), subset/split, prompting strategy (zero/few-shot, CoT), and other record-specific settings (e.g., context window, tool/retrieval use), when reported. See Appendix E for illustrative examples.
+If the retrieved sources do not support the experimental record, the extractor returns failed and we discard the case, providing an additional check against retrieval errors. For valid records, we remove dataset names, numerical results, and summary statistics to produce self-contained, anonymized descriptions.
+Data Statistics and Quality Control
+We construct a bounded yet diverse corpus via stratified sampling over source papers, enforcing caps per paper and dataset to prevent any single source from dominating.
+As shown in Table 2, this yields 2,290 instances spanning 1,019 dataset papers and 1,022 unique result papers.
+Because 
+EvalCast is LLM-assisted, we audit 60 descriptions against their source PDFs for anonymization, score leakage, schema coverage, source support, and detail preservation. As shown in Table 2, 59/60 pass the anonymization check and none leak reported scores, with high schema coverage and source support. Lower detail preservation (3.94/5) suggests that some forecasting-relevant details may be compressed or omitted.
+Statistic
+ | 
+2023–2024 | 
+2025 | 
+Record counts | 
+total instances
+ | 
+767 | 
+1,523 | 
+result paper $=$ dataset paper
+ | 
+504 | 
+549 | 
+result paper $\neq$ dataset paper
+ | 
+263 | 
+974 | 
+Paper counts | 
+unique result paper
+ | 
+443 | 
+579 | 
+unique dataset paper
+ | 
+471 | 
+616 | 
+result paper $\cup$ dataset paper
+ | 
+631 | 
+956 | 
+Human validation (60-sample audit) | 
+Anonymization pass rate
+ | 
+59/60 (98.3%) | 
+Score leakage
+ | 
+0/60 | 
+Schema coverage (1–5)
+ | 
+4.59 | 
+Source support (1–5)
+ | 
+4.77 | 
+Detail preservation (1–5)
+ | 
+3.94 | 
+Table 2: 
+EvalCast statistics by collection period and results of the 60-sample human audit.
+5 Experiments
+We evaluate whether LLMs can forecast benchmark performance from textual descriptions and whether these forecasts provide useful signals for prioritizing candidate evaluations.
+5.1 Experimental Setup
+Baselines
+We compare against three families of baselines.
+First, we report the overall test-split mean across all metrics. Because no training or validation set is available, the test-set average serves as a test-set mean oracle baseline.
+Second, we evaluate text-encoder-based regressors. We embed each description and train classical models, including k-nearest neighbors (Guo et al., 2003) and XGBoost (Chen and Guestrin, 2016), on these embeddings. With no dedicated training set, we use 10-fold cross-validation (Fushiki, 2011), fitting on nine folds and evaluating on the held-out fold. We use E5-Mistral-7B (Wang et al., 2023) as the dense embedding encoder. Hyperparameters are tuned on a held-out validation split.
+LLMs
+We evaluate proprietary and open-source LLMs with and without explicit reasoning. We use GPT-5 (OpenAI, 2025), Qwen3-32B (Yang et al., 2025), and non-reasoning Qwen2.5-32B/72B (Team, 2024). For GPT-5 and Qwen3, we additionally disable reasoning using minimal reasoning and no-thinking, respectively, to measure its contribution. All models produce a brief rationale followed by a final estimate in boxed{}. We use default decoding settings for GPT-5 and the authors’ recommended settings for Qwen3.
+5.2 Evaluation Results
+ | 
+2023–2024 | 
+2025 | 
+Model | 
+MAE  $\downarrow$ | 
+ $\mathbf{r}$   $\uparrow$ | 
+MAE  $\downarrow$ | 
+ $\mathbf{r}$   $\uparrow$ | 
+Baselines | 
+Test set average | 
+21.4 | 
+— | 
+23.0 | 
+— | 
+E5-Mistral + kNN | 
+19.9 | 
+0.30 | 
+21.2 | 
+0.22 | 
+E5-Mistral + XGBoost | 
+20.3 | 
+0.30 | 
+21.4 | 
+0.20 | 
+LLMs | 
+GPT-5 | 
+14.7† | 
+0.69 | 
+14.8† | 
+0.62 | 
+GPT-5 + min.-reasoning | 
+15.0† | 
+0.68 | 
+15.5† | 
+0.52 | 
+Qwen3-32B | 
+19.6† | 
+0.40 | 
+19.6† | 
+0.41 | 
+Qwen3-32B + no-thinking | 
+22.9 | 
+0.37 | 
+22.5 | 
+0.37 | 
+Qwen2.5-32B | 
+23.5 | 
+0.40 | 
+21.4 | 
+0.39 | 
+Qwen2.5-72B | 
+22.4 | 
+0.44 | 
+19.5† | 
+0.43 | 
+Table 3: Prediction performance on 
+EvalCast for 2023–2024 (767) and 2025 (1,523 instances).
+† indicates significantly lower absolute error than the test-set average baseline ( $p(Hollander and Wolfe, 1999)).
+Performance Forecasting.
+Table 3 summarizes the main prediction results. GPT-5 achieves the lowest MAE on both the 2023–2024 and 2025 splits (14.7 and 14.8), while substantial absolute error remains. Performance is notably similar across the two periods, including the post-cutoff 2025 split, where GPT-5 maintains an MAE of 14.8.
+Explicit reasoning improves MAE for both GPT-5 and Qwen3.
+The effect is particularly pronounced for Qwen3-32B, whose MAE improves from 22.5 without reasoning to 19.6 with reasoning on the 2025 split.
+However, the performance gap between reasoning and non-reasoning settings is relatively small for GPT-5 models.
+In contrast, the text-encoder baselines provide only modest improvements over the global mean, indicating that semantic similarity of benchmark descriptions alone does not fully capture the predictive signal.
+Prioritization under Matched Settings.
+We complement absolute-score evaluation by testing whether forecasts correctly rank evaluation configurations under otherwise identical settings.
+We construct matched groups sharing the same result paper, dataset, target model, evaluation metric, number of shots, and prompting method, while differing only in the evaluation subset.
+Pairwise accuracy measures whether predicted scores correctly order subset pairs within each group.
+We additionally evaluate pairs with realized score gaps of at least $\tau$ points; because these gaps are observed only after evaluation, this serves as a post-hoc diagnostic rather than a deployment-time filter.
+As shown in Figure 2, GPT-5 substantially exceeds the 50% random baseline, with pairwise accuracy increasing for larger realized gaps, while Qwen3-32B shows a weaker ordering signal.
+A roughly 4–5 point difference in MAE is accompanied by a nearly 20 percentage-point difference in pairwise accuracy, highlighting substantial differences in ranking performance
+across predictors.
+These results suggest that although accurate absolute performance prediction remains challenging, relative ordering can be more reliably anticipated under matched evaluation settings.
+Even when individual score estimates are inaccurate, their relative ordering may still be preserved, highlighting the potential utility for benchmark prioritization.
+Figure 2: Pairwise accuracy under matched settings across gap thresholds, where each threshold retains only pairs whose realized scores differ by at least that many points. Accuracy measures whether predicted scores correctly preserve the ordering.
+(a) By benchmark category.
+ | 
+ | 
+GPT-5 | 
+Qwen3 | 
+Category | 
+ $n$ | 
+MAE $\downarrow$ | 
+ $\mathbf{r}$ $\uparrow$ | 
+MAE $\downarrow$ | 
+ $\mathbf{r}$ $\uparrow$ | 
+Knowledge | 
+970 | 
+14.5 | 
+0.68 | 
+19.3 | 
+0.41 | 
+Reasoning | 
+1100 | 
+14.8 | 
+0.67 | 
+19.5 | 
+0.37 | 
+Math | 
+131 | 
+15.0 | 
+0.74 | 
+21.4 | 
+0.45 | 
+Coding | 
+170 | 
+15.1 | 
+0.73 | 
+20.4 | 
+0.55 | 
+Safety | 
+63 | 
+15.8 | 
+0.74 | 
+19.6 | 
+0.53 | 
+IF | 
+382 | 
+15.5 | 
+0.66 | 
+20.7 | 
+0.40 | 
+Multilingual | 
+60 | 
+12.0 | 
+0.78 | 
+17.9 | 
+0.60 | 
+(b) Peer-reviewed vs. non–peer-reviewed.
+Predictor | 
+Test Set | 
+ $n$ | 
+MAE $\downarrow$ | 
+ $\mathbf{r}$ $\uparrow$ | 
+GPT-5 | 
+Peer-reviewed | 
+487 | 
+15.4 | 
+0.69 | 
+GPT-5 | 
+Not peer-reviewed | 
+1036 | 
+14.5 | 
+0.68 | 
+Qwen3 | 
+Peer-reviewed | 
+487 | 
+20.7 | 
+0.40 | 
+Qwen3 | 
+Not peer-reviewed | 
+1036 | 
+19.1 | 
+0.42 | 
+(c) By target model (GPT-4 vs. GPT-4o).
+Predictor | 
+Target Model | 
+ $n$ | 
+MAE $\downarrow$ | 
+ $\mathbf{r}$ $\uparrow$ | 
+GPT-5 | 
+GPT-4 | 
+407 | 
+13.9 | 
+0.73 | 
+GPT-5 | 
+GPT-4o | 
+1116 | 
+15.2 | 
+0.66 | 
+Qwen3 | 
+GPT-4 | 
+407 | 
+18.1 | 
+0.48 | 
+Qwen3 | 
+GPT-4o | 
+1116 | 
+20.2 | 
+0.40 | 
+(d) Established datasets vs. new datasets.
+Predictor | 
+Test Set | 
+ $n$ | 
+MAE $\downarrow$ | 
+ $\mathbf{r}$ $\uparrow$ | 
+GPT-5 | 
+Established datasets | 
+974 | 
+14.7 | 
+0.69 | 
+GPT-5 | 
+New datasets | 
+549 | 
+15.1 | 
+0.67 | 
+Qwen3 | 
+Established datasets | 
+974 | 
+19.1 | 
+0.42 | 
+Qwen3 | 
+New datasets | 
+549 | 
+20.7 | 
+0.40 | 
+Table 4: 
+MAE and Pearson $\mathbf{r}$ across subsets of 
+EvalCast 2025
+by benchmark category, publication status, target model, and dataset novelty.
+Peer-review status is determined via DBLP;
+new datasets are introduced in the result paper, and
+established datasets in prior work.
+Darker shading indicates better performance.
+5.3 Prediction Heterogeneity Across Subsets
+We examine prediction performance across benchmark category, publication status, target model, and established versus new datasets in Table 4.
+We define established datasets as records where the result paper differs from the dataset paper, and new datasets as records where they are the same.
+Across categories, GPT-5 and Qwen3-32B show broadly similar trends: multilingual benchmarks have the lowest prediction errors, while math and instruction-following benchmarks tend to have higher errors.
+Both predictors achieve slightly lower MAE on non-peer-reviewed than peer-reviewed benchmarks, although the differences are modest.
+They also achieve lower MAE on GPT-4 than GPT-4o, suggesting that forecasting difficulty varies across target models.
+Finally, established datasets yield slightly lower MAE than new datasets, while correlations remain comparable, suggesting that the predictive signal extends to newly introduced datasets.
+5.4 Pilot Human Study
+To contextualize the difficulty of anticipatory performance prediction, we conduct a small pilot study with seven Ph.D. students specializing in NLP and machine learning. Each participant predicts 20 accuracy scores from the same text descriptions provided to the models, yielding 140 predictions.
+As shown in Figure 3, human predictions achieve $r=0.403$ and an MAE of 19.6, compared with 21.7 for the mean baseline. GPT-5 achieves a lower MAE on the same subset. Given the small scale of the study, we treat these results as exploratory evidence of task difficulty rather than a general comparison between LLMs and human experts.
+Figure 3: Prediction errors in the pilot human study on the Accuracy subset ( $n=140$ ).
+6 Understanding the Prediction Signal
+Beyond aggregate prediction accuracy, we examine whether forecasts respond to controlled task-design changes and characterize recurring failure modes.
+6.1 Sensitivity to Task-Design Cues
+Statistic
+ | 
+Value | 
+Counterfactual descriptions
+ | 
+250 | 
+Median Spearman $\rho$ 
+ | 
+ $-0.87$ | 
+Negative $\rho$ 
+ | 
+50/50 | 
+Mean prediction drop
+ | 
+15.6 pts | 
+Table 5: Sensitivity of predicted performance to the number of answer options.
+For 50 multiple-choice or classification examples,
+we vary only the number of answer options among
+2, 4, 5, 10, and 20, yielding 250 counterfactual
+descriptions.
+As shown in Table 5,
+predicted performance decreases as the number of
+options or classes increases, with a median
+Spearman correlation of $-0.87$ , negative
+correlations for all 50 examples, and a mean
+prediction drop of 15.6 points.
+These results suggest that the predictor is sensitive to interpretable task-design cues.
+However, this experiment measures prediction sensitivity rather than whether the predicted changes match actual changes in target-model performance.
+6.2 Failure Modes of Anticipatory Evaluation
+Error Category
+ | 
+Share | 
+Task Characteristics | 
+Ambiguous chance baseline
+ | 
+35% | 
+Multi-step compositional reasoning
+ | 
+27% | 
+Adversarial or filtered instances
+ | 
+13% | 
+Other
+ | 
+25% | 
+Predictor Failure Modes | 
+Over-anchoring to chance performance
+ | 
+34% | 
+Underestimating compounding errors
+ | 
+32% | 
+Overgeneralizing capability priors
+ | 
+22% | 
+Other
+ | 
+12% | 
+Table 6: Error taxonomy for the 100 largest Accuracy prediction errors. Each case is categorized by both task characteristic and predictor failure mode.
+We manually examine the 100 largest Accuracy prediction errors, assigning each case a task characteristic and a predictor-side failure mode.
+As shown in Table 6, errors frequently occur in tasks with ambiguous chance baselines, where the label space does not imply a straightforward random-guessing accuracy, and in multi-step compositional tasks, where success requires several dependent reasoning steps.
+Common predictor failures include over-anchoring to chance performance, underestimating compounding errors across reasoning steps, and assuming that a model’s general capabilities transfer equally well across different tasks.
+These patterns highlight recurring limitations in precise performance estimation.
+Figure 4: MAE (left axis) and coverage (right axis) as a function of confidence thresholds (scores $\geq$ band lower bound) for GPT-5 and Qwen3-32B across different year splits (2023-2024 vs 2025). Higher thresholds retain fewer examples (lower coverage) and generally yield lower MAE. Confidence values are derived from a 10-bin categorical output elicited from the model.
+7 Retrieval Analysis
+We assess the contribution of retrieval using tool-call counts and query token diversity (tokenized with GPT-4o (Hurst et al., 2024)). All models use a custom retriever over the arXiv API,22
+ 2
+ https://info.arxiv.org/help/api/index.html with each record’s source papers excluded by identifier. We initially tested GPT-5’s built-in web search, but an audit found that roughly 70% of evaluation source papers became identifiable, motivating the use of the controlled retriever instead. Each query returns at most two documents, with up to four retrievals under ReAct-style prompting (Yao et al., 2023). We compare retrieval-enabled and description-only settings to measure the contribution of literature grounding.
+As shown in Table 7, retrieval
+improves GPT-5 but not Qwen3.
+GPT-5 makes more search calls with more diverse
+queries, while Qwen3 uses retrieval more sparsely.
+Retrieved documents are typically only moderately
+relevant on a 5-point LLM-rated scale, which may
+explain the limited gains from retrieval.
+This contrast indicates that access to external information alone does not guarantee better forecasts; its usefulness may depend on how effectively a predictor incorporates relevant evidence. Overall, retrieval provides a modest, model-dependent benefit rather than being the primary source of predictive performance.
+ | 
+GPT-5 | 
+Qwen3-32B | 
+Prediction performance (MAE / $\mathbf{r}$ ) | 
+No Search
+ | 
+14.7 / 0.69 | 
+19.6 / 0.40 | 
+With Search
+ | 
+14.0 / 0.73 | 
+20.8 / 0.31 | 
+Search-tool usage & token diversity | 
+Avg. search calls
+ | 
+3.06 | 
+0.89 | 
+Std. search calls
+ | 
+0.87 | 
+0.32 | 
+Unique tokens (all)
+ | 
+2,140 | 
+794 | 
+Unique tokens (random)
+ | 
+1,321 | 
+— | 
+Table 7: Search-tool usage, token diversity, and prediction performance for GPT-5 and Qwen3-32B. Token counts are measured with the GPT-4o tokenizer. (all) aggregates all formulated queries; (random) uses one random query per instance.
+8 Confidence and Prediction Error
+Some experimental outcomes may be inherently difficult
+to predict, raising the question of whether models can
+reliably estimate their own prediction accuracy.
+To examine this, we elicit a scalar, self-reported
+confidence for each prediction (following
+Yoon et al. (2025)) and examine prediction error
+among items with confidence $\geq\tau$ .
+For each $\tau$ , we report the MAE on the retained
+subset together with its coverage, which gives
+a view of the error–coverage trade-off.
+We report confidence curves for the accuracy subset.
+Figure 4 shows results for GPT-5
+and Qwen3-32B on the accuracy subset, separately
+for the 2023–2024 and 2025 splits.
+As the confidence threshold increases, coverage
+declines and MAE tends to decrease, indicating
+that higher reported confidence is, on average,
+associated with more accurate forecasts.
+MAE decreases more sharply on the 2023–2024 split
+as the confidence threshold increases, possibly
+reflecting greater training-time exposure to
+similar examples from this period.
+These results suggest that self-reported confidence may help identify subsets of predictions with lower observed error.
+However, this comes at the cost of reduced coverage,
+and the observed relationship does not establish
+that confidence scores are well calibrated.
+9 Streaming Prediction
+Figure 5: Streaming prediction errors for GPT-5 + Search. Confident denotes predictions with over 50% confidence (Yoon et al., 2025).
+Although the post-cutoff split reduces leakage risk, indirect exposure to reported results cannot be fully excluded.
+We therefore evaluate a streaming prediction setting, forecasting newly reported arXiv results immediately after release and before third-party search indexing.
+Setup
+We collect newly released papers from arXiv’s official interfaces for cs.CL, cs.LG, and cs.AI and process them through the same extraction pipeline (see Appendix G).
+We restrict records to our seven metric groups and evaluate GPT-family models. Built-in web search is permitted, but predictions are excluded if the target paper is retrieved, as detected by arXiv ID and content matching.
+During the prospective collection window, we obtain 79 previously unseen experimental records from 52 papers and issue predictions before third-party search indexing.
+Exact collection dates are reported in Appendix G.
+Model | 
+MAE  $\downarrow$ | 
+ $\mathbf{r}$   $\uparrow$ | 
+Test set average | 
+25.5 | 
+– | 
+GPT-5 | 
+15.0 | 
+0.74 | 
+GPT-5 + Search | 
+14.1 | 
+0.78 | 
+Table 8: Prediction performance in the streaming setting on 79 experimental records.
+Results
+As shown in Table 8, GPT-5 + Search achieves an MAE of 14.1 and $r=0.78$ on newly released records, comparable to its performance on 
+EvalCast.
+The high-confidence subset ( $>$ 50% confidence; 23 samples) has a lower average absolute error of 9.3 (Figure 5).
+In an additional self-referential test conducted before this paper was searchable, GPT-5 + Search predicted an MAE of 16.0 for the task in this paper, compared with the realized 14.7 in Table 3. Together, these prospective evaluations provide additional evidence that the observed forecasting signal is not solely attributable to exposure to previously reported results.
+10 Discussion and Conclusion
+We introduce anticipatory evaluation for predicting benchmark performance before experiments, together with
+EvalCast.
+Our results show that while accurate absolute score
+prediction remains challenging, LLMs can provide useful
+signals about relative benchmark difficulty.
+These signals persist across post-cutoff and streaming evaluations, suggesting they are not solely attributable to exposure to reported results.
+Further analyses reveal sensitivity to cues
+and recurring failure modes.
+These findings point to a distinction between forecasting
+exact performance and identifying relative differences
+across candidate evaluations.
+Rather than relying on precise score estimates,
+researchers may use coarse forecasts to inform which
+benchmarks warrant further empirical investigation.
+Such forecasts may be particularly useful when
+comparing evaluation variants under similar settings,
+where relative difficulty matters more than exact scores.
+Future work could evaluate their practical utility
+in guiding benchmark development.
+Limitations
+Planning-oriented scope.
+Our method is intended as a lightweight planning tool for estimating task difficulty, prioritizing candidate experiments, and designing pilot studies before substantial evaluation costs are incurred. Its predictions should be interpreted as coarse decision support rather than substitutes for empirical evaluation. We also do not conduct a prospective user study of benchmark design; future work should evaluate whether anticipatory predictions improve real design decisions or reduce evaluation cost.
+Focus on the dataset axis.
+Our study mainly focuses on the dataset axis, with target models limited to GPT-4 and GPT-4o. Generalization to substantially different model families, scales, or training paradigms, including smaller and open-source models, therefore remains unverified.
+Dependence on reconstructed descriptions.
+EvalCast uses descriptions reconstructed from completed papers, which are not equivalent to actual early-stage proposals where relevant details may be unspecified. Forecast quality depends on the completeness and specificity of these descriptions, and our human audit indicates that some forecasting-relevant details may be compressed or omitted during reconstruction.
+Correlational rather than causal signals.
+The method does not establish that the signals driving predictions are causally related to downstream performance. Predictions may rely on correlational regularities in benchmark descriptions, reporting conventions, or recurring task structures, limiting their use to coarse prioritization rather than precise empirical conclusions.
+Residual leakage risk.
+Despite post-cutoff evaluation, streaming-style settings, and source-grounded auditing, indirect leakage cannot be fully ruled out. Benchmarks and models may still be connected to training-time exposure through repeated descriptions, summaries, or widely circulated benchmark narratives.
+AI Usage
+LLM-based tools were used to assist with grammar checking,
+wording refinement, and figure-generation code during
+manuscript preparation. All AI-assisted content was
+reviewed and verified by the authors.
+References
+Abolghasemi et al. (2025)
+M. Abolghasemi, O. Ganbold, and K. Rotaru
+Humans vs. large language models: judgmental forecasting in an era of advanced ai.
+International Journal of Forecasting 41 (2), pp. 631–648.
+Cited by: §2.
+Achiam et al. (2023)
+J. Achiam, S. Adler, S. Agarwal, L. Ahmad, I. Akkaya, F. L. Aleman, D. Almeida, J. Altenschmidt, S. Altman, S. Anadkat, et al.
+Gpt-4 technical report.
+arXiv preprint arXiv:2303.08774.
+Cited by: Appendix A,
+§4.
+Achille et al. (2019)
+A. Achille, M. Lam, R. Tewari, A. Ravichandran, S. Maji, C. C. Fowlkes, S. Soatto, and P. Perona
+Task2vec: task embedding for meta-learning.
+In Proceedings of the IEEE/CVF international conference on computer vision,
+Cited by: §2.
+Ahuja et al. (2022)
+K. Ahuja, S. Kumar, S. Dandapat, and M. Choudhury
+Multi task learning for zero shot performance prediction of multilingual models.
+In Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers),
+pp. 5454–5467.
+Cited by: §3.
+Ansari et al. (2024)
+A. F. Ansari, L. Stella, C. Turkmen, X. Zhang, P. Mercado, H. Shen, O. Shchur, S. S. Rangapuram, S. P. Arango, S. Kapoor, et al.
+Chronos: learning the language of time series.
+arXiv preprint arXiv:2403.07815.
+Cited by: §2.
+Anugraha et al. (2025)
+D. Anugraha, G. I. Winata, C. Li, P. A. Irawan, and E. A. Lee
+ProxyLM: predicting language model performance on multilingual tasks via proxy models.
+In Findings of the Association for Computational Linguistics: NAACL 2025,
+pp. 1981–2011.
+Cited by: §1,
+§2,
+Table 1.
+Bai et al. (2023)
+F. Bai, J. Kang, G. Stanovsky, D. Freitag, M. Dredze, and A. Ritter
+Schema-driven information extraction from heterogeneous tables.
+arXiv preprint arXiv:2305.14336.
+Cited by: §2.
+Cao et al. (2023)
+D. Cao, F. Jia, S. O. Arik, T. Pfister, Y. Zheng, W. Ye, and Y. Liu
+Tempo: prompt-based generative pre-trained transformer for time series forecasting.
+arXiv preprint arXiv:2310.04948.
+Cited by: §2.
+Chen and Guestrin (2016)
+T. Chen and C. Guestrin
+Xgboost: a scalable tree boosting system.
+In Proceedings of the 22nd acm sigkdd international conference on knowledge discovery and data mining,
+pp. 785–794.
+Cited by: §5.1.
+Chen and Ritter (2021)
+Y. Chen and A. Ritter
+Model selection for cross-lingual transfer.
+In Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing,
+Cited by: §2.
+Das et al. (2024)
+A. Das, W. Kong, R. Sen, and Y. Zhou
+A decoder-only foundation model for time-series forecasting.
+In Forty-first International Conference on Machine Learning,
+Cited by: §2.
+Fushiki (2011)
+T. Fushiki
+Estimation of prediction error by using k-fold cross-validation.
+Statistics and Computing 21 (2), pp. 137–146.
+Cited by: §5.1.
+Gruver et al. (2023)
+N. Gruver, M. Finzi, S. Qiu, and A. G. Wilson
+Large language models are zero-shot time series forecasters.
+Advances in Neural Information Processing Systems 36, pp. 19622–19635.
+Cited by: §2.
+Guo et al. (2003)
+G. Guo, H. Wang, D. Bell, Y. Bi, and K. Greer
+KNN model-based approach in classification.
+In OTM Confederated International Conferences" On the Move to Meaningful Internet Systems",
+pp. 986–996.
+Cited by: §5.1.
+Halawi et al. (2024)
+D. Halawi, F. Zhang, C. Yueh-Han, and J. Steinhardt
+Approaching human-level forecasting with language models.
+Advances in Neural Information Processing Systems.
+Cited by: §2.
+Han et al. (2025)
+X. Han, X. Wang, M. Xu, Z. Feng, B. Yao, P. Guo, Z. Gao, and Z. Lu
+AI-driven inverse design of materials: past, present, and future.
+Chinese Physics Letters 42 (2), pp. 027403.
+External Links: Document
+Cited by: §1.
+Hoffmann et al. (2022)
+J. Hoffmann, S. Borgeaud, A. Mensch, E. Buchatskaya, T. Cai, E. Rutherford, D. d. L. Casas, L. A. Hendricks, J. Welbl, A. Clark, et al.
+Training compute-optimal large language models.
+arXiv preprint arXiv:2203.15556.
+Cited by: §1.
+Hollander and Wolfe (1999)
+M. Hollander and D. A. Wolfe
+Nonparametric statistical methods.
+2 edition, John Wiley & Sons.
+Cited by: Table 3.
+Hou et al. (2019)
+Y. Hou, C. Jochim, M. Gleize, F. Bonin, and D. Ganguly
+Identification of tasks, datasets, evaluation metrics, and numeric scores for scientific leaderboards construction.
+In Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics,
+pp. 5203–5213.
+Cited by: §2.
+Hu et al. (2025)
+X. Hu, Z. Shan, X. Zhao, Z. Sun, Z. Liu, D. Li, S. Ye, X. Wei, Q. Chen, B. Hu, H. Wang, J. Yu, and M. Zhang
+KaLM-embedding: superior training data brings a stronger embedding model.
+External Links: 2501.01028,
+Link
+Cited by: Appendix C.
+Hurst et al. (2024)
+A. Hurst, A. Lerer, A. P. Goucher, A. Perelman, A. Ramesh, A. Clark, A. Ostrow, A. Welihinda, A. Hayes, A. Radford, et al.
+Gpt-4o system card.
+arXiv preprint arXiv:2410.21276.
+Cited by: Appendix A,
+§D.2,
+§4,
+§7.
+Jawahar et al. (2024)
+G. Jawahar, M. Abdul-Mageed, L. V. S. Lakshmanan, and D. Ding
+LLM performance predictors are good initializers for architecture search.
+In Findings of the Association for Computational Linguistics: ACL 2024,
+pp. 10540–10560.
+Cited by: §3.
+Jiang et al. (2025)
+Y. Jiang, W. Yu, G. Lee, D. Song, K. Shin, W. Cheng, Y. Liu, and H. Chen
+TimeXL: explainable multi-modal time series prediction with llm-in-the-loop.
+In The Thirty-ninth Annual Conference on Neural Information Processing Systems,
+Cited by: §2.
+Jin et al. (2023)
+M. Jin, S. Wang, L. Ma, Z. Chu, J. Y. Zhang, X. Shi, P. Chen, Y. Liang, Y. Li, S. Pan, et al.
+Time-llm: time series forecasting by reprogramming large language models.
+arXiv preprint arXiv:2310.01728.
+Cited by: §2.
+Kaplan et al. (2020)
+J. Kaplan, S. McCandlish, T. Henighan, T. B. Brown, B. Chess, R. Child, S. Gray, A. Radford, J. Wu, and D. Amodei
+Scaling laws for neural language models.
+arXiv preprint arXiv:2001.08361.
+Cited by: §1.
+Kardas et al. (2020)
+M. Kardas, P. Czapla, P. Stenetorp, S. Ruder, S. Riedel, R. Taylor, and R. Stojnic
+AxCell: automatic extraction of results from machine learning papers.
+In Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP),
+pp. 8580–8594.
+Cited by: §2.
+Karger et al. (2024)
+E. Karger, H. Bastani, C. Yueh-Han, Z. Jacobs, D. Halawi, F. Zhang, and P. Tetlock
+ForecastBench: a dynamic benchmark of ai forecasting capabilities.
+In The Thirteenth International Conference on Learning Representations,
+Cited by: §2.
+Maia Polo et al. (2024)
+F. Maia Polo, L. Weber, L. Choshen, Y. Sun, G. Xu, and M. Yurochkin
+TinyBenchmarks: evaluating llms with fewer examples.
+In Proceedings of the 41st International Conference on Machine Learning,
+pp. 34303–34326.
+Cited by: §1,
+§2,
+Table 1.
+Mitchell et al. (2023)
+M. Mitchell, A. B. Palmarini, and A. K. Moskvichev
+Comparing humans, gpt-4, and gpt-4v on abstraction and reasoning tasks.
+In AAAI 2024 Workshop on”Are Large Language Models Simply Causal Parrots?”,
+Cited by: Figure 1.
+Moskvichev et al. (2023)
+A. K. Moskvichev, V. V. Odouard, and M. Mitchell
+The conceptarc benchmark: evaluating understanding and generalization in the arc domain.
+Transactions on machine learning research.
+Cited by: Figure 1.
+Moussa et al. (2025)
+H. N. Moussa, P. Q. Da Silva, D. Adu-Ampratwum, A. East, Z. Lu, N. Puccetti, M. Xue, H. Sun, B. P. Majumder, and S. Kumar
+ScholarEval: research idea evaluation grounded in literature.
+arXiv preprint arXiv:2510.16234.
+Cited by: §2.
+Nguyen et al. (2024)
+T. Nguyen, Q. Zhang, B. Yang, C. Lee, J. Bornschein, Y. Miao, S. Perel, Y. Chen, and X. Song
+Predicting from strings: language model embeddings for bayesian optimization.
+arXiv preprint arXiv:2410.10190.
+Cited by: §2.
+Ning et al. (2025)
+K. Ning, Z. Pan, Y. Liu, Y. Jiang, J. Y. Zhang, K. Rasul, A. Schneider, L. Ma, Y. Nevmyvaka, and D. Song
+Ts-rag: retrieval-augmented generation based time series foundation models are stronger zero-shot forecaster.
+arXiv preprint arXiv:2503.07649.
+Cited by: §2.
+OpenAI (2025)
+OpenAI
+GPT-5.
+Note: Online; “Introducing GPT-5”Released August 7, 2025
+External Links: Link
+Cited by: Appendix A,
+§5.1.
+Pacchiardi et al. (2024)
+L. Pacchiardi, L. G. Cheke, and J. Hernández-Orallo
+100 instances is all you need: predicting the success of a new llm on unseen data by testing on a few instances.
+In Proceedings of the KDD 2024 Workshop on GenAI Evaluation,
+Cited by: §1,
+§2,
+Table 1.
+Park et al. (2025)
+J. Park, J. Kang, G. Stanovsky, and A. Ritter
+Can LLMs help uncover insights about LLMs? a large-scale, evolving literature analysis of frontier LLMs.
+In Association for Computational Linguistics,
+External Links: Link
+Cited by: §2,
+§4,
+§4.
+Park et al. (2021)
+J. Park, S. Min, J. Kang, L. Zettlemoyer, and H. Hajishirzi
+FaVIQ: fact verification from information-seeking questions.
+arXiv preprint arXiv:2107.02153.
+Cited by: §4.
+Rabinovich et al. (2023)
+E. Rabinovich, S. Ackerman, O. Raz, E. Farchi, and A. A. Tavor
+Predicting question-answering performance of large language models through semantic consistency.
+In Proceedings of the Third Workshop on Natural Language Generation, Evaluation, and Metrics (GEM),
+pp. 138–154.
+Cited by: §2.
+Rangapur and Rangapur (2024)
+A. Rangapur and A. Rangapur
+The battle of llms: a comparative study in conversational qa tasks.
+arXiv preprint arXiv:2405.18344.
+Cited by: §4.
+Requeima et al. (2024)
+J. Requeima, J. Bronskill, D. Choi, R. E. Turner, and D. Duvenaud
+LLM processes: numerical predictive distributions conditioned on natural language.
+arXiv preprint arXiv:2405.12856.
+Cited by: §2.
+Şahinuç et al. (2024)
+F. Şahinuç, T. T. Tran, Y. Grishina, Y. Hou, B. Chen, and I. Gurevych
+Efficient performance tracking: leveraging large language models for automated construction of scientific leaderboards.
+In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing,
+pp. 7963–7977.
+Cited by: §2.
+Sánchez-Lengeling and Aspuru-Guzik (2018)
+B. Sánchez-Lengeling and A. Aspuru-Guzik
+Inverse molecular design using machine learning: generative models for matter engineering.
+Science 361 (6400), pp. 360–365.
+External Links: Document
+Cited by: §1.
+Schoenegger and Park (2023)
+P. Schoenegger and P. S. Park
+Large language model prediction capabilities: evidence from a real-world forecasting tournament.
+arXiv preprint arXiv:2310.13014.
+Cited by: §2.
+Shi et al. (2025)
+J. Shi, W. Ma, S. Ying, L. Jiang, B. Du, et al.
+Importance sampling is all you need: predict llm’s performance on new benchmark by reusing existing benchmark.
+arXiv preprint arXiv:2508.01203.
+Cited by: §2.
+Singh et al. (2019)
+M. Singh, R. Sarkar, A. Vyas, P. Goyal, A. Mukherjee, and S. Chakrabarti
+Automated early leaderboard generation from comparative tables.
+In Advances in Information Retrieval: 41st European Conference on IR Research, ECIR 2019, Cologne, Germany, April 14–18, 2019, Proceedings, Part I 41,
+pp. 244–257.
+Cited by: §2.
+Song et al. (2024)
+X. Song, O. Li, C. Lee, B. Yang, D. Peng, S. Perel, and Y. Chen
+Omnipred: language models as universal regressors.
+arXiv preprint arXiv:2402.14547.
+Cited by: §2.
+Srinivasan et al. (2021)
+A. Srinivasan, S. Sitaram, T. Ganu, S. Dandapat, K. Bali, and M. Choudhury
+Predicting the performance of multilingual nlp models.
+arXiv preprint arXiv:2110.08875.
+Cited by: §3.
+Tan et al. (2024)
+M. Tan, M. Merrill, V. Gupta, T. Althoff, and T. Hartvigsen
+Are language models actually useful for time series forecasting?.
+Advances in Neural Information Processing Systems 37, pp. 60162–60191.
+Cited by: §2.
+Tang et al. (2024)
+E. Tang, B. Yang, and X. Song
+Understanding llm embeddings for regression.
+arXiv preprint arXiv:2411.14708.
+Cited by: §2.
+Team (2024)
+Q. Team
+Qwen2 technical report.
+arXiv preprint arXiv:2407.10671.
+Cited by: §5.1.
+Vacareanu et al. (2024)
+R. Vacareanu, V. Negru, V. Suciu, and M. Surdeanu
+From words to numbers: your large language model is secretly a capable regressor when given in-context examples.
+arXiv preprint arXiv:2404.07544.
+Cited by: §2.
+Wang et al. (2023)
+L. Wang, N. Yang, X. Huang, L. Yang, R. Majumder, and F. Wei
+Improving text embeddings with large language models.
+arXiv preprint arXiv:2401.00368.
+Cited by: §5.1.
+Wang et al. (2024)
+Y. Wang, X. Ma, G. Zhang, Y. Ni, A. Chandra, S. Guo, W. Ren, A. Arulraj, X. He, Z. Jiang, et al.
+Mmlu-pro: a more robust and challenging multi-task language understanding benchmark.
+Advances in Neural Information Processing Systems 37, pp. 95266–95290.
+Cited by: §D.2,
+§D.2.
+Wen et al. (2025)
+J. Wen, C. Si, Y. Chen, H. He, and S. Feng
+Predicting empirical ai research outcomes with language models.
+arXiv preprint arXiv:2506.00794.
+Cited by: §1,
+§2,
+Table 1.
+Wu et al. (2025)
+Z. Wu, F. Lucchetti, A. Boruch-Gruszecki, J. Zhao, C. J. Anderson, J. Biswas, F. Cassano, M. Q. Feldman, and A. Guha
+Phd knowledge not required: a reasoning challenge for large language models.
+arXiv preprint arXiv:2502.01584.
+Cited by: §D.1.
+Xia et al. (2020)
+M. Xia, A. Anastasopoulos, R. Xu, Y. Yang, and G. Neubig
+Predicting performance for natural language processing tasks.
+In Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics,
+pp. 8625–8646.
+Cited by: §1,
+§2,
+Table 1.
+Yang et al. (2025)
+A. Yang, A. Li, B. Yang, B. Zhang, B. Hui, B. Zheng, B. Yu, C. Gao, C. Huang, C. Lv, et al.
+Qwen3 technical report.
+arXiv preprint arXiv:2505.09388.
+Cited by: §5.1.
+Yang et al. (2022)
+S. Yang, C. Tensmeyer, and C. Wigington
+Telin: table entity linker for extracting leaderboards from machine learning publications.
+In Proceedings of the first Workshop on Information Extraction from Scientific Publications,
+pp. 20–25.
+Cited by: §2.
+Yao et al. (2023)
+S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, and Y. Cao
+React: synergizing reasoning and acting in language models.
+In International Conference on Learning Representations (ICLR),
+Cited by: §7.
+Ye et al. (2023)
+Q. Ye, H. Y. Fu, X. Ren, and R. Jia
+How predictable are large language model capabilities? a case study on big-bench.
+In Findings of the Association for Computational Linguistics: EMNLP 2023,
+pp. 7493–7517.
+Cited by: §1,
+§2,
+Table 1.
+Ye et al. (2021)
+Z. Ye, P. Liu, J. Fu, and G. Neubig
+Towards more fine-grained and reliable nlp performance prediction.
+In Proceedings of the 16th Conference of the European Chapter of the Association for Computational Linguistics: Main Volume,
+pp. 3703–3714.
+Cited by: §1,
+§2,
+Table 1.
+Yoon et al. (2025)
+D. Yoon, S. Kim, S. Yang, S. Kim, S. Kim, Y. Kim, E. Choi, Y. Kim, and M. Seo
+Reasoning models better express their confidence.
+arXiv preprint arXiv:2505.14489.
+Cited by: §8,
+Figure 5.
+Zhang et al. (2025)
+Y. Zhang, M. Li, D. Long, X. Zhang, H. Lin, B. Yang, P. Xie, A. Yang, D. Liu, J. Lin, et al.
+Qwen3 embedding: advancing text embedding and reranking through foundation models.
+arXiv preprint arXiv:2506.05176.
+Cited by: Appendix C.
+Zhao et al. (2025)
+Q. Zhao, M. Xu, K. Gupta, A. Asthana, L. Zheng, and S. Gould
+Can we predict performance of large models across vision-language tasks?.
+In Forty-second International Conference on Machine Learning,
+Cited by: §1,
+§2.
+Zou et al. (2022)
+A. Zou, T. Xiao, R. Jia, J. Kwon, M. Mazeika, R. Li, D. Song, J. Steinhardt, O. Evans, and D. Hendrycks
+Forecasting future world events with neural networks.
+Advances in Neural Information Processing Systems 35, pp. 27293–27305.
+Cited by: §2.
+Appendix A Details of Data Curation
+This section provides data-curation details not covered in Section 4.
+LLMs
+For curation we used GPT-5-mini (OpenAI, 2025).
+The model extracted schema-aligned descriptions from source papers and handled dataset-source retrieval annotations.
+These choices were based on a pilot run and seed-result quality.
+Dataset-source arXiv annotation
+Given the result paper PDF, we prompted GPT-5-mini to infer the title of the dataset-source paper, queried the arXiv API to resolve an identifier, and downloaded the PDF.
+We improve precision by automatically checking content (e.g., verifying that the dataset name appears in the retrieved paper).
+Description extraction
+We excluded appendix tables during extraction.
+To disambiguate records, we supplied the pre-normalization metric value as context.
+For efficiency, all PDFs were truncated to the first 12 pages during retrieval and extraction.
+Additional filtering
+All records involve GPT-4 (Achiam et al., 2023) or GPT-4o (Hurst et al., 2024), fixing the model/method axis to focus on dataset/task variation.
+We excluded multimodal domains, correlation-only metrics (not on a 0–100 scale), and overall benchmark aggregates (e.g., MMLU) via heuristic filters.
+Appendix B Annotation Guidelines
+B.1 Description Quality
+This section details the human annotation protocol used to evaluate the quality of redacted, schema-aligned descriptions against their source PDFs.
+Annotators were instructed to verify that each description is anonymized, complete where possible, and strictly grounded in the provided sources.
+Annotation Task
+Annotators were given:
+• 
+The extracted input description for a given experimental record.
+• 
+The corresponding result and dataset paper PDFs.
+The task was to check whether the description faithfully reflects information from the PDFs, is anonymized, and adheres to the fixed schema.
+B.2 Evaluation Criteria
+Three dimensions of quality were assessed:
+Anonymization (Binary).
+Descriptions must not include dataset or subset names, and must exclude performance numbers drawn from the main paper.
+Annotators assign either Accept (score: 1.0) or Reject (score: 0.0).
+Schema coverage (1–5).
+Checks whether all schema fields are filled appropriately when information is available in the PDFs, and “None” is used only when the information is truly absent.
+• 
+Score 1: Ignores the schema; most fields missing or collapsed.
+• 
+Score 2: Very few fields filled; many omissions; “None” often misused.
+• 
+Score 3: About half of fields filled; some omissions or misplacements.
+• 
+Score 4: Nearly all fields correctly covered; rare omissions or minor misplacements.
+• 
+Score 5: Complete and consistent coverage; “None” only when truly absent; perfectly aligned with schema.
+Factual grounding (1–5).
+Ensures every statement in the description is directly supported by the PDFs, without speculation or outside knowledge.
+• 
+Score 1: Mostly unsupported or invented; contradictions with PDFs.
+• 
+Score 2: Frequent unsupported claims; weak sourcing.
+• 
+Score 3: Generally grounded, but several unsupported claims or mild over-interpretation.
+• 
+Score 4: Fully grounded with only minor overstatements; no contradictions.
+• 
+Score 5: Entirely faithful; precise paraphrases of the PDFs; every fact traceable.
+B.3 Human Performance Prediction
+This subsection specifies the human annotation protocol for predicting task performance from redacted, schema-aligned descriptions. Annotators produce a single accuracy estimate and a brief rationale without consulting external sources, enabling an assessment of human forecasting difficulty and behavior under text-only constraints.
+Annotation Task
+Annotators are given:
+• 
+A redacted description of an experimental setup (model, dataset/task, evaluation protocol, and salient configuration details).
+• 
+A fixed-time budget per item and an interactive prompt that records their identity (first name) and assigns a shard automatically.
+For each item, annotators must output:
+• 
+Predicted accuracy (integer in 1–100).
+• 
+Rationale (1–3 sentences) briefly justifying the estimate.
+Instructions and Constraints
+• 
+No external search. Rely solely on the provided description and personal prior knowledge; do not use web search, papers, or tools.
+• 
+Timing. Aim to complete each prediction within 2–3 minutes.
+• 
+Batch size. Each annotator completes 20 samples per session.
+Appendix C Supplementary Experimental Results
+Figure 6: Per-metric MAE (↓) for all baselines and LLMs, grouped by evaluation metric (e.g., Accuracy, Exact Match (EM), Recall, F1) and computed separately on the 2023–2024 and 2025 data subsets. The red and orange bars show the per-metric averages for each year split, with their absolute MAE values labeled, and the remaining bars indicate how much each model deviates from the corresponding yearly average.
+Per Metric MAE for all the baselines & LLMs
+We report per-metric MAE for all baselines and LLMs, along with a test-calibrated per-metric mean baseline across seven metric groups in Figure 6.
+Additional results with newer embedding backbones.
+We ran additional experiments on the 
+EvalCast-2025 dataset using more recent embedding models that are competitive or state-of-the-art on the MTEB leaderboard, including Qwen3-8B-Embed (Zhang et al., 2025) and KaLM-Embedding-Gemma3-12B-2511 (Hu et al., 2025), combined with both KNN and XGBoost regressors.
+The results are summarized in Table 9.
+As the table shows, newer and stronger embedding models yield modest improvements in MAE and correlation, but the gains are relatively small.
+Model | 
+MAE | 
+Pearson Correlation | 
+E5-Mistral-7B + KNN | 
+21.2 | 
+0.22 | 
+E5-Mistral-7B + XGBoost | 
+21.4 | 
+0.20 | 
+Qwen3-8B-Embed + KNN | 
+20.8 | 
+0.27 | 
+Qwen3-8B-Embed + XGBoost | 
+21.6 | 
+0.21 | 
+KaLM-Embedding-Gemma3-12B-2511 + KNN | 
+20.8 | 
+0.26 | 
+KaLM-Embedding-Gemma3-12B-2511 + XGBoost | 
+21.5 | 
+0.21 | 
+Table 9: Results on the 
+EvalCast-2025 dataset with different embedding backbones and regressors. Newer, stronger embedding models provide modest gains, but improvements are relatively small compared to the overall bottleneck from compressing each model–task pair into a fixed-size vector.
+Appendix D Illustrative Case Study Example
+D.1 Puzzle QA case study (on-air vs. off-air puzzles).
+We consider a benchmark of verbal reasoning puzzles drawn from a long-running radio show Wu et al. (2025).
+The original authors distinguish two settings: (i) on-air puzzles, which are short, pattern-based word questions intended to be solved live in a few seconds by callers during the broadcast, and (ii) off-air weekly challenges, which are substantially harder puzzles that listeners may think about for days before submitting an answer.
+In the released benchmark, GPT-4o achieves around 65% accuracy on the easier on-air subset, but only about 6% on the more challenging off-air subset.
+Subset | 
+Gold / Pred. acc. (%) | 
+Abs. error (pp) | 
+On-air | 
+65 / 68 | 
+3 | 
+Off-air | 
+6 / 14 | 
+8 | 
+Overall | 
+— | 
+5.5 (MAE) | 
+Table 10: Gold and predicted GPT-4o accuracies on the on-air and off-air puzzle subsets, along with absolute error in percentage points (pp).
+To simulate how our system could assist benchmark design before either subset is fully constructed, we ignore these empirical numbers and assume a designer only has two candidate formulations in mind. The designer writes two short, detailed descriptions: an on-air description emphasizing that puzzles are designed for live radio, solvable in seconds, with strongly structured patterns and relatively shallow wordplay; and an off-air description emphasizing that puzzles are intended as week-long challenges, often involving multi-step verbal reasoning, broader general knowledge, and a much larger search space over possible candidate answers.
+These natural-language descriptions, together with the target model name, are provided as the only inputs to our predictor; crucially, no performance statistics from the original benchmark are revealed.
+Under this purely description-based setup, our system predicts 68% accuracy for GPT-4o on the on-air variant and 14% on the off-air variant as in Table 10. When compared to the eventual empirical scores (65% and 6%), the corresponding absolute errors are 3 and 8 percentage points, respectively, yielding a mean absolute error of 5.5 percentage points. The model correctly predicts a large drop in performance going from on-air to off-air.
+From a benchmark designer’s perspective, this ex-ante signal is already actionable. Suppose the designer’s goal is to avoid both saturation (a task that is too easy for current models) and degeneracy (a task on which models essentially always fail). The predicted 68% versus 14% suggests that the on-air formulation is likely to be quickly saturated by strong models, whereas the off-air formulation is unlikely to be impossible (for example, 0% accuracy), and instead lies in a more interesting, mid-range difficulty regime. In a hypothetical setting where neither dataset yet exists, the designer could draft natural-language specifications for an “easy/live” and a “hard/take-home” variant, query our system once to obtain rough performance predictions on each, and then use these predictions to prioritize constructing and cleaning the more promising hard variant (off-air) first. Only that variant would need to be validated initially with empirical model runs, reducing the need to fully curate both candidate datasets and run pilot experiments on each. While our predictions still require downstream validation, they provide a quantitative shortcut that can guide early benchmark design decisions, turning vague intuitions (“off-air seems harder”) into concrete, model-specific expectations.
+Figure 7: Predicted GPT–4o accuracy as a function of the number of multiple-choice options for a multitask reasoning benchmark. The solid line shows our description-based predictions for 5, 10, 15, 20, and 25 options, and the dashed horizontal line marks the reported ground-truth accuracy of 72.6% for the 10-option configuration used in practice.
+D.2 MMLU-Pro: Choosing the number of answer options
+To illustrate how description-based prediction can support design-time decisions, we consider a multitask multiple-choice benchmark in the style of MMLU-Pro (Wang et al., 2024), and focus on a single design configuration: the number of answer options per question.
+We imagine a benchmark designer who has not yet built the dataset and is deciding between 5, 10, 15, 20, or 25 options.
+For each configuration, the designer writes a natural language description (same questions and domains, different number of options) and queries our predictor, which estimates GPT–4o (Hurst et al., 2024) accuracy from text alone, without access to any items.
+Figure 7 summarize the results. Using only these textual descriptions, our predictor (GPT–5) estimates GPT–4o accuracies of 86%, 70%, 65%, 62%, and 60% for 5, 10, 15, 20, and 25 options, respectively, while the reported ground truth accuracy at 10 options is 72.6% from the original paper (Wang et al., 2024).
+The predictions are monotone in the expected direction and reasonably calibrated at the configuration used in practice.
+This example shows how a single batch of zero-example predictions can already guide a practical choice. Before collecting any data, the designer can (i) rule out clearly saturated settings such as 5 options, (ii) avoid very difficult settings such as 20–25 options that risk making the benchmark unusable for current models, and (iii) focus annotation and compute on intermediate configurations around 10–15 options where performance is expected to fall in a useful range. In this sense, our method provides a coarse but actionable quantitative signal for prioritization and resource allocation at design time.
+D.3 on-air setting description
+D.4 off-air setting description
+Appendix E EvalCast Samples
+We randomly sample 5 instances from 
+EvalCast for the demonstration.
+Appendix F Prompts
+F.1 Prompt for prediction using search
+F.2 Prompt for prediction without using search
+Appendix G Compliance with arXiv Access Policies
+We accessed arXiv content in accordance with arXiv’s published guidance for automated use, including the
+robots.txt33
+ 3
+ https://arxiv.org/robots.txt and the “Robots Beware” help page.44
+ 4
+ https://info.arxiv.org/help/robots.html
+Our goal was to minimize load on arXiv’s infrastructure while ensuring traceable, policy-compliant retrieval.
+Streaming evaluation.
+For the prospective streaming evaluation, we collected newly released papers from cs.CL, cs.LG, and cs.AI between September 5 and September 23, 2025, using arXiv’s official programmatic interfaces.
+We obtained 79 eligible experimental records from 52 papers and issued predictions before third-party search indexing. Records were processed using the same extraction and filtering pipeline as 
+EvalCast.
+Scope of access.
+Agents fetched only URLs permitted by robots.txt and avoided disallowed paths. We did not perform indiscriminate crawling or attempt corpus-scale downloads via the human-facing site.
+Preferred interfaces.
+Wherever possible, we used arXiv’s programmatic interfaces (e.g., API/OAI-PMH/RSS) instead of scraping HTML pages, consistent with the help page’s guidance to favor machine interfaces for automated access.22footnotemark: 
+ 2
+Robots rules and rate limiting.
+Our clients honored robots.txt directives (allow/disallow and crawl-delay) and enforced conservative global throttling with backoff on errors. We limited parallelism and maintained a single logical connection per agent run.
+Identification and advance notice.
+All requests included a descriptive User-Agent string and a monitored contact email, as recommended.22footnotemark: 
+ 2
+Prior to large-scale experiments, we emailed the arXiv team responsible for automated access to describe our usage pattern and confirm that no special coordination was required.
+Low-impact retrieval policy.
+To further reduce load, each retrieval-capable agent capped (i) the number of queries it could issue and (ii) the number of documents returned per query. We cached responses, deduplicated URLs, and normalized links to canonical arXiv endpoints to avoid redundant traffic.
+Monitoring and fail-safe behavior.
+We continuously monitored HTTP status codes and immediately slowed or halted traffic upon receiving 429/403/5xx responses. Our clients also rechecked robots.txt at regular intervals to respect policy changes; any change that tightened restrictions triggered an automatic stop.
+Summary.
+In aggregate, our practices align with arXiv’s automated access rules: we honored robots.txt, preferred official machine interfaces, rate-limited conservatively, identified ourselves, notified arXiv in advance, and implemented additional safeguards to minimize load.
+ Experimental support, please
+ view the build logs
+ for errors. Generated by
+ L
+ A
+ T
+ E
+ xml
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues. We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion, and welcome developer contributions.
+ We gratefully acknowledge support from our major funders,
+ member institutions, ,
+ and all contributors.
+ About ·
+ Help ·
+ Contact ·
+ Subscribe ·
+ Copyright ·
+ Privacy ·
+ Accessibility ·
+ Operational Status (opens in new tab)

@@ -1,0 +1,3 @@
+Qwen Stage D passed the padding check with a mean difference of 0.01445 nats per token across 64 reader outputs, below the 0.020 limit. I recorded the pass, refreshed the [Stage D report](/workspace/arr_swarm/TRAIN_A13_REPORT.md), and verified 636 input hashes and 10 script hashes.
+
+Arm O is queued. The detached dispatcher stages OA, GT, MC, MX, and SF next under the 12 GPU-hour cap. [Q31](/workspace/arr_swarm/QUESTIONS.md) remains open for OA. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

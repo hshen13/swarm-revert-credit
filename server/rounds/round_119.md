@@ -1,0 +1,3 @@
+MAGRPO completed update 4 with 19/50 exact match, 0.452 F1, and 2.203 seconds per task. Its paired gain over D0′ (a′) was 4 percentage points (95% CI −6 to +16). [Baseline report](/workspace/arr_swarm/BASELINES_REPORT.md)
+
+Arm F stopped during update 2 after a second CUDA illegal-memory error. Arm L is staged to run after MAGRPO finishes, followed by the remaining baselines in order. Arm L scores EOS-terminated aliases and uses one optimizer step per update. All 70 focused CPU tests passed. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) · [State](/workspace/arr_swarm/STATE.md)

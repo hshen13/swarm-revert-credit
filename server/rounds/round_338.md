@@ -1,0 +1,3 @@
+Completed the OAI-Math writer pass for all 100 training manuscripts. Five items passed source review and all MathArena gold checks. One draft failed source review, 19 await review, and 75 were excluded during drafting.
+
+Screened 93 of 636 validation manuscripts. Across both splits, 48 drafts await fresh-context review. All 171 CPU tests passed. No GPU job launched. [OAI-Math report](/workspace/arr_swarm/OAI_MATH_REPORT.md)

@@ -1,0 +1,3 @@
+Both small-base speed and contribution smoke runs finished. Gemma’s saved judge response parsed after a JSON format fix, and all 16 CPU tests passed. The forced-crash and timeout checks passed, and Qwen R1 training smoke now holds the GPU lock. [Smoke report](/workspace/arr_swarm/SMOKE_REPORT.md)
+
+Completed smoke used 8.90 of 10 GPU-hours. [Q15](/workspace/arr_swarm/QUESTIONS.md) records the decision needed for cells that won’t fit. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

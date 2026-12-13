@@ -1,0 +1,3 @@
+Updated the [Amendment 12 training report](/workspace/arr_swarm/TRAIN_A12_REPORT.md). After four Qwen updates, the one-agent arm scored 21/50 exact matches, down from 23/50, and SF scored 11/50, up from 10/50. Both paired 95% confidence intervals include zero. MC scored 11/50 at its midpoint and is still running.
+
+All 54 CPU tests passed, and the report’s source hashes verified. The detached chain remains active, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

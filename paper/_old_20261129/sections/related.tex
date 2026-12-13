@@ -1,0 +1,23 @@
+% Related work, three paragraphs.
+\paragraph{Credit in multi-agent LLM training.} Most methods give every agent the team outcome with a group
+baseline~\citep{arx250804652}, normalise it per agent~\citep{arx260208847} or per agent and turn~\citep{arx251011062},
+or train only an orchestrator~\citep{arx260202276}. Counterfactual credit reruns the team without an agent or with an
+alternative message~\citep{arx260321563,arx260306859,arx260417693,arx260208335}; these differences are still functions
+of the team outcome and share its information bound. Closer to our credit, OPERA rewards each role against labelled
+intermediate answers~\citep{arx250816438} and LEAD-RL lets a judge that sees the reference answer gate the team advantage
+of each sub-agent report~\citep{arx261117041}. Our credit needs no intermediate labels: it is a posterior built from the
+gold answer, chain verification and a calibrated critic. Recombining sub-solutions across rollouts~\citep{arx260702390},
+tracing back from the answer to label useful steps~\citep{arx250520245} and hard-EM over answer-consistent
+solutions~\citep{arx190904849} are its nearest single-model relatives; the per-task log-likelihood objective is that of
+MaxRL~\citep{arx260202710}, split here into roles.
+
+\paragraph{Rubrics as rewards.} Rubric scores serve as rewards for open-ended answers~\citep{arx250717746}, and judges
+that score agent contributions disagree with measured contribution~\citep{arx260527621}. We treat the rubric as a critic
+calibrated on verified outputs, and use it with one threshold both as training credit and as the run-time posting rule.
+
+\paragraph{Shared prefixes and caches.} Concurrent agents can share key-value caches at inference~\citep{arx260403143,
+arx251012872}, and training can compute a shared prompt once~\citep{arx250605433,arx260601143,arx251100413}. An adapter
+that is active only on generated tokens keeps the prompt cache adapter-free~\citep{arx250412397}. Octopus trains branching
+agents over shared caches with a team-outcome advantage~\citep{arx261106956}. We use tree replay in training and derive
+how many rollouts per task a shared prefix justifies, a question studied for GRPO without prefix
+cost~\citep{arx260301162} and for evaluation with it~\citep{arx261126592}.

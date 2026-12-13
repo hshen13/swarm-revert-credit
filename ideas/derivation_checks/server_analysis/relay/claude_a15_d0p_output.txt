@@ -1,0 +1,22 @@
+PAIR base: train_a13/qwen35_9b/D0/a  vs  train_a15/qwen35_9b/D0/a
+  before EM 12/50  P(L) 10/50  q_L 7/10  q_notL 5/40  L after w1 8  cards 4.6 (distinct values 4.2)  waves 2.76  first-hop NONE 8  sec 1.002
+         checks: {'duplicate_pair': 16, 'format': 7, 'none': 298, 'posted': 228, 'sentence_not_located': 336, 'value_equals_key': 39}
+  after  EM 17/50  P(L) 11/50  q_L 11/11  q_notL 6/39  L after w1 8  cards 4.8 (distinct values 4.6)  waves 2.76  first-hop NONE 8  sec 1.080
+         checks: {'duplicate_pair': 1, 'duplicate_value': 30, 'format': 20, 'none': 285, 'posted': 242, 'sentence_not_located': 309, 'value_equals_key': 37}
+  paired flips (before, after): {(0, 0): 32, (1, 1): 11, (0, 1): 6, (1, 0): 1}  diff +0.100  95% CI [+0.000, +0.200]
+     musique:2hop__141456_6455                em 0->1  L 1->0  hops 2  cards 6->6  answer 'Mozilla Foundation' -> 'Mozilla Firefox'
+     musique:2hop__423045_570226              em 0->1  L 1->1  hops 2  cards 4->5  answer 'Hainan' -> 'Danzhou'
+     musique:2hop__445963_6063                em 0->1  L 0->1  hops 2  cards 3->4  answer '207.77 million' -> '4,255'
+     musique:2hop__563476_61845               em 1->0  L 0->0  hops 2  cards 7->10  answer 'Mido' -> 'Gerald Gazzard'
+     musique:2hop__753715_51329               em 0->1  L 0->1  hops 2  cards 2->3  answer 'The Omen' -> 'The African Queen'
+     musique:3hop1__239036_15840_36014        em 0->1  L 1->1  hops 3  cards 3->3  answer 'NES' -> 'five'
+     musique:3hop1__652852_2053_5289          em 0->1  L 0->0  hops 3  cards 9->11  answer 'CBS' -> 'Oriole Records'
+PAIR OA u4: train_a13/qwen35_9b/OA/evaluation_4/ungated  vs  train_a15/qwen35_9b/D0/b
+  before EM 22/50  P(L) 23/50  q_L 18/23  q_notL 4/27  L after w1 19  cards 5.1 (distinct values 4.5)  waves 2.80  first-hop NONE 19  sec 1.100
+         checks: {'duplicate_pair': 48, 'format': 2, 'none': 617, 'posted': 253, 'sentence_not_located': 50, 'value_equals_key': 10}
+  after  EM 25/50  P(L) 23/50  q_L 19/23  q_notL 6/27  L after w1 19  cards 5.1 (distinct values 4.8)  waves 2.74  first-hop NONE 19  sec 1.170
+         checks: {'duplicate_pair': 2, 'duplicate_value': 43, 'format': 3, 'none': 600, 'posted': 257, 'sentence_not_located': 36, 'value_equals_key': 12}
+  paired flips (before, after): {(0, 0): 25, (1, 1): 22, (0, 1): 3}  diff +0.060  95% CI [+0.000, +0.140]
+     musique:2hop__448615_127908              em 0->1  L 1->0  hops 2  cards 7->6  answer 'Unknown' -> 'Major League Soccer'
+     musique:2hop__563476_61845               em 0->1  L 1->0  hops 2  cards 20->18  answer 'MORE' -> 'Mido'
+     musique:2hop__65202_712629               em 0->1  L 0->1  hops 2  cards 2->4  answer 'Queen Elizabeth II' -> 'Philip Mountbatten'

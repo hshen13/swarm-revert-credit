@@ -1,0 +1,3 @@
+Qwen’s width-8 MuSiQue smoke completed all three repeats. On 50 items, the swarm scored **16% exact match** and the single-agent reference scored **46%**. Median throughput was **190.3 tok/s** for the swarm and **612.8 tok/s** for the reference. The report and input hashes were verified. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+The first T1 training update is running with its 32-task rollout saved. Pilot part 11 remains staged, and Q19 remains open. [State](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

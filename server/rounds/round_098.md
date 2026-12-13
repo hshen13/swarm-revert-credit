@@ -1,0 +1,3 @@
+The pilot exhausted its 40 GPU-hour allocation. Qwen completed all 21 scaling cells. At 64 agents, I5/E4 delivered 12.35–12.46× the median throughput of its matched one-agent configuration across the three board lengths. The first baseline ladder cell timed out, and P-4 and P-5 remain unmeasured. [Pilot report](/workspace/arr_swarm/PILOT_REPORT.md)
+
+The separately budgeted variance-components run is saving Qwen MuSiQue results. Stage 2B remains pending its pilot prerequisites, with the allocation decision recorded in Q33. [Questions](/workspace/arr_swarm/QUESTIONS.md:125) [State](/workspace/arr_swarm/STATE.md)

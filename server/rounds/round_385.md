@@ -1,0 +1,1 @@
+Round 385 recorded `WAITING_GPU` in [STATE.md](/workspace/arr_swarm/STATE.md). Amendment 31’s initial Qwen3.5-9B runs are staged for launch when `repro_similar` releases the GPU.

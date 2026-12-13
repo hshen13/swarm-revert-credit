@@ -1,0 +1,65 @@
+% Appendix: research mathematics questions. Sources: server OAI_MATH_REPORT.md (Amendments 29, 31, 32),
+% data/oai_math/split.json, a32_edits.json, a32_dropped.jsonl, a32_labels.json, results/a31/calibration.json.
+\section{Research Mathematics Questions}
+\label{app:math}
+
+\paragraph{Source and split.} The release~\citep{openaimath}, pinned at one commit, holds 736 manuscripts in 376
+families; a family groups a principal result with companion arguments, consequences or alternative proofs. A seeded
+shuffle of the families fills the training side up to exactly 100 manuscripts (45 families); the other 636 manuscripts
+(331 families) are held out, so companion papers never fall on both sides.
+
+\paragraph{Questions.} For each manuscript a writer reads the main result in the source and, when it states a single
+value, writes a self-contained question with that value as its answer and cites the source file and line. A reviewer
+with a fresh context sees only the question, the answer and the cited source and confirms that the source states the
+answer and that the question does not leak it. The MathArena checker~\citep{arx250523281}, pinned at one commit, must
+accept the answer against itself and reject three perturbed answers. 133 of the 736 manuscripts yield a question that
+passes the review, and 131 of these pass the checker.
+
+\paragraph{One question per result.} Companion manuscripts often restate the same result, so one family gave six
+rephrasings of one exponent. Within each family a fresh reviewer, shown only questions and answers, groups questions
+that ask for the same quantity or for one statement at different parameters with an answer of the same form, and we
+keep the lowest-numbered question of each group. This leaves 14 of 23 training and 94 of 108 held-out questions.
+Variables that the checker reads as constants are renamed (one question), and answers are rewritten where the checker
+rejected an equivalent form (five questions); every kept answer is accepted without its multiplication signs, with
+fractions written as division and without spaces.
+
+\paragraph{Known and new values.} A reviewer reads the cited source of each kept question and records, with a quoted
+line, whether the manuscript states that the value was known, conjectured or a classical bound before it. This holds
+for 10 of the 14 training and 69 of the 94 held-out questions. Labels were frozen before any half-hour run.
+
+\paragraph{Runtimes.} All runs use Qwen3.5-9B on one engine with a 262,144-token context. In the swarm each of the 16
+agents reads the board, thinks privately and posts up to 1,024 visible tokens; the board holds posts only. After the
+fourth round an aggregator thinks for up to 8,192 tokens and answers. On the first training question the 16 streams
+decoded at a median of 52.4 tokens per second each and one stream at 73.7, which sets the per-round budget to
+$c=20{,}480$ tokens for at most 30 minutes per question and the single agent's budget to 132,096 tokens. The voting agents
+think for up to $4c+4{,}096=86{,}016$ tokens each; their answer is the majority under the checker's equivalence.
+
+% Table tab:math-train: OAI_MATH_REPORT.md "H1, train" and "A29 references and I5, train" tables (A31 H1 recorded
+% 2026-12-10T10:50Z, 56/56 rows); counts = accuracy x n. Paired intervals from the same report (10,000 resamples).
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccc}
+\toprule
+& All & New & Known & & \\
+Method & (14) & (4) & (10) & min & K tok. \\
+\midrule
+1 agent, direct answer & 10 & 3 & 7 & 1.3 & 5.5 \\
+1 agent, default thinking & 0 & 0 & 0 & 5.6 & 21.2 \\
+1 agent, thinking 32K & 8 & 3 & 5 & 9.5 & 34.1 \\
+1 agent, thinking 132K & 9 & 3 & 6 & 12.8 & 48.2 \\
+16 agents vote, 86K each & 11 & 3 & 8 & 34.2 & 815 \\
+Swarm, untrained, short & 10 & 2 & 8 & 2.6 & 20.0 \\
+Swarm, 16 $\times$ 4 rounds & 11 & 3 & 8 & 17.8 & 470 \\
+\bottomrule
+\end{tabular}
+\caption{Questions answered correctly among the 14 training questions, Qwen3.5-9B, with minutes and thousands of
+completion tokens (private thinking included) per question.}
+\label{tab:math-train}
+\end{table}
+
+\paragraph{Training questions.} Table~\ref{tab:math-train} compares every runtime on the 14 training questions. The
+swarm answers the same 11 questions as the 16 voting agents in 17.8 rather than 34.2 minutes and with 58\% of their
+tokens; 13\% of its agents' calls hit the per-round cap, against 24\% of the voting agents'. One agent with the
+132,096-token budget answers 9 ($+0.14$ [$0.00$, $+0.36$] for the swarm). Of the 12 boards that ever show the correct value, 11 show it in
+the first round.

@@ -1,0 +1,28 @@
+% Related work. Positions follow lit/O_cone_credit_quickscreen.md and swarm_ws/LIT_credit_assignment_20261128.md.
+% C3, MAS-Gate and Ben-Gal & Tong are the closest; read in full before submission.
+\paragraph{Credit in multi-agent LLM training.} Most methods give every agent the team outcome, centered or
+normalized~\citep{arx250804652,arx260208847,arx251011062}, or subtract a learned value~\citep{arx210301955}. Octopus credits a tree of branches over shared KV memory with its
+outcome~\citep{arx261106956}. LEAD-RL gates each sub-agent's team advantage with a judge that sees
+the reference answer~\citep{arx261117041}. CCPO credits an agent with the change in outcome when it is
+removed~\citep{arx260321563}, SHARP combines such removals into Shapley-style credit~\citep{arx260208335}, and COSAC
+compares an agent's output with replacements~\citep{arx260417693}. C3 replays the shared trace of an agent team
+from a message onward and credits the difference in outcome~\citep{arx260306859}; PCCC-RL replays one agent's
+evidence-seeking decision against an alternative on MuSiQue and HotpotQA~\citep{arx260605263}. These methods infer an
+agent's share from sampled outcomes, which Proposition~\ref{prop:snr} bounds; such contribution signals keep the
+gradient and can help only by lowering its noise~\citep{arx260422785}. Closest in form are scores from a fixed
+reader's probability of the correct answer: its change attributed to one cached message~\citep{arx260814375} or one
+node of an execution graph~\citep{arx261017613}, or a team's drop in surprisal about the correct
+option~\citep{arx261017893}. Revert credit removes a card and scores the board with the runtime's acceptance rule.
+
+\paragraph{Difference rewards and baselines.} Revert credit computes a difference reward: the system's utility minus
+its utility with an agent's action~\citep{wolpert2001optimal}, or every state the action affects~\citep{wolpert2002braess},
+clamped on the recorded trajectory; Atlas scores a retrieved document the same way~\citep{izacard2023atlas}. COMA's baseline marginalizes the agent's own
+policy~\citep{arx170508926}. Groups with equal rewards give no gradient; DAPO resamples
+prompts~\citep{arx250314476} and Dr.~GRPO drops the per-group standard deviation~\citep{arx250320783}. Softmax policy gradients favor the more probable of two
+equally good actions~\citep{arx200506392}, and under a shared policy each role's share of the gradient follows from how
+its outputs are averaged~\citep{arx260524202}; Proposition~\ref{prop:alias} combines the two for consumers of one
+output.
+
+\paragraph{Serving a swarm on one GPU.} Concurrent agents can share key-value caches at inference~\citep{arx260403143,
+arx251012872,bai2026choreography}, and training can compute a shared prompt once~\citep{arx250605433,arx260601143,arx251100413}. Blackboard
+architectures let agents coordinate through a shared store~\citep{arx250701701}; we train such a runtime.

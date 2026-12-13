@@ -1,0 +1,3 @@
+Prepared the A13 baseline pilot runners and resumable untrained evaluations. All 35 CPU tests and the targeted baseline checks passed. Pilot GPU validation and the equal-time training driver remain pending. Q11 records the proposed projection from 48 to 800 R2 episodes. [QUESTIONS.md](/workspace/arr_swarm/QUESTIONS.md)
+
+The Qwen MATH smoke seed trial scored 0.86 exact match and cut 7 of 50 readouts at 8,192 tokens. The detached smoke is still running, and the round ends with `WAITING_GPU`. [SMOKE_REPORT.md](/workspace/arr_swarm/SMOKE_REPORT.md) · [STATE.md](/workspace/arr_swarm/STATE.md)

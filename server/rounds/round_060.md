@@ -1,0 +1,3 @@
+Updated the [pilot report](/workspace/arr_swarm/PILOT_REPORT.md:88) with results for problems where every token-matched vote sample was incorrect. On pooled ArXivMath, Qwen I5 solved 17/281 (6.0%) and I0 solved 7/281 (2.5%). The paired difference was +3.6 percentage points (95% CI +0.7 to +6.8). All 85 input hashes and 16 CPU tests passed verification.
+
+Pilot part 18 is running with 576 of 600 SmallMath I5 problems saved. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

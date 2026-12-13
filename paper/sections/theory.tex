@@ -1,0 +1,93 @@
+% Section 3: the analysis. Proofs in Appendix A. Derivation: FastCodeGeass/DERIVATION_v17_swarm_rl_laws.md, sections
+% 1, 3, 7.7 and 7.8 (the baseline law restated as a signal-to-noise statement about unbiased estimators).
+Each reader output $a_i$ is drawn from $\pi_\theta(\cdot\mid o_i)$, where the observation $o_i$ holds the question,
+the board at the start of the wave, the reader's share and the values that woke it. Training maximizes $\E[R]$ for a
+return $R\in[0,1]$ computed from the final board and the answer. Every credit rule we compare uses the score-function
+estimate $\sum_i A_i\nabla_\theta\log\pi_\theta(a_i\mid o_i)$; the rules differ in the credit $A_i$ and in the return
+it measures.
+
+\subsection{An unbiased credit for one card}
+A credit of the form $A_i=R-b_i$ yields an unbiased gradient whenever the baseline $b_i$ does not depend on $a_i$ given
+the history before decision $i$. Leave-one-out baselines and learned value functions have this form; centering on a
+group mean that includes the output's own return scales the expected gradient by $1-1/G$ for $G$ rollouts and keeps
+its direction. The swarm offers one more baseline: the board as it would be without the card and without everything
+the card caused.
+
+\begin{proposition}[Revert credit]\label{prop:revert}
+Let $s$ be a deterministic score of a board, and set $A_i=s(B)-s(B\setminus\cone(i))$, with $\cone(i)=\varnothing$
+when output $i$ posts nothing. Suppose reads are closed: given the history before the wave, the remainder
+$B\setminus\cone(i)$ does not depend on $a_i$, both in which readers run and write and in which of their cards the
+runtime admits. Then $\E[A_i\nabla_\theta\log\pi_\theta(a_i\mid o_i)]=\E[s(B)\nabla_\theta\log\pi_\theta(a_i\mid
+o_i)]$, and the sum over decisions is an unbiased estimate of $\nabla_\theta\E[s(B)]$ through the readers.
+\end{proposition}
+
+The baseline $s(B\setminus\cone(i))$ is computed on the same rollout, so it pairs each card with its own counterfactual
+board. The condition can fail in
+our runtime in three ways: a reader woken by another card can still read card $i$ on the board; card $i$ can suppress
+an identical card of another reader as a duplicate; and card $i$ can change whether the answerer asks for another
+wave. Section~\ref{sec:results} measures how far these move the credit. The proposition concerns the score-function
+estimate; we train with its clipped, multi-step form, as PPO does~\citep{arx170706347}.
+
+\subsection{Same expected gradient, different noise}
+Unbiased rules share the expected gradient, so they differ only in noise. Take one decision that writes a card of
+class $c$ with probability $p$ and otherwise posts nothing, and let $\Delta=Q_c-Q_\varnothing>0$, where $Q_x$ is the
+expected return given the class. In a softmax over the two classes, every unbiased rule estimates the class-logit
+gradient $p(1-p)\Delta$. Their noise differs.
+
+\begin{proposition}[Signal-to-noise]\label{prop:snr}
+(i) If $A=R-b$ with a $0/1$ outcome $R$ sampled given the output and $b$ independent of the output and of that
+sampling, then
+\begin{equation}\label{eq:snr-outcome}
+\mathrm{SNR}^2\le\frac{p(1-p)\,\Delta^2}{(1-p)\,\sigma_c^2+p\,\sigma_\varnothing^2},
+\end{equation}
+with $\sigma_x^2=Q_x(1-Q_x)$. (ii) Revert credit with a deterministic score has
+\begin{equation}\label{eq:snr-revert}
+\mathrm{SNR}^2=\frac{p\,\Delta^2}{(1-p)\,\Delta^2+\tau^2},
+\end{equation}
+where $\tau^2$ is the variance of the card's effect over the rest of the board.
+\end{proposition}
+
+When the return after a silent output is itself uncertain ($\sigma_\varnothing^2>0$), the bound in
+Equation~\ref{eq:snr-outcome} vanishes as the behavior becomes common ($p\to1$) and as the contrast $\Delta$ shrinks,
+because the sampled outcome adds Bernoulli noise whichever class the reader wrote. The value in
+Equation~\ref{eq:snr-revert} rises with $p$, because rescoring the same board twice removes that noise. For a common
+behavior, with $\sigma_\varnothing^2$ and $\tau^2$ fixed, the outcome rule needs on the order of $1/(1-p)$ times as
+many samples for the same signal. Group centering
+adds a discrete form of the effect: with $G$ rollouts of a task, every output of the task gets zero credit when the $G$
+outcomes agree. Adam scales each coordinate's step by the running ratio of the gradient's mean to its
+spread~\citep{arx141206980,arx170507774}, so at equal steps the low-noise rule moves the policy further along the same
+expected direction.
+
+\subsection{Two consumers, one adapter}
+Proposition~\ref{prop:snr} takes the return as given. The return also decides which card counts as good, and two
+consumers read cards. At the last hop the answerer reads the card and can extract the answer from a sentence that
+contains it. At an earlier hop the router reads the card and wakes the next holder only if the value is a substring of
+that holder's paragraph. A reader does not see which consumer will use its card, and all readers share one adapter.
+
+\begin{proposition}[Aliasing]\label{prop:alias}
+Let a reader choose between the exact span $e$ and a sentence $\sigma$ containing it, in a last-hop situation with
+weight $w_1$ and an earlier-hop situation with weight $w_2$, under one tabular softmax policy. The exact gradient
+changes $\log\pi_e-\log\pi_\sigma$ at the rate
+\begin{equation}\label{eq:alias}
+\begin{aligned}
+&w_1\bigl[\pi_e(Q^1_e-V^1)-\pi_\sigma(Q^1_\sigma-V^1)\bigr]\\
+&\;+w_2\bigl[\pi_e(Q^2_e-V^2)+\pi_\sigma(V^2-Q^2_\varnothing)\bigr],
+\end{aligned}
+\end{equation}
+using $Q^2_\sigma=Q^2_\varnothing$. The second bracket is positive when the exact span beats the policy's average there
+and a silent output does not. The first is negative whenever $\pi_\sigma(Q^1_\sigma-V^1)>\pi_e(Q^1_e-V^1)$.
+\end{proposition}
+
+The first bracket turns negative when sentences are sampled more often and the answerer reads them nearly as well as
+exact spans, which is the untrained swarm's situation: woken holders write sentences three times as often as exact
+spans. A return based on EM can then teach every hop to write sentences, so the relay breaks while the last hop keeps
+scoring. The repair is to make both consumers accept the same thing. Define the synchronized score
+\begin{equation}\label{eq:ssync}
+\ssync(B)=\sum_{\alpha\in\mathcal{A}(B)}\Pr\nolimits_{\text{ans}}\bigl(\texttt{ANSWER: }\alpha\mid x,B\bigr),
+\end{equation}
+where $\mathcal{A}(B)$ holds the gold aliases that equal the value of some card on $B$ after normalization, and the
+probability is the answerer's, computed by teacher forcing. A sentence card adds no alias to $\mathcal{A}(B)$. If it
+also leaves the answerer's probability of the aliases already on the board unchanged, then
+$Q^1_\sigma=Q^1_\varnothing$, and both brackets of Equation~\ref{eq:alias} favor the exact span. The score has a cost:
+$\ssync(B)$ is at most the answerer's probability of answering with any gold alias given $B$, and the swarm gets no
+credit for a right answer that the board does not carry, so $q_{\neg L}$ should fall.

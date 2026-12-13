@@ -1,0 +1,3 @@
+Both small bases reached 10× decode speedup at width 16 with shared-prefix caching at both tested prefix lengths. Plain batching hit its time limit with eight cells incomplete. The report retains their raw repeats and summarizes only cells with all three repeats. [Width report](/workspace/arr_swarm/WIDTH_REPORT.md)
+
+All 16 swarm CPU tests passed. Qwen’s ArXivMath pilot resumed under the GPU lock. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

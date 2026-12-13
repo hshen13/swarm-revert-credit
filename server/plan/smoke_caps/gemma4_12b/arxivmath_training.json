@@ -1,0 +1,61 @@
+{
+  "provisional": true,
+  "problems": 8,
+  "swarm_post_cap": 2048,
+  "swarm_post_cut": 0.020833333333333332,
+  "swarm_final_cap": 8192,
+  "single_final_cap": 8192,
+  "seed_attempts": [
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_seed_post128_final1024.json",
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_seed_post128_final2048.json",
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_seed_post128_final4096.json",
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_seed_post128_final8192.json"
+  ],
+  "single_attempts": [
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I0_post128_final8192.json"
+  ],
+  "swarm_attempts": [
+    "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I5_post2048_final8192.json"
+  ],
+  "baselines": {
+    "I2": {
+      "post_cap": 1024,
+      "final_cap": 8192,
+      "turn_cut": 0.17708333333333334,
+      "readout_cut": null,
+      "attempts": [
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I2_post128_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I2_post256_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I2_post512_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I2_post1024_final8192.json"
+      ]
+    },
+    "I3": {
+      "post_cap": 2048,
+      "final_cap": 8192,
+      "turn_cut": 0.038461538461538464,
+      "readout_cut": 0,
+      "attempts": [
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I3_post128_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I3_post256_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I3_post512_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I3_post1024_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I3_post2048_final8192.json"
+      ]
+    },
+    "I4": {
+      "post_cap": 4096,
+      "final_cap": 8192,
+      "turn_cut": 0,
+      "readout_cut": 0,
+      "attempts": [
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I4_post128_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I4_post256_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I4_post512_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I4_post1024_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I4_post2048_final8192.json",
+        "results/smoke/inference/gemma4_12b/qualified/cap_trials/arxivmath_training_I4_post4096_final8192.json"
+      ]
+    }
+  }
+}

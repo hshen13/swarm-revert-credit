@@ -1,0 +1,3 @@
+Gemma-4-12B passed the adapter check with a synthetic nonzero LoRA and passed the left-padding replay check. Its untrained D0 run scored **0/50 exact match**, posted no cards, and averaged **0.929 seconds per task**. [Stage D report](/workspace/arr_swarm/TRAIN_A13_REPORT.md#gemma4_12b)
+
+Gemma D1 is running arm O. The detached chain continues with GT and SF before releasing pilot part 21. All 32 focused CPU tests passed. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

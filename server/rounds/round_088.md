@@ -1,0 +1,3 @@
+Qwen Stage D arms MC and MX completed four updates each. On 50 development items, MC scored 19/50 exact match and MX scored 13/50. D-4 failed because MC placed the last hop on the final board in 25/50 tasks, compared with 21/50 for O.
+
+I updated the [Stage D report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) and verified 1,666 input hashes and 10 script hashes. SF is running in the detached chain, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

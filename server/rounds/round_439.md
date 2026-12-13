@@ -1,0 +1,3 @@
+CCPO seed 3 was evaluated after six updates. The remaining GPU budget was shorter than the previous update. Exact match was 36.7% on H300 and 28.0% on dev50. Across three seeds, S exceeded CCPO by 5.1 percentage points on H300 (95% CI 0.9 to 9.3), meeting Z8. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1315)
+
+SHARP seed 2 saved update 1 and is collecting rollouts for update 2. The detached chain continues, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

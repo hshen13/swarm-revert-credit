@@ -1,0 +1,138 @@
+% sections/speed_bound.tex
+% One file, two uses, selected by the switch \ifboundsmain that main.tex sets before each \input:
+%   \boundsmaintrue   -> Section 3.6: the bounds as used in the paper (about half a column)
+%   \boundsmainfalse  -> Appendix "Derivation of the Throughput Bounds": every step
+% Formulas requested: compute bound F/(2P + 4 l d L); bandwidth bound b B/(W + b kappa L); prefill N^2 -> N; batching limit.
+% lit/G_swarm_single_gpu_quickscreen.md has no "throughput" section (checked 2026-11-26), so every step below is
+% derived here from first principles. Step-by-step check and the assumptions are in OUTLINE.md, "Derivation check".
+% Prior work (lit/K item 6): memory-bound batched decoding is measured in arx250308311; what the paper presents as its
+% own is the closed form in the number of agents and the board length, set against measured swarm throughput.
+% Symbols: T throughput (generated tokens per second), F peak FLOP rate, B memory bandwidth, M memory size,
+%   P weights that enter a matrix product per token, l layers, d attention width, W weight bytes,
+%   kappa key-value bytes per context token, L context length, b batch size, L_s shared and L_p private context,
+%   h system+task length, s private-suffix length (zero by default), s_J judge-suffix length, k posts kept per round,
+%   Q prefill tokens per episode, eta target fraction of linear scaling.
+
+\ifboundsmain
+% =============================== main text ===============================
+\subsection{Throughput Bounds on One GPU}
+\label{sec:bounds}
+
+Batched decoding on a GPU is bound by memory traffic \citep{arx250308311}.
+We write the bound in closed form for a communicating swarm, as a function of the number of agents and the length of
+the board.
+Let $F$ be the peak rate of floating-point operations per second and $B$ the memory bandwidth in bytes per second.
+The model has $P$ weights that enter a matrix product per token, $\ell$ layers and attention width $d$.
+Its weights occupy $W$ bytes, and one context token holds $\kappa$ bytes of key-value states.
+For a batch of $b$ sequences at context length $L$, Appendix~\ref{app:bounds} derives the throughput bound
+\begin{equation}
+T \le \min\Big\{\frac{F}{2P + 4\ell dL},\ \frac{bB}{W + b\kappa L}\Big\}.
+\label{eq:bounds}
+\end{equation}
+Its first term counts operations per token, and its second counts bytes read per decoding step.
+A swarm round decodes its $N$ posts as one batch, which shares the weight traffic, at a context length $L$ that grows
+with the board.
+At equal fractions of the bandwidth term, the swarm is faster than one agent by the factor
+\begin{equation}
+\bar{S}(N) = \frac{N\,(W + \kappa L)}{W + N\kappa L},
+\label{eq:sbar}
+\end{equation}
+which saturates at $1 + W/(\kappa L)$ for large $N$.
+The layout acts on prefill.
+With a prefix cache, private-first prompts cost $N(N-1)U$ prefill tokens per round, and the shared-first layout costs
+$kU$ for the $k$ posts that the board keeps, plus the private suffixes.
+
+\else
+% =============================== appendix ===============================
+\section{Derivation of the Throughput Bounds}
+\label{app:bounds}
+
+Throughput $T$ counts generated tokens per second, $M$ is the memory size of the GPU, and the other symbols are those
+of Section~\ref{sec:bounds}.
+
+\paragraph{Compute bound.}
+Processing one token passes it through every matrix product of the model.
+Each of the $P$ weights in those products takes part in one multiplication and one addition, $2P$ operations in total.
+In each of the $\ell$ layers, attention forms the inner products of the new token's queries with the keys of the $L$
+context tokens, $2dL$ operations, and a weighted sum of the $L$ values, another $2dL$.
+One token therefore needs at least $2P + 4\ell dL$ operations.
+A batch changes the number of tokens processed per second and leaves the cost per token unchanged, so at any batch
+size
+\begin{equation}
+T \le T_F(L) = \frac{F}{2P + 4\ell d L}.
+\label{eq:compute}
+\end{equation}
+
+\paragraph{Bandwidth bound.}
+A decoding step for a batch of $b$ sequences is one pass through the layers.
+The pass reads every weight once for the whole batch, $W$ bytes, and the states of each sequence, $\kappa L$ bytes.
+At bandwidth $B$ the step lasts at least $(W + b\kappa L)/B$ seconds, and it emits $b$ tokens:
+\begin{equation}
+T \le T_B(b, L) = \frac{bB}{W + b\kappa L}.
+\label{eq:bandwidth}
+\end{equation}
+With keys and values of width $d_{\mathrm{kv}}$ stored in $\nu$ bytes per number, $\kappa = 2\ell d_{\mathrm{kv}}\nu$.
+
+\paragraph{Scaling factor.}
+One agent is the case $b=1$, with $T_B(1,L) = B/(W + \kappa L)$.
+When the swarm and the single agent reach the same fraction of their bounds, the ratio of their throughputs is
+$\bar{S}(N) = T_B(N,L)/T_B(1,L)$, which is Equation~\ref{eq:sbar}.
+For a fraction $\eta \in (0,1)$,
+\begin{equation}
+\begin{aligned}
+\bar{S}(N) \ge \eta N
+ &\iff W + \kappa L \ge \eta\,(W + N\kappa L) \\
+ &\iff N \le \frac{1}{\eta} + \frac{(1-\eta)\,W}{\eta\,\kappa L}.
+\end{aligned}
+\label{eq:eta}
+\end{equation}
+A longer board lowers this swarm size.
+
+\paragraph{Batching limit.}
+As $b$ grows, $T_B$ rises toward $B/(\kappa L)$, where state traffic alone fills the bandwidth, and $T_F$ applies at
+every $b$.
+Setting $T_B(b,L) = T_F(L)$ gives the batch size at which the two bounds meet,
+\begin{equation}
+b^{\star} = \frac{FW}{B\,(2P + 4\ell dL) - F\kappa L},
+\label{eq:bstar}
+\end{equation}
+when the denominator is positive; bandwidth binds at every batch size otherwise.
+Memory adds the constraint $W + b\kappa L \le M$.
+With a shared prefix of $L_s$ tokens and private parts of $L_p$ tokens, prefix caching stores the shared states once,
+and the constraint becomes $W + \kappa L_s + b\kappa L_p \le M$.
+% ASSUMPTION A2 (OUTLINE.md): during decoding a standard engine still reads the shared states once per sequence,
+% so Equation (eq:bandwidth) is unchanged by the layout and its time gain comes from prefill. Verify against the
+% engine before stating it in the paper. If configuration E5 (attention that reads the shared states once per step,
+% as in Hydragen, arx240205099) is run, add: "An engine whose attention reads the shared states once per step lowers
+% the traffic of a step to $W + \kappa L_s + b\kappa L_p$."
+
+\paragraph{Prefill work.}
+Let $h$ be the length of the system and task text and $s$ the length of a private text or suffix, and count every
+post at the cap $U$.
+With the prefix cache off, every agent re-reads its whole prompt in every round.
+For a board that keeps all posts, the prompt of round $r$ has $h + s + (r-1)NU$ tokens, which sums to
+\begin{equation}
+\begin{aligned}
+Q_{\mathrm{full}} &= \sum_{r=1}^{R} N\big(h + s + (r-1)NU\big) \\
+                  &= NR\,(h+s) + \tfrac{1}{2}R(R-1)\,N^2 U .
+\end{aligned}
+\label{eq:qfull}
+\end{equation}
+With the cache on and private-first prompts, the cache of an agent holds its own transcript.
+In each round after the first the agent reads the $N-1$ posts of the others:
+\begin{equation}
+Q_{\mathrm{priv}} = N(h+s) + (R-1)\,N(N-1)\,U .
+\label{eq:qpriv}
+\end{equation}
+The shared-first layout changes this count: its engine reads the system and task text once.
+It reads the $k$ kept posts of each earlier round once and each private suffix once per round:
+\begin{equation}
+Q_{\mathrm{shared}} = h + (R-1)\,kU + RNs .
+\label{eq:qshared}
+\end{equation}
+The board keeps $k = N$ posts with the filter off and $k = \lceil N/2 \rceil$ with it on, and $s = 0$ by default.
+A judge role adds $N(s_J + U)$ prompt tokens per round for a judge suffix of $s_J$ tokens, since each post is read
+once behind the cached prefix, and the aggregator call adds $kU$ and its suffix.
+Per round the two cached layouts cost $N(N-1)U$ and $kU + Ns$ tokens.
+By Equation~\ref{eq:compute}, prefilling $Q$ tokens takes at least $2PQ/F$ seconds.
+\fi

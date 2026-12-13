@@ -1,0 +1,3 @@
+On 200 ArXivMath development problems, Qwen’s four-sample token-matched vote scored **21.0%** exact match, and the swarm without communication scored **19.5%**. The checker timed out on 2 of 800 vote samples and 1 of 200 swarm answers. Both rows are in the verified [pilot report](/workspace/arr_swarm/PILOT_REPORT.md).
+
+After an I2 cap trial timed out, I added problem-batch checkpointing for future T2 baseline cap trials. The resume check and all 16 CPU swarm tests passed. The active GPU job is still using the previous code. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

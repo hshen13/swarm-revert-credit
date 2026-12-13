@@ -1,0 +1,3 @@
+F-GS completed all eight updates. Exact match was 20/50 on development and 111/300 on H300. Prediction X1 failed because exact-span share rose 10.2 percentage points and wave 1 recovered the last hop on 18/50 development questions, both above the predicted limits. [Results](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1108)
+
+S-s2 is queued for the shared GPU. [Job log](/workspace/arr_swarm/logs/a25_e4_S-s2_link1.log)

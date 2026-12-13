@@ -1,0 +1,3 @@
+Arm E hit the same CUDA error twice during update-2 alias scoring. I bounded scoring batches by the existing engine limits and preserved the update-1 checkpoint, all 64 update-2 rollouts, and two completed branch shards.
+
+All 37 focused CPU tests passed. The detached recovery took the GPU at 08:47 UTC and will repeat the determinism gate before resuming training. GPU verification is pending. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

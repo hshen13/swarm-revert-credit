@@ -1,0 +1,21 @@
+{
+  "T2": "arxivmath_training",
+  "screen_scores": {
+    "musique": 0.395,
+    "apps": 0.045,
+    "apps_intro": 0.0
+  },
+  "apps_interview_screen": "200-item split unavailable",
+  "T1": "musique",
+  "post_caps": {
+    "T1": 128,
+    "T2": 2048,
+    "T4": 512
+  },
+  "T1_placement": "a",
+  "T1_placement_dev_em": {
+    "a": 0.35,
+    "b": 0.23
+  },
+  "T4": "apps"
+}

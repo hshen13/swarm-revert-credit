@@ -1,0 +1,27 @@
+{
+  "arm": "R8",
+  "source_arm": "R2",
+  "episodes": 16,
+  "updates": 2,
+  "multiplier": 1.5,
+  "projected_generation_seconds": 31.66742800765794,
+  "projected_update_seconds_with_load": 102.77573553100228,
+  "projected_auxiliary_seconds": 362.7879843786359,
+  "projected_rollout_load_seconds": 142.99435891211033,
+  "projected_evaluation_seconds": 88.48632756248116,
+  "observed_lock_seconds": 399,
+  "timeout_seconds": 1094,
+  "sources": [
+    "results/smoke/training/qwen35_9b/musique/R2/adapter_eval.json",
+    "adapters/smoke/qwen35_9b/musique/R2/update_1/step.json",
+    "adapters/smoke/qwen35_9b/musique/R2/update_2/step.json",
+    "results/smoke/training/qwen35_9b/musique/R2/update_1/rollouts.json",
+    "results/smoke/training/qwen35_9b/musique/R2/update_2/rollouts.json",
+    "queue/smoke_train_qwen35_9b_R2.exit",
+    "logs/smoke_train_qwen35_9b_R2.log",
+    "results/preflight/qwen35_9b.json",
+    "results/smoke/inference/qwen35_9b/qualified/musique_I5.json",
+    "results/smoke/credit/qwen35_9b/counterfactual.json",
+    "results/smoke/training/qwen35_9b/musique/R2/adapter_eval.json"
+  ]
+}

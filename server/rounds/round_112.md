@@ -1,0 +1,3 @@
+The variance study closed after 16,106 of 16,200 GPU-lock seconds. Qwen T4 covered 3 of 200 tasks with all three chains. All 576 readouts scored incorrect, including four unparsable outputs. [Variance report](/workspace/arr_swarm/VARCOMP_REPORT.md)
+
+Verified the report against the saved results and lock logs. Stage 2B remains on hold under A49. No GPU work is eligible, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

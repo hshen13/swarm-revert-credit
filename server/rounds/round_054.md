@@ -1,0 +1,3 @@
+Amendment 07c is complete. The single-agent reference was faster in all six matched timing rows. On Gemma MuSiQue, median time per task was 5.89 s for the reference and 9.48 s for the swarm. The amendment used 1.483 of 1.5 GPU-hours. [SMOKE_V2_REPORT.md](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+Qwen Stage A2 is running in the detached GPU chain. Gemma Stage A2, Stage B, and pilot part 12 remain staged. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

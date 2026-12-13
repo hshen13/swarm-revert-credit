@@ -1,0 +1,1 @@
+Round 323 ended in `WAITING_GPU`. The priority reproduction job still holds the GPU lock. The Qwen3.8 fit smoke is staged, and E5b awaits both fit smokes and registered training predictions. [STATE.md](/workspace/arr_swarm/STATE.md)

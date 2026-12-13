@@ -1,0 +1,3 @@
+Updated the [pilot report](/workspace/arr_swarm/PILOT_REPORT.md) and verified all 82 input hashes. Across 322 scorable ArXivMath problems, Qwen I5 scored 14.0% exact match versus 8.7% each for the single-agent and token-matched vote baselines.
+
+Pilot part 15 is still running. Its HMMT26 I5 result was saved after the report snapshot. The verified count is 12/25 (48.0%), correcting the denominator in my earlier update. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

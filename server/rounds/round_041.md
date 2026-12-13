@@ -1,0 +1,3 @@
+Gemma-4-12B finished the width-16 MuSiQue smoke. The swarm scored 18/50 exact matches and the one-agent reference scored 27/50. Across three repeats, the reference took a median of 21.5% of the swarm’s wall time.
+
+Verified all report hashes and passed all 16 swarm CPU tests. Gemma AIME26 is running, P-1 part 11 remains staged, and `STATE.md` ends with `WAITING_GPU`. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)

@@ -1,0 +1,3 @@
+Amendment 23’s coupling measurements are complete. **K-a and K-b passed. K-c failed.** Holder-only credit increased the non-holder VALUE-versus-NONE contrast by 1.079 log-probability units. With non-holder-only credit, both contrasts exceeded the registered 0.35 limit. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md)
+
+All 46 focused CPU tests passed. The detached distraction measurement is running on 83 saved boards. It uses the final-answer instruction for every rebuild, including eight boards whose saved calls allowed MORE. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,1 @@
+A68 timing is complete and recorded in both reports. A49 closed the pilot at its GPU cap, so Stage 2B remains on hold pending the required small-base P‑1 screens and P‑5 R2 cost projections. No GPU work was eligible to queue. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

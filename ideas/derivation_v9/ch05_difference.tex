@@ -1,0 +1,153 @@
+\chapter{差分奖励：概率域和对数域}\label{ch:difference}
+
+\begin{essence}
+每一块都要对时，概率域的差分 $q(B)-q(B\setminus k)$ 等于 $m$ 乘“全部做对”的示性函数，$\Rsq=\odds\bigl(\prod_jp_j\bigr)/\odds(p_k)$，仍是连乘的上限。
+若 $q(B)=m\prod_ka_k(B)$，不受别的块影响的量只能是 $q(B)/q(B\setminus k)$ 的函数；对数之差等于 $\log(a_k/\ell_k)$，并且可加。
+这条分解在现在的结构上量出来不成立：回答者对数似然的增益主要来自带最终答案的那张卡片。
+\end{essence}
+
+\section{差分奖励是什么}
+
+考虑只有一波的情形。最后一步是冻结的，给定黑板 $B$ 时它答对的概率记作
+\[
+q(B)=\Prob(Y=1\mid B).
+\]
+第 $i$ 条输出在概率域里的差分奖励是
+\begin{equation}\label{eq:diff:def}
+D^{\mathrm{prob}}_i=q(B)-q(B\setminus i),
+\end{equation}
+其中 $B\setminus i$ 是把第 $i$ 条输出的卡片从黑板上拿掉以后的黑板。没上板的输出 $D^{\mathrm{prob}}_i=0$。
+
+$D^{\mathrm{prob}}_i$ 属于命题~\ref{prop:admissible} 允许的那一类：$\E[q(B)\mid o_i,a_i]=U_i(o_i,a_i)$，而 $q(B\setminus i)$ 只依赖同一波里别人的输出。用 $q(B)$ 代替 $Y$ 去掉了命题~\ref{prop:pg:variance} 里的第三份方差；减去 $q(B\setminus i)$ 是想去掉第二份。有多波时，拿掉一条输出会改变后面各波，$q(B\setminus i)$ 要把后面重跑一遍才有定义；本章只讨论一波的情形。
+
+\section{概率域：撞到同一个上限}
+
+\begin{proposition}[硬性“全对”下的差分]\label{prop:diffprob}
+设任务有 $H$ 块，每一块都要对：$q(B)=m\prod_{k=1}^{H}t_k$，$m\in(0,1]$，各 $t_k$ 独立，$\Prob(t_k=1)=p_k\in(0,1)$。拿掉第 $k$ 块相当于令 $t_k=0$。则
+\begin{enumerate}[label=(\roman*)]
+\item $D^{\mathrm{prob}}_k=m\prod_{j=1}^{H}t_j$，即 $m$ 乘以“全部做对”的示性函数；
+\item $\Rsq\bigl(D^{\mathrm{prob}}_k\bigr)=\dfrac{\odds\bigl(\prod_{j}p_j\bigr)}{\odds(p_k)}$；各块成功率同为 $p$ 时是 $\odds(p^{H})/\odds(p)$；
+\item 团队结果的信息量 $\odds\bigl(m\prod_jp_j\bigr)/\odds(p_k)$ 不超过 (ii) 的值，$m=1$ 时两者相等。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) 拿掉第 $k$ 块以后连乘里有一个零，$q(B\setminus k)=0$，所以 $D^{\mathrm{prob}}_k=q(B)$。
+
+(ii) 记 $A=\prod_jt_j$，它服从参数为 $\prod_jp_j$ 的伯努利分布，$D^{\mathrm{prob}}_k=mA$ 是 $A$ 的非常数函数。$A$ 就是 $s=1$、$\needed$ 取全部 $H$ 块时的团队结果，由定理~\ref{thm:ceiling}(i)，$\Rsq(D^{\mathrm{prob}}_k)=\Rsq(A)=\odds(\prod_jp_j)/\odds(p_k)$。
+
+(iii) $\odds(u)=u/(1-u)$ 对 $u$ 递增，而 $m\prod_jp_j\le\prod_jp_j$。
+\end{proof}
+
+(ii) 用精确枚举核对过（核对脚本 \texttt{check\_v10.py}，输出在附录~\ref{app:checks}）。各块成功率同为 $0.75$ 时，$H=2$、$4$、$8$、$16$ 的取值是 $0.4286$、$0.1543$、$0.0371$、$0.0034$。
+
+\begin{remark}
+把“缺一块就归零”放宽成“缺一块就乘一个小于 $1$ 的数”，(ii) 的上限不再适用。设第 $k$ 块在时因子是 $a_k$，不在时是 $\ell_k$，$0<\ell_k<a_k$，记第 $j$ 块实际的因子为 $c_j\in\{a_j,\ell_j\}$，则
+\[
+D^{\mathrm{prob}}_k=m\,(c_k-\ell_k)\prod_{j\ne k}c_j .
+\]
+它大于零当且仅当第 $k$ 块做对，所以 $\Rsq=1$；变小的是幅度，别的块缺得越多，这个数越小。同一个核对脚本里，$16$ 块、成功率 $0.75$、$m=0.6$ 时，缺一块乘 $0.5$、$0.1$、$0.01$ 三种情形下，这一块做对时概率域差分的平均大小是 $0.040$、$0.012$、$0.008$。
+\end{remark}
+
+\section{对数域：只有比值不受别的块影响}
+
+$q(B)$ 和 $q(B\setminus k)$ 乘着同一个别的块的因子，相减以后它还在，相除就消掉了。硬性全对时 $q(B\setminus k)=0$，比值没有定义，所以这一节要求每个因子都大于零。
+
+\begin{proposition}[比值]\label{prop:difflog}
+设最后一步的成功概率能分解成
+\begin{equation}\label{eq:diff:factor}
+q(B)=m\prod_{k}a_k(B),
+\end{equation}
+其中 $a_k>0$ 只依赖第 $k$ 块，这一块不在时取 $\ell_k>0$。记 $R=m\prod_{j\ne k}a_j$，则 $q(B)=a_kR$，$q(B\setminus k)=\ell_kR$。
+\begin{enumerate}[label=(\roman*)]
+\item 设 $f$ 是定义在 $(0,\infty)^2$ 上的函数。$f(aR,\ell R)$ 对所有 $a,\ell,R>0$ 都不依赖 $R$，当且仅当存在函数 $g$ 使 $f(u,v)=g(u/v)$。
+\item 对数之差是这样的函数：$\log q(B)-\log q(B\setminus k)=\log(a_k/\ell_k)$。
+\item 对数之差可加：$\sum_k\bigl[\log q(B)-\log q(B\setminus k)\bigr]=\log q(B)-\log q(\varnothing)$，其中 $q(\varnothing)=m\prod_k\ell_k$ 是空黑板的值。
+\item 概率之差 $f(u,v)=u-v$ 不是这样的函数。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) 充分性：$f(aR,\ell R)=g(a/\ell)$，与 $R$ 无关。必要性：任取 $u,v>0$，令 $a=u$，$\ell=v$。$f(uR,vR)$ 对所有 $R>0$ 取同一个值；取 $R=1$ 得 $f(u,v)$，取 $R=1/v$ 得 $f(u/v,1)$，两者相等。令 $g(r)=f(r,1)$ 即可。
+
+(ii) $\log(a_kR)-\log(\ell_kR)=\log a_k-\log\ell_k$。
+
+(iii) 由 (ii)，左边等于 $\sum_k\log a_k-\sum_k\log\ell_k$，右边等于 $\bigl(\log m+\sum_k\log a_k\bigr)-\bigl(\log m+\sum_k\log\ell_k\bigr)$。
+
+(iv) $aR-\ell R=(a-\ell)R$ 依赖 $R$。
+\end{proof}
+
+上一节备注里的三种情形下，对数域的功劳是 $\log 2=0.693$、$\log 10=2.303$、$\log 100=4.605$，与块数无关。
+
+记 $l(B)=\log q(B)$。定理~\ref{thm:pg} 的证明只用到“$Y$ 是一次运行的函数，最后一步不依赖 $\theta$”，把 $Y$ 换成 $l(B)$ 同样成立，所以 $l(B)-l(B\setminus i)$ 是目标 $\E[l(B)]$ 的一个合法记功。由 Jensen 不等式，$\E[\log q(B)]\le\log\E[q(B)]=\log J$，这个目标是 $\log J$ 的一个下界。
+
+按这个思路登记过一种记功：用冻结的回答者对标准答案的对数似然当 $l(B)$，每张卡片的功劳取有它减去没它，
+\[
+D_i=l(B)-l(B\setminus i).
+\]
+下文不带上标的 $D$ 都指这个量。它的依据是命题~\ref{prop:difflog}，前提是分解式~\eqref{eq:diff:factor}。
+
+\section{测量：分解不成立}
+
+\begin{fact}[回答者的对数似然不按卡片分解]\label{fact:a2fail}
+$K=16$ 的开发题上，用冻结的基础模型给“回答者写出标准答案”打对数似然：整块黑板、空黑板、以及每拿掉一张卡片以后的黑板各打一次。只打分，不生成。两个模型分别用了 $33.5$ 和 $20.3$ 秒 GPU 时间（服务器报告 \texttt{CREDIT\_REPORT.md}）。
+
+每张上板卡片的 $D$，按卡片带着的事实分类\meas{A0}，单位是奈特：
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\qwen} & \multicolumn{3}{c}{\gemma} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+卡片带着的事实 & 张数 & $D$ 的均值 & $D>0$ 的比例 & 张数 & $D$ 的均值 & $D>0$ 的比例 \\
+\midrule
+最后一跳 & 18 & $+10.37$ & 1.00 & 21 & $+14.75$ & 1.00 \\
+\quad 前面各跳都在板上 & 7 & $+11.44$ & 1.00 & 5 & $+16.37$ & 1.00 \\
+\quad 前面有缺 & 11 & $+9.68$ & 1.00 & 16 & $+14.24$ & 1.00 \\
+前面的跳 & 33 & $-0.50$ & 0.48 & 29 & $-0.94$ & 0.52 \\
+\quad 最后一跳在板上 & 12 & $-1.22$ & 0.50 & 16 & $+0.91$ & 0.62 \\
+\quad 最后一跳不在板上 & 21 & $-0.09$ & 0.48 & 13 & $-3.22$ & 0.38 \\
+不带需要的事实 & 140 & $-0.24$ & 0.46 & 74 & $+0.23$ & 0.57 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+整块黑板相对于空黑板的增益，以及它与各张卡片 $D$ 之和的差（可加性缺口）。“缺口”一列是缺口绝对值的均值：
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\qwen} & \multicolumn{3}{c}{\gemma} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+黑板上的事实 & 题数 & 增益均值 & 缺口 & 题数 & 增益均值 & 缺口 \\
+\midrule
+每一跳都在 & 7 & $+8.79$ & 3.93 & 5 & $+26.09$ & 10.11 \\
+最后一跳在，前面有缺 & 11 & $+10.27$ & 4.29 & 15 & $+24.56$ & 8.76 \\
+最后一跳不在 & 32 & $-3.69$ & 3.10 & 30 & $-1.29$ & 2.98 \\
+\bottomrule
+\end{tabular}
+\end{center}
+全部 $50$ 题上，可加性缺口的均值是 $-1.614$ 和 $3.211$，绝对值的均值是 $3.478$ 和 $5.424$（服务器报告 \texttt{CREDIT\_REPORT.md}）。
+
+$D$ 与标尺的按题中心化相关系数低于机检（事实~\ref{fact:credits}）。只在上板的卡片里比较，$D$ 区分“带着需要的事实”与“不带”的 AUC 是 $0.637$ 和 $0.654$；团队结果是 $0.606$ 和 $0.591$；“答案片段被后来的卡片或最终答案用到”是 $0.660$ 和 $0.669$。不带需要事实的卡片里，$D<0$ 的占 $75/140$ 和 $32/74$（同一份服务器报告）。只取符号（$D>0$ 记 $1$）时相关系数是 $0.454$ 和 $0.546$，仍低于机检；把 $D$ 截到 $[-2,2]$ 时是 $0.206$ 和 $0.266$\meas{A0}。
+\end{fact}
+
+分解式~\eqref{eq:diff:factor} 成立、每一跳的事实各对应一个因子时，按命题~\ref{prop:difflog}，每一张带着需要事实的卡片都应有正的 $D$，这个 $D$ 不随别的事实在不在而变，各张卡片的 $D$ 之和等于整块黑板的增益。符合前两条的只有带最后一跳事实的卡片。带前面各跳事实的卡片 $D$ 正负各半，和不带需要事实的卡片分不开；可加性差三到五奈特。所以 $D$ 实际判断的是“这张卡片里有没有标准答案”，这件事拿标准答案的字符串去比对卡片就能做到（事实~\ref{fact:verify} 里的答案卡）。
+
+\begin{remark}
+连乘出现在两个层次上。式~\eqref{eq:object:product} 是各角色成功率的连乘，对象是在很多次运行上取平均以后的概率，第~\ref{ch:logj}~章用的是它。式~\eqref{eq:diff:factor} 是某一块具体黑板上回答者的似然按卡片分解，对象是单次运行，这一节量的是它。
+\end{remark}
+
+\section{两种登记过的记功为什么失败}
+
+\paragraph{第一种：团队结果的残差加重要性乘局部分数。}它的形式是
+\[
+A_i=\bigl(Y-\hat f(\text{这次运行的统计量})\bigr)+I\cdot\bigl(\text{第 }i\text{ 条输出的局部分数}-\text{平均}\bigr),
+\]
+其中 $\hat f$ 是用运行的统计量（上板几张、被用到几张、跑了几波）去拟合团队结果的模型，重要性 $I$ 是 $\hat f$ 对“被用到的卡片数”的导数。它与标尺的相关系数接近零，局部分数里的机检单独用要高得多（事实~\ref{fact:credits}）。
+
+第一项对同一次运行里的所有输出是同一个数；开发题上每题只有一次运行，按题中心化时它被整个减掉，所以接近零的相关系数反映的只能是第二项。第二项的权重 $I$ 是从团队结果里拟合出来的，而团队结果关于“哪些卡片有用”几乎不含信息（定理~\ref{thm:ceiling}）；$I$ 在各次运行之间如果大小不一、符号不定，就会把局部分数原有的信息冲掉。$I$ 在各题上的取值没有量过，这一条是推断。
+
+\paragraph{第二种：回答者对数似然的有无之差，跨波按必要性概率回传。}登记的两条预测是：在上板的卡片里，它比团队结果和“被用到”更能区分带着需要事实的卡片；它与标尺的相关系数高于机检。两条都没过（事实~\ref{fact:a2fail}、事实~\ref{fact:credits}），它没有进入训练。原因是命题~\ref{prop:difflog} 的前提不成立。跨波回传几乎没有改变相关系数（事实~\ref{fact:credits} 的 $D$ 与 $C$ 两行）：它想捕捉“后一张卡片是因为看到了前一张才写出来的”，这种依赖在现有运行里几乎不存在（事实~\ref{fact:blind}）。
+
+\paragraph{共同点。}两次都是先在“每一步都要对，成功概率是各步的连乘”的模型里推出公式再去测。命题~\ref{prop:diffprob} 和命题~\ref{prop:difflog} 的数学成立，错在没有先核对现在的结构是不是这个模型；事实~\ref{fact:onefactor} 说明它不是。

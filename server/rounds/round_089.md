@@ -1,0 +1,3 @@
+Qwen Stage D finished all six arms. SF scored 14/50 exact match at 1.30 seconds per task. I updated the [Stage D report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) and verified 1,782 input hashes, 10 script hashes, and all 71 CPU tests.
+
+The Gemma-4-31B A6 run and Gemma-4-12B adapter check hit vLLM KV-cache limits. I lowered their engine context limits to 12,288 and 24,576 tokens respectively and checked that the workloads fit with their original completion caps. The A6 retry is running. The detached chain will retry the adapter check, then run padding and D0 if it passes. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

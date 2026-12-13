@@ -1,0 +1,194 @@
+% sections/setup.tex  (Section 4, input under \section{Experiments})
+% Six fixed subsections (ARR_PIPELINE.md rule 12). Every choice carries its reason.
+% Sources: design sections 2-7, revision log A01-A05, section 11 (coding task, hard math sets, out-of-reach metric,
+% cost pilot P-5) and section 12 (substitution credit, identical prompts, baselines R7 and R8, A/A check).
+% Design codes -> names used in the paper:
+%   structures  I0 Single | I0-think Single+Think | (A03) Single+Think with a long cap | I1 Vote (NR+1 samples) |
+%               (A02) Token-matched Vote (m samples) | I2 Debate | I3 Orchestrator-Workers | I4 Pipeline |
+%               I5 Blackboard | I5-nc Isolated Blackboard
+%   training    R1 Single-agent RL | R2 Team reward | R3 Orchestrator-only | R4 Judge score | R5 Leave-one-out |
+%               R6 Verifier influence | R7 Rubric gate | R8 Substitution credit | OURS
+%   engine      E0..E4 -> $E_0$..$E_4$;  rubrics U0..U6 -> $q_0$..$q_6$
+%   tasks       T1 split-evidence QA | T2 math (+ AIME26, HMMT26 test sets) | T3 HiddenBench | T4 coding
+% \pending{...} marks what waits for the smoke, the pilot or the main runs (list in OUTLINE.md, NEEDS_RESULTS).
+% \needcite{...} marks a citation with no key in references.bib yet (NEEDED_CITES.md).
+% The Baselines subsection keeps only what was actually run: delete an arm here and in Table 1 if it is dropped.
+% Length target: about 3 columns plus Table 1. Procedures and grids live in the appendix stubs.
+
+\subsection{Datasets}
+\label{sec:data}
+
+Each task has an automatic scorer, and the tasks differ in how much they need communication.
+\textbf{Split-evidence question answering} uses the answerable questions of MuSiQue \citep{arx210800573}, as SHARP
+does.
+A seeded shuffle deals the paragraphs of a question to the $N$ agents so that every agent lacks at least one
+supporting paragraph, which makes communication necessary by construction.
+The paragraphs of an agent sit in its private suffix \pending{in every round, or in round one alone; chosen on
+development data}.
+% D3 (OUTLINE.md): do the single-agent arms see all paragraphs or one share? CODEX_GOAL implies all paragraphs.
+Single-agent arms receive all paragraphs in one prompt.
+\textbf{Math} trains on the level-5 problems of the MATH training split and tests on held-out level-5 test problems
+\citep{arx210303874}, the task family of MAPPA and MAPoRL.
+One model can solve each problem alone, so voting is a strong alternative, and the task measures whether training
+makes optional communication pay.
+AIME26 and HMMT26 \needcite{MathArena} are added as test sets of hard problems.
+\textbf{Coding} trains on a pool from APPS \needcite{APPS} and tests on LiveCodeBench \needcite{LiveCodeBench}.
+Programs are executed by the scorer alone, inside a sandbox, and test results stay hidden from the agents, so the
+rubric judges a post from its text as in the other tasks.
+\textbf{HiddenBench} \citep{arx250511556} holds hidden-profile decision tasks whose facts are split across agents; it
+enters at test time and measures transfer to an unseen task that requires communication.
+
+A fixed seed splits each trainable task into a training pool of \TrainPool{} problems, \DevSize{} development problems
+and \TestSize{} test problems \pending{sizes for coding}.
+Rubric wording, the post cap, the learning rate and every selection rule use development problems.
+A trainable task is kept when the accuracy of the base before training lies between \SeedLow{} and \SeedHigh{}, which
+leaves room for scores to move in both directions.
+
+\subsection{Baselines and Models}
+\label{sec:baselines}
+
+\textbf{Bases.}
+The study uses \NBases{} open-weight bases from two families \citep{arx250509388, arx260702770}, at sizes that one
+\GpuMem{}\,GB GPU can train with LoRA: Qwen3.5-9B, Gemma-4-12B, Gemma-4-26B-A4B, Qwen3.8-27B and Gemma-4-31B.
+Qwen3.5-9B is the cheapest to train, so it runs every structure, every training arm and all ablations with
+\SeedsMain{} training seeds, and Gemma-4-12B repeats the full matrix with \SeedsOther{} seed to test a second family.
+The three larger bases run \ours{}, the best swarm baseline and single-agent RL on one task, to test whether the
+ordering holds as the base grows.
+
+\textbf{Structures.}
+Ten inference structures are compared before any training (Appendix~\ref{app:prompts}).
+The single-agent rows are one sample, thinking at the token budget of a swarm episode, thinking at a long cap of
+\LongThinkCap{} tokens as a reference, and two votes \citep{arx220311171}.
+\emph{Vote} draws $NR+1$ samples, the number of generation calls of a blackboard episode, and \emph{Token-matched
+Vote} draws $m$ samples, a count fixed per base and task so that its generated tokens equal those of a swarm episode.
+\emph{Debate}, \emph{Orchestrator-Workers} and the three-role \emph{Pipeline} keep the structure and the final readout
+of the papers they follow.
+\emph{Blackboard} is the structure of \ours{}, and \emph{Isolated Blackboard} shows each agent its own posts alone,
+which isolates the effect of communication.
+
+\textbf{Training arms.}
+Table~\ref{tab:arms} lists the training arms.
+The baselines follow GRPO \citep{arx240203300}, Avalon-M1 \citep{arx261132539}, PARL \citep{arx260202276}, MAPPA
+\citep{arx260123228}, SHARP \citep{arx260208335}, MAPoRL \citep{arx250218439}, LEAD-RL \citep{arx261117041} and C3
+\citep{arx260306859}.
+Each keeps the structure and the reward rule of its paper, and each reward function is checked against official code
+where it exists.
+The trained single agent is also evaluated under Vote, which spends the swarm's compute on one model.
+The rubric-gate arm is the nearest published method, and substitution credit uses measured contribution as the
+advantage without a judge, which separates the rubric from the credit it approximates.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Training arm & Structure & Reward of one action \\
+\midrule
+Single-agent RL (GRPO) & Single & outcome $Y$ \\
+Team reward (rule of Avalon-M1) & Blackboard & $Y$, the same for every post \\
+Orchestrator-only (PARL-style) & Orchestrator-Workers & $Y$ plus annealed parallelism and finish terms \\
+Judge score (MAPPA-style) & Pipeline & overall judge score of the action \\
+Leave-one-out (SHARP-style) & Orchestrator-Workers & $Y$ minus $Y$ with the agent masked \\
+% Verifier influence is run only if the budget allows (design R6). Delete the row if it is not run.
+Verifier influence (MAPoRL-style) & Debate & verifier score of the turn plus mean later score \\
+Rubric gate (LEAD-RL-style) & Orchestrator-Workers & team advantage gated by a rubric label \\
+Substitution credit (C3-style) & Blackboard & measured contribution $\tilde{c}$, judge-free \\
+\midrule
+\ours{} & Blackboard & $\hat{c}$ in the round, $\lambda Y$ across episodes (Eq.~\ref{eq:adv}) \\
+\bottomrule
+\end{tabular}
+\caption{Training arms. Each baseline keeps the structure and reward rule of the paper it follows and is reimplemented
+on the shared code base with one adapter. $Y$ is the final outcome of the episode, $\tilde{c}$ the measured and
+$\hat{c}$ the calibrated contribution of a post, and $\lambda$ the outcome weight.}
+\label{tab:arms}
+\end{table*}
+
+\subsection{Evaluation Metrics}
+\label{sec:metrics}
+
+\textbf{Quality.}
+The main metric is test accuracy, with exact match (EM) and token F1 for question answering.
+Relative gain is the difference between \ours{} and the best baseline divided by the accuracy of that baseline, with
+the best baseline taken over all training baselines and Vote.
+Training efficiency is reported as accuracy against GPU seconds.
+
+\textbf{Out of reach.}
+A test problem is out of reach when the base before training has zero correct answers among its token-matched vote
+samples, which isolates the problems on which resampling one model fails.
+The set is fixed from those outputs before any trained model is scored, and we report the share of it that each
+method solves.
+
+\textbf{Speed.}
+End-to-end token speed is the number of generated tokens divided by wall-clock time, where the clock includes prefill,
+judge calls and continuations.
+The scaling factor $S(N)$ is the output speed of a swarm of $N$ agents divided by that of one agent on the same base
+and engine, measured for $N \in \{\SpeedNGrid\}$ at board lengths of \SpeedLGrid{} tokens.
+It is plotted against the bounds of Section~\ref{sec:bounds} with measured hardware constants.
+
+\textbf{Cost of a training arm.}
+For each arm we measure the shares of GPU time spent in generation, judging, reruns and training, the posts that
+receive a learning signal per GPU-hour, and peak memory, on \CostEpisodes{} episodes with Qwen3.5-9B.
+These numbers state what each credit rule costs when the swarm and the learner share one GPU.
+
+\textbf{Rubric.}
+For each rubric we report $I(q)$ in bits per post and per thousand judge tokens, judge cost as a share of generation
+cost, and the Spearman correlation and $R^2$ of its calibrated score against measured contribution.
+
+\textbf{Statistics.}
+Intervals come from a paired cluster bootstrap over problems with \BootN{} resamples, and comparisons against several
+baselines use the Holm correction \needcite{Holm}.
+Contribution estimates are read against the noise floor of the fork path, measured by repeating a branch
+\citep{arx260615621}; Appendix~\ref{app:stats} gives the procedures.
+
+\subsection{Experiment Resources}
+\label{sec:resources}
+
+One NVIDIA A800 GPU with \GpuMem{}\,GB of memory runs all generation, judging and training, which makes wall-clock
+time a common currency for every arm.
+The inference engine is vLLM \citep{arx230906180}, and generation, scoring and adapter updates alternate on the GPU.
+\pending{GPU hours per stage and engine version, from the smoke and pilot reports.}
+
+\subsection{Main Experiment Details}
+\label{sec:details}
+
+\textbf{Swarm and training.}
+Training runs use $N=\NAgents$ agents and $R=\NRounds$ rounds, and the post cap $U$ is set per task on development
+problems and stated to the agents (Appendix~\ref{app:prompts}).
+All roles share one LoRA adapter of rank \LoraRank{}, and every arm optimizes a clipped objective with $G=\GroupSize$
+episodes per training problem at one learning rate, chosen once on development data and fixed for all arms and bases.
+The reward of \ours{} uses $\lambda=\RewardLambda$, a measured share $\rho_{\mathrm{cf}}=\CfShare$ of the posts with
+$K=\KCont$ continuations per branch, and a refit of $g$ every $E=\RecalEvery$ episodes.
+
+\textbf{Rubric selection.}
+The information study scores \CalibPosts{} posts per base and task, drawn from the blackboard before training, with
+all \NRubrics{} candidate rubrics.
+Two judges apply each rubric, the base itself and a frozen Qwen3.8-27B, which separates the quality of a rubric from
+the strength of the model that applies it.
+Among the \NRubricsFree{} reference-free candidates, the rule of Section~\ref{sec:rubric} with $\tau=\JudgeCostCap$
+selects \pending{the rubric, from the pilot report}.
+
+\textbf{Fairness.}
+All arms of a comparison share the base, the adapter rank, the optimizer and the training problems.
+Arms are compared twice.
+With equal training episodes, the comparison isolates the quality of the credit signal.
+At equal GPU time each arm pays for its own judge calls and continuations, and an arm that generates faster trains on
+more episodes; this comparison is the main result.
+
+\textbf{Engine configurations.}
+Speed is measured under five configurations that add one mechanism at a time (Appendix~\ref{app:stats}): sequential
+requests, one concurrent batch per round, the prefix cache, the shared-first layout, and batched judge calls and
+continuations.
+Baseline structures run under the first three, and \ours{} under all five.
+A baseline is referenced at the third, $E_2$, which has every engine feature that leaves its prompts unchanged.
+
+\subsection{Ablation Study}
+\label{sec:ablation}
+
+Ablations run on Qwen3.5-9B and question answering unless the factor is the base or the task.
+They cover the speed mechanisms, the rubric and its calibration, the four uses of the rubric, the reward terms, and
+the swarm and learner settings \pending{pointer to the appendix table of factors and grids}.
+Training with the three most informative rubrics and the least informative one tests whether information predicts
+usefulness as a reward.
+Calibration is compared with its absence and with the doubly robust correction of PCCC-RL \citep{arx260605263}, and
+one run uses different rubrics for training and for running.

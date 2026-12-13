@@ -1,0 +1,208 @@
+% Tables of the Sealed Predictions appendix, input at the start of the appendix so that each sits at the top of a
+% page with appendix text below it.
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{6.8cm} >{\raggedright\arraybackslash}p{2.8cm} l@{}}
+\toprule
+Id & Method & Prediction & Observed & Held \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Equal-step test (02:00Z)}} \\
+T1 & \ours{} & woken-holder exact share 0.30--0.60 & 0.45 & yes \\
+T2 & \ours{} & sentence share $\le0.25$ & 0.05 & yes \\
+T3 & \ours{} & relay fill 0.15--0.35 & 0.24 & yes \\
+T4 & \ours{} & fill above MAGRPO by $\ge0.10$ & 0.18 & yes \\
+T5 & \ours{} & EM count 21--30 (point 25) & 25 & yes \\
+T6 & \ours{} & cards per task up by $\ge1$ & $+4.78$ & yes \\
+T7 & \ours{} & seconds per question 1.2--1.9 & 1.36 & yes \\
+T1 & MAGRPO & woken-holder exact share 0.05--0.25 & 0.00 & no \\
+T2 & MAGRPO & sentence share $\ge0.25$ & 0.50 & yes \\
+T3 & MAGRPO & relay fill $\le0.12$ & 0.06 & yes \\
+T5 & MAGRPO & EM count 18--27 & 17 & no \\
+T6 & MAGRPO & cards per task not up & $+4.16$ & no \\
+T7 & MAGRPO & seconds per question 0.9--1.3 & 1.69 & no \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Distraction law, before the final readout (03:47Z)}} \\
+R1 & \ours{} & cards per task 10--14 & 9.62 & no \\
+R2 & \ours{} & wave-1 non-holder \texttt{NONE} $\le0.03$ & 0/672 & yes \\
+R3 & \ours{} & woken non-holder echo $\ge0.50$ & 0.494 & no \\
+R4 & \ours{} & $q_L$ 0.50--0.75 & 0.81 & no \\
+R5 & \ours{} & $\Pr(L)$ 0.42--0.62 & 0.62 & yes \\
+R6 & \ours{} & EM count 17--25 & 25 & yes \\
+R7 & \ours{} & seconds per question 1.4--1.9 & 1.36 & no \\
+R8 & \ours{} & relay fill 0.10--0.30 & 0.24 & yes \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Published baselines (04:34Z)}} \\
+U1 & CCPO, SHARP, MaxRL, Dr.\,MAS, MAPPO & relay fill $\le0.15$ & 0.15, 0.09, 0.11, 0.10, 0.09 & yes $\times5$ \\
+U2 & CCPO, SHARP, MaxRL, Dr.\,MAS, MAPPO & woken-holder exact share $\le0.25$ & 0.11, 0.00, 0.00, 0.07, 0.12 & yes $\times5$ \\
+U3 & CCPO, SHARP, MaxRL, Dr.\,MAS, MAPPO & $\ge2$ right without the last hop & 4, 6, 5, 6, 6 & yes $\times5$ \\
+U4 & CCPO, SHARP, MaxRL, Dr.\,MAS, MAPPO & EM count $\le24$ & 19, 20, 16, 13, 14 & yes $\times5$ \\
+F1 & CCPO & $\Pr(L_1)$ count $\ge13$ and EM count 17--25 & 16, 19 & yes \\
+F2 & MaxRL & EM count 13--21 and $\Pr(L_1)$ count $\le16$ & 16, 14 & yes \\
+F2 & Dr.\,MAS & EM count 13--21 and $\Pr(L_1)$ count $\le16$ & 13, 9 & yes \\
+F2 & MAPPO & EM count 13--21 and $\Pr(L_1)$ count $\le16$ & 14, 6 & yes \\
+F4 & SHARP & EM count 14--23 & 20 & yes \\
+F5 & CCPO & exact-span credit positive in $\ge7$ of 8 updates & 6 & no \\
+F5 & MaxRL & exact-span credit positive in $\le6$ of 8 updates & 7 & no \\
+F5 & Dr.\,MAS & exact-span credit positive in $\le6$ of 8 updates & 6 & yes \\
+U1--U4 & COSAC & as above; F4: EM count 14--23 & stopped after 3 updates & n/a \\
+U1--U4 & C3 & as above; F1: $\Pr(L_1)$ count $\ge13$ and EM count 17--25 & stopped after 1 update & n/a \\
+U1--U4 & AT-GRPO & as above & 0.05, 0.12, 4, 14 & yes $\times4$ \\
+U1--U4 & LEAD-RL & as above; F4: EM count 14--23 & 0.05, 0.05, 6, 14; 14 & yes $\times5$ \\
+F2 & AT-GRPO & EM count 13--21 and $\Pr(L_1)$ count $\le16$ & 14, 9 & yes \\
+F3 & both families & counterfactual mean $\Pr(L_1)$ above outcome mean by $\ge4$ & C3 missing & n/a \\
+F5 & C3; AT-GRPO & exact-span credit positive in $\ge7$; $\le6$ of 8 updates & 1 of 1; 5 of 6 run & n/a \\
+\bottomrule
+\end{tabular}
+\caption{Sealed predictions about training outcomes, first part; Table~\ref{tab:pred-train2} continues it and gives the
+totals. Times are UTC on the day of the runs. COSAC reached its compute cap after 3 updates and C3 ran out of GPU
+memory after 1, both before their first evaluation. AT-GRPO was evaluated at update 4; F5 needs 8 updates.}
+\label{tab:pred-train}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{6.8cm} >{\raggedright\arraybackslash}p{2.8cm} l@{}}
+\toprule
+Id & Method & Prediction & Observed & Held \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Baseline law (11:22Z)}} \\
+V1 & SHARP & exact-span credit positive in $\ge7$ of 8 updates & 6 of 6 run & n/a \\
+V2 & SHARP & $\ge50\%$ of that credit from outcome-constant groups & 34\% & no \\
+V7 & SHARP & exact share below \ours{} in $\ge5$ of updates 2--7 & 5 of 5 run & yes \\
+V8 & SHARP & mean exact share, updates 2--7, in [0.44, 0.556) & 0.438 & no \\
+V6 & MaxRL & mean exact share, updates 2--7, $\le0.44$ (point 0.34) & 0.356 & yes \\
+V7 & MaxRL & exact share below revert credit in $\ge5$ of updates 2--7 & 6 of 6 & yes \\
+V6 & Dr.\,MAS & mean exact share, updates 2--7, $\le0.44$ (point 0.34) & 0.295 & yes \\
+V7 & Dr.\,MAS & exact share below revert credit in $\ge5$ of updates 2--7 & 6 of 6 & yes \\
+V3 & LEAD-RL & exact-span credit negative in $\le1$ of 8 updates & 0 & yes \\
+V4 & MAPPO & exact-span credit positive in $\ge6$ of 8 updates & 8 & yes \\
+V5 & MAPPO & mean wave-1 credit has the sign of the EM change in $\ge5$ of 7 & 2 & no \\
+V7 & MAPPO & exact share below revert credit in $\ge5$ of updates 2--7 & 6 of 6 & yes \\
+V7 & COSAC & exact share below revert credit in $\ge5$ of updates 2--7 & 2 of 2 run & n/a \\
+V7 & AT-GRPO & exact share below revert credit in $\ge5$ of updates 2--7 & 5 of 5 run & yes \\
+V7 & LEAD-RL & exact share below revert credit in $\ge5$ of updates 2--7 & 6 of 6 & yes \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Within-rollout credit (19:43Z; W4--W6 23:42Z)}} \\
+W1 & AT-GRPO & $|R_{\mathrm{w}}|\le0.02$ and share change in $[-0.06, +0.04]$ & $+0.072$; $+0.018$ & no \\
+W2 & COSAC & share change in $[0.5R_{\mathrm{w}}-0.05,\ 2R_{\mathrm{w}}+0.05]$ & $+0.025$; range $[0.06, 0.50]$ & no \\
+W2 & LEAD-RL & as above & $-0.017$; range $[-0.02, 0.15]$ & yes \\
+W3 & ten methods & rank correlation with share change: $R_{\mathrm{w}}$ at least pooled $R$ & 0.82 vs 0.50 & yes \\
+W4 & AT-GRPO; LEAD-RL & mean residual of the log-odds law, $|\cdot|\le0.25$ & $-0.026$; $-0.170$ & yes $\times2$ \\
+W5 & C3 (also V7, W2, W4) & $R_{\mathrm{w}}\ge0.03$ and $C_K>0$ & 1 update & n/a \\
+W6 & AT-GRPO ($C_K=0.36$) & fitted slope in $[0.32, 1.28]$ & 0.37 & yes \\
+W6 & LEAD-RL ($C_K=0.31$) & as above & $-0.50$ & no \\
+\bottomrule
+\end{tabular}
+\caption{Sealed predictions about training outcomes, second part; with Table~\ref{tab:pred-train}, 64 of 80 held.
+V7 is scored on the updates that ran (6 for SHARP and AT-GRPO, 2 for COSAC); SHARP's V1 needs 7 and is n/a.}
+\label{tab:pred-train2}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{7.4cm} l l@{}}
+\toprule
+Set & Id & Prediction & Observed & Held \\
+\midrule
+\multirow{8}{*}{\shortstack[l]{Fixed batch,\\8 steps from the base}}
+ & A & re-decoding changes $\le5\%$ of texts & 0 of 100 & yes \\
+ & B1 & random-sign credit does not drift & exact $-$ sentence $+0.17$ & no \\
+ & B2 & a linear credit-share law fits held-out cells, $R^2\ge0.6$ & $-0.27$ & no \\
+ & B2$'$ & a class-level version of that law on frozen cells & $R^2=-1.32$ & no \\
+ & B3 & exact $-$ sentence: $<0$ for revert with gold-answer score, & $-0.59$, $+0.22$, $-0.01$ & yes \\
+ & & \quad $>0$ for revert with $\ssync$, $\le0$ for MAGRPO & & \\
+ & B4 & shuffled credit drifts less than $1/3$ as far & $\ge1/3$ & no \\
+ & B5 & 8 steps move 3 to 8 times as far as 1 step & outside; signs can differ & no \\
+ & C & closed reads keep EM within 5 of 17 & 13 & yes \\
+\midrule
+\multirow{8}{*}{\shortstack[l]{Coupling and\\distraction}}
+ & K-a & holder-only credit moves non-holders $\ge0.58$ & $+1.08$ & yes \\
+ & K-b & holder-only credit moves holders 1.56--2.36 & $+2.05$ & yes \\
+ & K-c & non-holder-only credit moves both probes $\le0.35$ & $+0.95$, $+0.64$ & no \\
+ & D-a & removing non-hop cards raises EM $\ge0.04$ & $+0.10$ & yes \\
+ & D-b & the same at update 4 of \ours{} $\ge0.08$ & $+0.21$ & yes \\
+ & D-c & smaller at update 8 than at update 4 & 0.07 $<$ 0.21 & yes \\
+ & D-d & removing half falls between & 0.77 $<$ 0.80 $<$ 0.88 & yes \\
+ & D-e & $\ssync$ changes per card under half of EM's & 0.015 vs 0.017 & no \\
+\bottomrule
+\end{tabular}
+\caption{Controlled tests on fixed batches and boards. The linear credit law of B1, B2, B2$'$, B4, B5 and K-c failed.}
+\label{tab:pred-mech}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{10.2cm} >{\raggedright\arraybackslash}p{3.4cm} l@{}}
+\toprule
+Id & Prediction & Observed & Held \\
+\midrule
+G1 & wave-1-only correct, revert credit: 17--23 of 50 & 20 & yes \\
+G2 & wave-1-only correct, untrained: 11--17 & 12 & yes \\
+G3 & revert credit minus untrained, wave 1 only: $\ge4$ & 8 & yes \\
+G4 & full minus wave-1-only, CCPO and SHARP: $\le3$ & 3; 3 & yes \\
+H1 & held-out EM over untrained: $+0.06$ to $+0.20$, interval above 0 & $+0.107$ [$+0.047$, $+0.167$] & yes \\
+H2 & over CCPO: $-0.02$ to $+0.14$; over SHARP: $-0.04$ to $+0.12$ & $+0.050$; $+0.033$ & yes \\
+H3 & woken-holder exact share: ours $\ge0.30$, baselines $\le0.25$ & 0.291; $\le$0.087 & no \\
+H4 & minus default thinking: $-0.10$ to $+0.06$ & $-0.033$ & yes \\
+H5 & seconds per question $\le0.25\times$ default thinking & $0.249\times$ & yes \\
+R1 & rescore against rerun: sign agreement $\ge0.80$, Spearman $\ge0.60$ & 0.920; 0.844 & yes \\
+R2 & removal re-admits a duplicate for $\le5\%$ of cards & 13.0\% & no \\
+\midrule
+X1 & group, $\ssync$: exact-share change $-0.06$ to $+0.04$; last hop in wave 1 $\le14$; EM $\le21$ & $+0.102$; 18; 20 & no \\
+X2 & group, ungated: exact-share change $-0.06$ to $+0.04$; EM $\le21$ & $+0.008$; 17 & yes \\
+X3 & revert, ungated: woken-holder exact share $\le0.25$; exact-share change $\le+0.05$; EM 15--23 & 0.133; $+0.133$; 22 & no \\
+X4 & revert, $\ssync$, new seed: EM 21--29; exact-share change $\ge+0.10$; woken-holder exact share $\ge0.30$ & 23; $+0.312$; 0.238 & no \\
+X5 & held-out EM, each run of revert credit minus group credit with $\ssync$: $\ge0.04$ & $+0.043$; $+0.050$ & yes \\
+\bottomrule
+\end{tabular}
+\caption{Predictions sealed for the held-out set (H), wave-1-only answering (G), the rescore audit (R) and the runs of
+Table~\ref{tab:2x2} (X; development questions unless stated).}
+\label{tab:pred-review}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{9.6cm} >{\raggedright\arraybackslash}p{4.0cm} l@{}}
+\toprule
+Id & Prediction & Observed & Held \\
+\midrule
+Z1 & held-out EM of MaxRL, Dr.\,MAS, MAPPO, AT-GRPO, LEAD-RL: each 0.28--0.39 & 0.370, 0.303, 0.267, 0.307, 0.383 & no \\
+Z2 & revert credit minus each of those five: $\ge+0.03$, interval above 0 for at least 3 & $+0.03$ to $+0.15$; 3 & yes \\
+Z3 & woken-holder exact share of those five: each $\le0.10$ & 0.048, 0.054, 0.190, 0.134, 0.040 & no \\
+Z4 & held-out EM of COSAC (3 updates) and C3 (1 update): within $\pm0.05$ of 0.307 & 0.330; 0.283 & yes \\
+Z5 & revert credit, third seed: held-out EM 0.37--0.46, development EM 0.40--0.56, woken-holder exact share $\ge0.20$ & 0.413; 0.52; 0.323 & yes \\
+Z6 & CCPO and SHARP, seeds 2 and 3: held-out EM 0.32--0.40, woken-holder exact share $\le0.12$ & 0.363--0.390; $\le0.074$ & yes \\
+Z7 & three-seed held-out means, revert credit minus CCPO $\ge+0.03$, minus SHARP $\ge+0.02$ & $+0.051$; $+0.036$ & yes \\
+Z8 & seed-pooled interval of revert credit minus CCPO above 0 & [$+0.009$, $+0.093$] & yes \\
+Z9 & HotpotQA held-out: revert credit minus untrained $\ge+0.04$, paired interval above 0 & $+0.047$ [$-0.003$, $+0.097$] & no \\
+Z10 & HotpotQA held-out: revert credit has the highest EM of the five trained swarms & 0.500; SHARP 0.520 & no \\
+Z11 & HotpotQA bridge questions: woken-holder exact share of revert credit at least twice the largest among CCPO, MAGRPO, SHARP and MaxRL & 0.334; 0.099 & yes \\
+Z12 & HotpotQA held-out: untrained swarm below default thinking & 0.453; 0.577 & yes \\
+Z13 & Qwen3.8-27B held-out: revert credit minus untrained $\ge+0.04$, paired interval above 0 & $+0.187$ [$+0.123$, $+0.250$] & yes \\
+Z14 & Qwen3.8-27B held-out: revert credit $\ge$ CCPO & 0.483; 0.460 & yes \\
+Z15 & Qwen3.8-27B held-out: woken-holder exact share of revert credit $\ge0.20$, of CCPO $\le0.12$ & 0.221; 0.166 & no \\
+\midrule
+Y1 & card only, three-seed mean held-out EM 0.37--0.43 & 0.414 & yes \\
+Y2 & revert credit minus card only, seed-pooled held-out EM: $-0.02$ to $+0.05$ & $+0.001$ & yes \\
+Y3 & bridge-holder exact share, three-seed means: revert credit minus card only $\ge+0.05$ & $+0.016$ & no \\
+Y4 & woken-holder exact share of card only within $\pm0.08$ of revert credit & $-0.009$ & yes \\
+Y5 & group credit with $\ssync$, seeds 2 and 3: held-out EM 0.33--0.41, woken-holder exact share $\le0.20$ & 0.377, 0.317; 0.265, 0.185 & no \\
+Y6 & revert credit minus group credit with $\ssync$, seed-pooled held-out EM $\ge+0.03$, interval above 0 & $+0.061$ [$+0.021$, $+0.101$] & yes \\
+Y7 & trained with one wave, three-seed mean held-out EM after wave 1: 0.35--0.42 & 0.382 & yes \\
+Y8 & revert credit (all waves) minus one-wave training, seed-pooled held-out EM: $-0.02$ to $+0.06$ & $+0.033$ & yes \\
+Y9 & one-wave training, run with all waves: woken-holder exact share $\le0.15$ & 0.243 & no \\
+Y10 & 300 uniform held-out cards, rescored against rerun credit: sign agreement $\ge0.85$, Spearman $\ge0.70$ & 0.793; 0.674 & no \\
+Y11 & cosine of the LoRA gradients under rescored and rerun credit $\ge0.80$ & 0.369 & no \\
+Y12 & cards whose removal re-admits a duplicate: sign agreement $\le0.75$ & 0.519 & yes \\
+\bottomrule
+\end{tabular}
+\caption{Predictions sealed before the held-out scores of the remaining baselines, of added seeds, on HotpotQA and on
+Qwen3.8-27B (Z), and before card-only removal, added seeds of group credit, one-wave training and the second rerun
+audit (Y).}
+\label{tab:pred-late}
+\end{table*}

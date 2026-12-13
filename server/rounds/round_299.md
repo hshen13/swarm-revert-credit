@@ -1,0 +1,1 @@
+Amendment 26 E5a acquired the shared GPU lock at 00:32:38 UTC and is running detached. E5b awaits the E5a report and registered training predictions. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

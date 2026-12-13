@@ -1,0 +1,3 @@
+Amendment 34 is complete. Full cone training scored 3.3 percentage points higher than one-wave training on H300 (95% CI 0.9 to 5.9 points). The rerun audit found 79.3% credit-sign agreement on cards with nonzero rerun credit and a gradient cosine of 0.369. Both fell below their registered targets. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1348)
+
+H2 is running its first validation block in the detached GPU chain. Amendment 28 is staged to follow. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+A29’s `I0-think-long` row now uses A31’s `LT-32k` results on the repaired split. The report footnote gives both caps: 32,768 private-thinking tokens and 8,192 visible-answer tokens. Six CPU tests and a report fixture passed. [Reporter](/workspace/arr_swarm/code/swarm/ours_a31_report.py:186)
+
+The 18 cheap reruns remain queued behind the pre-repair H1 hold. R4 is pending those results. [STATE.md](/workspace/arr_swarm/STATE.md)

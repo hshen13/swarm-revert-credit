@@ -1,0 +1,3 @@
+Amendment 25 E1 is recorded. S u8 answered 124 of 300 questions exactly, 10.7 percentage points above the untrained swarm (paired 95% CI +4.7 to +16.7 points). H1, H2, H4, and H5 passed. H3 missed its 30% threshold at 29.1%. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1053)
+
+E2 is queued. E3 and all four E4 arms are staged, and all 95 amendment CPU tests passed. E4 will measure the registered exact-span change against the untrained swarm on the 50 development questions and report the training-rollout change separately. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

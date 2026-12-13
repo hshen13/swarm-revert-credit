@@ -1,0 +1,18 @@
+dev50 {
+ "first-hop paragraph given the right target": 10,
+ "gold bridge paragraphs": 83,
+ "gold bridge paragraphs given the right target": 14,
+ "level-0 contains gold last paragraph": 50,
+ "level-0 paragraphs (contain final alias)": 73,
+ "level-1 targets": 48,
+ "level-1 targets on a gold bridge paragraph": 13,
+ "level-1 targets on a gold bridge paragraph with the gold value": 12,
+ "level-2 targets": 1,
+ "level-2 targets on a gold bridge paragraph": 1,
+ "level-2 targets on a gold bridge paragraph with the gold value": 1,
+ "level-3 targets": 1,
+ "level-3 targets on a gold bridge paragraph": 1,
+ "level-3 targets on a gold bridge paragraph with the gold value": 1,
+ "tasks": 50
+}
+train pool {}

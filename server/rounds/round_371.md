@@ -1,0 +1,1 @@
+Round 371 ended in `WAITING_GPU`. Amendment 31’s initial Qwen3.5-9B runs are staged. The A79 GPU release marker was absent, so no job was queued. [STATE.md](/workspace/arr_swarm/STATE.md)

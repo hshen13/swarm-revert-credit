@@ -1,0 +1,153 @@
+\chapter{事后构造：能反解的验证}\label{ch:construct}
+
+\begin{essence}
+正确输出能由题目、证据和标准答案算出来时，该角色的 M 步是监督学习：$\log p_{h,x}(\theta')\ge\log\pi_{\theta'}(\tilde a_h(x)\mid o_h)$，样本率是构造的覆盖率 $\chi_h$，与 $p_h$ 无关。
+多跳问答的最后一跳 $\chi_H\ge0.97$；更早的几跳要用候选输出，按它与已验证的后一块是否一致来筛。
+训练时的运行从放好已验证前序卡片的黑板开始，“看到前一跳再写”的情形才会出现。
+\end{essence}
+
+\section{三种验证}
+
+设角色 $h$ 在题 $x$ 上的观测是 $o_h$，正确输出的集合是 $\Zset_h(x)$，这个角色在这道题上的成功率是
+\[
+p_{h,x}(\theta)=\sum_{a\in\Zset_h(x)}\pol(a\mid o_h).
+\]
+训练时可用的信息记为 $\obs=(\text{题目},\text{证据},\text{各次 rollout 的输出},\gold)$。逐跳标注不在 $\obs$ 里。
+
+\begin{definition}[可反解的验证]\label{def:invertible}
+设算法 $\mathcal R_h$ 不对策略采样，对题 $x$ 由 $\obs$ 给出一条输出 $\tilde a_h(x)$，或者不给。$\tilde a_h(x)$ 称为构造出的输出。给出输出的题所占的比例记为 $\chi_h$，称为构造的覆盖率。给出的输出落在 $\Zset_h(x)$ 之内的比例记为 $\varsigma_h$，称为构造的准确率；它要用逐跳标注来测量。$\tilde a_h(x)\in\Zset_h(x)$ 时，说角色 $h$ 的验证在题 $x$ 上被 $\mathcal R_h$ 反解。
+\end{definition}
+
+一个角色的验证有三种情况：可反解；可验证但不可反解（能判一条输出的对错，算不出一条对的）；两者都不行，只剩 rubric。证据强度依次下降，更新规则按这个顺序取用。
+
+\section{构造出的输出给出一条下界}
+
+\begin{proposition}[构造目标]\label{prop:construct}
+固定一道题 $x$。设 $\psi$ 是任意一个支撑在 $\Zset_h(x)$ 之内的分布。对任意参数 $\theta'$，
+\begin{equation}\label{eq:c12:bound}
+\log p_{h,x}(\theta')\;\ge\;\sum_{a}\psi(a)\log\pi_{\theta'}(a\mid o_h)\;+\;\mathcal{H}(\psi),\qquad \mathcal{H}(\psi)=-\sum_a \psi(a)\log \psi(a),
+\end{equation}
+等号成立当且仅当 $\psi=\pi_{\theta'}(\cdot\mid o_h,\Zset_h(x))$。由此有三条结论。
+\begin{enumerate}
+\item 取 $\psi=\pol(\cdot\mid o_h,\Zset_h(x))$，式~\eqref{eq:c12:bound} 变成
+\[
+\log p_{h,x}(\theta')\ge\log p_{h,x}(\theta)+\E_{\psi}\!\left[\log\frac{\pi_{\theta'}(a\mid o_h)}{\pol(a\mid o_h)}\right],
+\]
+这是定理~\ref{thm:em} 里角色 $h$ 的那一项在一道题上的形式。
+\item 验证在这道题上被反解时，取 $\psi$ 为集中在 $\tilde a_h(x)$ 上的点分布，得到
+\begin{equation}\label{eq:c12:point}
+\log p_{h,x}(\theta')\;\ge\;\log\pi_{\theta'}(\tilde a_h(x)\mid o_h).
+\end{equation}
+对构造出的输出做最大似然，是在抬高角色 $h$ 在这道题上成功率对数的一条下界。命题~\ref{prop:mstep} 的 M 步在这个角色上成为监督学习。
+\item 每道被反解的题给出一个正样本，各次 rollout 得到的是同一个。按题计，有构造输出的题占 $\chi_h$，与 $p_h$ 无关，也与验证的通过率 $Q_h$ 无关。策略自己的输出成为已验证正样本的比率是每次 rollout $p_hQ_h$（命题~\ref{prop:rates}）。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+记 $S=\{a: \psi(a)>0\}\subseteq\Zset_h(x)$。由 Jensen 不等式
+\[
+\log p_{h,x}(\theta')=\log\sum_{a\in\Zset_h(x)}\pi_{\theta'}(a\mid o_h)\;\ge\;\log\sum_{a\in S}\psi(a)\frac{\pi_{\theta'}(a\mid o_h)}{\psi(a)}\;\ge\;\sum_{a\in S}\psi(a)\log\frac{\pi_{\theta'}(a\mid o_h)}{\psi(a)}.
+\]
+第一个不等号取等要求 $\Zset_h(x)\setminus S$ 上 $\pi_{\theta'}$ 的质量为零，第二个取等要求 $\pi_{\theta'}(a\mid o_h)/\psi(a)$ 在 $S$ 上是常数，合起来就是 $\psi=\pi_{\theta'}(\cdot\mid o_h,\Zset_h(x))$。
+
+结论 1：代入 $\psi(a)=\pol(a\mid o_h)/p_{h,x}(\theta)$。结论 2：点分布的熵为零。结论 3：$\tilde a_h(x)$ 是题目的函数，各次 rollout 相同；策略自己的输出要成为已验证的正样本，需要它做对（概率 $p_h$）并且通过验证（概率 $Q_h$，定理~\ref{thm:erasure} 的条件下与它自己对不对独立）。
+\end{proof}
+
+\begin{remark}[构造错了的题，以及下界有多松]
+记有构造输出的题的集合为 $\mathcal T_h$，其中构造对了的为 $\mathcal T_h^{+}$，$\Prob(x\in\mathcal T_h^{+})=\chi_h\varsigma_h$。对题取期望，用两次 Jensen 不等式，
+\[
+\log p_h(\theta')\;\ge\;\log(\chi_h\varsigma_h)+\E_x\bigl[\log\pi_{\theta'}(\tilde a_h(x)\mid o_h)\,\big|\,x\in\mathcal T_h^{+}\bigr].
+\]
+构造错了的题上方向相反：
+\[
+p_{h,x}(\theta')\;\le\;1-\pi_{\theta'}(\tilde a_h(x)\mid o_h),\qquad x\in\mathcal T_h\setminus\mathcal T_h^{+},
+\]
+最大似然把这道题上的成功率压向零。训练时分不出两类题，所以 $\varsigma_h$ 必须量出来。
+
+式~\eqref{eq:c12:point} 两端之差是 $-\log\pi_{\theta'}(\tilde a_h\mid o_h,\Zset_h)$：正确输出有很多种写法时，点分布把策略压向其中一种。这条下界在 $\theta'=\theta$ 处一般不取等号，抬高它不保证 $\log p_h$ 上升；定理~\ref{thm:em} 的下界在该处取等号。
+\end{remark}
+
+\section{多跳问答的最后一跳}
+
+构造只用字符串：在每个 reader 的证据份里找标准答案（含别名，按评分用的同一种规范化），找到了就取含有它的那一句，构造出的卡片是
+\[
+\text{答案片段}=\gold,\qquad\text{引文}=\text{该 reader 证据份里含 }\gold\text{ 的那一句}.
+\]
+这张卡片按构造通过机检的两项内容检查，还要不超过 $64$ 个 token。引文是最后一跳的事实句时，它属于 $\Zset_H$。$\chi_H$ 不低于 $0.97$；含标准答案的段落唯一的题占 $0.78$，支持段落里含标准答案的句子唯一的占 $0.91$（事实~\ref{fact:construct}）。$\varsigma_H$ 和回答者看到构造出的卡片时的答对率都没有量过。
+
+\section{更早的几跳}
+
+更早的一跳的正确输出是一条中间事实，标准答案的字符串不在里面。用“与答案段落有标题链接的另一个段落”去构造，量出来不行（事实~\ref{fact:construct}）。所以更早的几块按“可验证但不可反解”处理，候选有三个来源：策略自己的各次 rollout，换一种证据划分之后的 rollout，同一个模型慢速单 agent 模式的输出（第~\ref{ch:explore}~章）。筛选用与后一块的一致性：角色 $h-1$ 的候选给出的值，必须是已验证的角色 $h$ 那一块所依赖的键。
+
+筛选的上限是键出现在支持段落里的比例，误通过来自含同一个键字符串的其他段落（事实~\ref{fact:keys}）。现在的卡片格式下，被验证的卡片里不带所需事实的占 $26/73$ 和 $43/95$（事实~\ref{fact:verify}）。所以筛选结果是一条证据，不是对错的判定：候选 $a$ 进入 M 步的权重是 $\Prob(a\in\Zset_{h-1}\mid\text{筛选结果},\phi)$，即评论家把筛选结果当作一个特征时给出的量（命题~\ref{prop:fused}）。
+
+\section{弃权也是可以构造的目标}
+
+没有持有任何所需证据的 reader，正确输出是不发卡片。一道题的整条链都被验证之后，链上出现的字符串（各个键、各个值、标准答案）是已知的；证据份里不含其中任何一个字符串的 reader，正确输出的集合是 $\{\texttt{NONE}\}$。
+
+条件是链要整条验证完：只验证了最后一块时，证据份里没有标准答案的 reader 可能正持有更早的一块，目标定为 \texttt{NONE} 会把更早的角色教成不发卡片。弃权目标对应 $J=p_H\cdot s$ 里的 $s$（事实~\ref{fact:rivals}）。
+
+\section{把要学的情形造出来}
+
+记 $\Gamma_h$ 为下面这种情形：角色 $h$ 写这条输出时，第 $1,\dots,h-1$ 块的正确卡片都在它看到的黑板上，第 $h$ 块还不在。$\Gamma_h$ 上的观测称为引导情形的观测，它在结构自己运行时的条件分布记为 $d_h$。每次运行里属于 $\Gamma_h$ 的输出条数的期望记为 $\nu_h$。引导情形下的成功率是
+\begin{equation}\label{eq:c12:factor}
+q^{\Gamma}_h(\theta)=\E_{o\sim d_h}\big[\pol(\Zset_h\mid o)\big].
+\end{equation}
+严格接力里 $\Gamma_h$ 就是定理~\ref{thm:logj}(c) 的 $F_{h-1}$，$q^{\Gamma}_h$ 就是那里的 $q_h$。现在的结构里角色 $h$ 在第一波就盲写，$F_{h-1}$ 常常发生而 $\Gamma_h$ 很少出现（事实~\ref{fact:guided}），所以下面用 $\Gamma_h$。引导情形下的行为每次运行得到的梯度不超过与 $\nu_h$ 成正比的量（定理~\ref{thm:starve}）。
+
+\begin{proposition}[注入]\label{prop:inject}
+训练时的一次运行从一块已经放有第 $1,\dots,h-1$ 块的已验证卡片的黑板开始，称为注入的运行。记注入的运行里角色 $h$ 第一条输出的观测分布为 $d^{\mathrm{inj}}_h$，注入的卡片确实都正确的概率为 $\varsigma^{\mathrm{inj}}_h$。
+\begin{enumerate}
+\item 注入的运行里 $\Gamma_h$ 出现的概率是 $\varsigma^{\mathrm{inj}}_h$；结构自己运行时，每次运行里属于 $\Gamma_h$ 的输出条数的期望是 $\nu_h$。
+\item 如果 $d^{\mathrm{inj}}_h=d_h$，则 $\E_{o\sim d^{\mathrm{inj}}_h}\E_{a\sim\pol(\cdot\mid o)}[\ind{a\in\Zset_h}\,\score(a\mid o)]$ 等于在 $d_h$ 固定时 $q^{\Gamma}_h$ 对 $\theta$ 的梯度，每次注入的运行给出这个期望的一个样本。
+\item 一般情况下，$\big|\E_{o\sim d^{\mathrm{inj}}_h}[\pol(\Zset_h\mid o)]-q^{\Gamma}_h(\theta)\big|\le d_{\mathrm{TV}}(d^{\mathrm{inj}}_h,d_h)$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+结论 1：$\Gamma_h$ 要求黑板上前面各块的卡片是正确的；验证会误判，所以 $\Gamma_h$ 出现当且仅当注入的卡片确实都正确。
+
+结论 2：把 $d_h$ 看作固定，用 $\nabla_\theta\pol=\pol\,\score$，
+\[
+\nabla_\theta\,\E_{o\sim d_h}\Big[\sum_{a\in\Zset_h}\pol(a\mid o)\Big]
+=\E_{o\sim d_h}\E_{a\sim\pol(\cdot\mid o)}\big[\ind{a\in\Zset_h}\,\score(a\mid o)\big].
+\]
+$d^{\mathrm{inj}}_h=d_h$ 时，注入的运行按 $o\sim d_h$、$a\sim\pol(\cdot\mid o)$ 取样。
+
+结论 3：$\pol(\Zset_h\mid o)$ 取值在 $[0,1]$ 内，用备注~\ref{rem:estep:shift} 的不等式。
+\end{proof}
+
+\begin{datacheck}
+$\varsigma^{\mathrm{inj}}_h$ 在现在的卡片格式下不高：$K=16$ 的开发题上，靠链接验证的卡片里带更早一跳事实的有 $3$ 张，不带的也有 $3$ 张（\qwen{}）；\gemma{} 是 $6$ 张和 $4$ 张 \meas{A6}。
+\end{datacheck}
+
+\begin{remark}[注入估计的是哪一项]
+$d_h$ 本身依赖 $\theta$：黑板上的东西是别的输出写上去的。结论 2 给出的是观测分布固定时角色 $h$ 自己这一步的贡献；前序卡片怎么写对它的影响是备注~\ref{rem:logj:relay} 里的协方差项，本稿的更新不估计。真实运行的黑板上还有未验证的卡片，按比例把它们混入注入的黑板可以减小结论 3 里的全变差。
+\end{remark}
+
+\paragraph{顺序。}注入角色 $h$ 的引导情形，需要一张已验证的第 $h-1$ 块。一块能不能被验证取决于它后面的各块（定理~\ref{thm:erasure}），最后一块还可以直接构造，所以可用的证据从后往前出现。先训最后一个角色：目标是构造出的答案卡片，引导情形靠注入已验证的前一块。再训倒数第二个角色：正样本是上一步用来注入的那些卡片，它的引导情形又需要再前一块。
+
+\section{使用条件}
+
+\begin{enumerate}
+\item 构造目标、弃权目标和注入只在训练时使用；评测时没有标准答案，没有注入的黑板。
+\item 输入限于题目、证据、各次 rollout 的输出和标准答案。标准答案是团队结果 $Y$ 已经用到的标注。
+\item 不读逐跳标注，它只用来测量构造的覆盖率和准确率。
+\item 覆盖率和准确率在使用之前先量，并随结果一起报告。
+\end{enumerate}
+
+\begin{prediction}
+\begin{itemize}
+\item “含标准答案的段落唯一，并且句子也唯一”的题至少占 $0.78+4375/5000-1=0.66$；这些题上构造出的卡片只有一张，并且是对的。
+\item 策略自己每次 rollout 的已验证正样本率约 $36/128=0.28$，按逐跳标注数是 $0.445$；构造的 $0.97$ 是它们的 $3.4$ 倍和 $2.2$ 倍 \meas{A10}。
+\item $32$ 道题的批次里，最后一跳目标可构造的约 $0.97\times32\approx31$ 道；带键的卡片格式下能注入最后一个角色引导情形的至多约 $0.714\times0.91\approx0.65$，即约 $20$ 道。
+\end{itemize}
+\end{prediction}
+
+\begin{openitem}
+\begin{itemize}
+\item $18\%$ 到 $22\%$ 的两跳题里含标准答案的段落不止一个，按字符串选出的 reader 可能不是持有最后一段的那一个；这会不会增加无依据的卡片，没有量过。
+\item 带键的卡片格式下筛选的误通过率、$\varsigma^{\mathrm{inj}}_h$，以及注入的观测分布与真实引导情形的差距，都没有量过。
+\item A14 只量了两跳题；开发集在用的 $50$ 道题里有 $25$ 道多于两跳，其中 $4$ 道不是单链 \meas{A7}。
+\end{itemize}
+\end{openitem}

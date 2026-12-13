@@ -1,0 +1,3 @@
+X2’s S-s3 run finished eight updates and both evaluations. Exact match was 41.3% on H300 and 52.0% on dev50. The H300 exact woken-holder share was 32.3%, meeting Z5. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1315)
+
+CCPO seed 2 saved update 6 and is collecting update 7. The detached dispatcher continues X2 in the registered order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

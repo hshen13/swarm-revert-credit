@@ -1,0 +1,29 @@
+A23  token speed while decoding
+   qwen35_9b: one agent decoding tokens/s  no_thinking 82.5, default 65.1, long_thinking 47.3;  task seconds mean (median)  no_thinking 0.432 (0.330), default 8.217 (4.818), long_thinking 100.975 (87.535)
+        swarm B=2 : 135.2 tokens/s while decoding = 2.08 x one agent (default)
+        swarm B=4 : 222.6 tokens/s while decoding = 3.42 x one agent (default)
+        swarm B=8 : 324.7 tokens/s while decoding = 4.99 x one agent (default)
+        swarm B=16: 421.0 tokens/s while decoding = 6.47 x one agent (default)
+   gemma4_12b: one agent decoding tokens/s  no_thinking 52.7, default 52.4, long_thinking 40.7;  task seconds mean (median)  no_thinking 7.251 (5.228), default 9.463 (5.785), long_thinking 88.026 (46.127)
+        swarm B=4 : 91.3 tokens/s while decoding = 1.74 x one agent (default)
+        swarm B=16: 196.4 tokens/s while decoding = 3.75 x one agent (default)
+A24  where the seconds of a task go
+   qwen35_9b B=2 : task seconds mean 2.346 (median 1.988) = wave 1 before first token 0.246 + wave 1 decoding 0.606 + everything after wave 1 1.494;  answerer calls sum 0.494; waves saved per task 3.70
+   qwen35_9b B=4 : task seconds mean 1.970 (median 1.605) = wave 1 before first token 0.258 + wave 1 decoding 0.634 + everything after wave 1 1.078;  answerer calls sum 0.506; waves saved per task 3.00
+   qwen35_9b B=8 : task seconds mean 2.744 (median 2.339) = wave 1 before first token 0.360 + wave 1 decoding 0.791 + everything after wave 1 1.593;  answerer calls sum 0.888; waves saved per task 2.86
+   qwen35_9b B=16: task seconds mean 4.428 (median 2.934) = wave 1 before first token 0.467 + wave 1 decoding 1.036 + everything after wave 1 2.924;  answerer calls sum 1.526; waves saved per task 3.26
+   gemma4_12b B=4 : task seconds mean 3.156 (median 2.700) = wave 1 before first token 0.304 + wave 1 decoding 0.940 + everything after wave 1 1.912;  answerer calls sum 1.195; waves saved per task 3.40
+   gemma4_12b B=16: task seconds mean 4.023 (median 3.504) = wave 1 before first token 0.346 + wave 1 decoding 1.221 + everything after wave 1 2.456;  answerer calls sum 1.686; waves saved per task 3.40
+A25  tokens written per task
+   qwen35_9b one agent no_thinking  : completion tokens per task mean 13.2, median 6
+   qwen35_9b one agent default      : completion tokens per task mean 504.7, median 282
+   qwen35_9b one agent long_thinking: completion tokens per task mean 4641.3, median 4375
+   qwen35_9b swarm B=2 : tokens per task mean 273.9 (median 274) = readers in used waves 217.3 + readers in discarded waves 45.7 + answerer 11.0
+   qwen35_9b swarm B=4 : tokens per task mean 399.5 (median 342) = readers in used waves 257.4 + readers in discarded waves 133.3 + answerer 8.8
+   qwen35_9b swarm B=8 : tokens per task mean 723.5 (median 598) = readers in used waves 449.0 + readers in discarded waves 266.2 + answerer 8.3
+   qwen35_9b swarm B=16: tokens per task mean 1354.0 (median 1112) = readers in used waves 995.8 + readers in discarded waves 348.5 + answerer 9.7
+   gemma4_12b one agent no_thinking  : completion tokens per task mean 359.5, median 250
+   gemma4_12b one agent default      : completion tokens per task mean 473.4, median 278
+   gemma4_12b one agent long_thinking: completion tokens per task mean 3425.7, median 2284
+   gemma4_12b swarm B=4 : tokens per task mean 264.8 (median 190) = readers in used waves 176.2 + readers in discarded waves 46.8 + answerer 41.7
+   gemma4_12b swarm B=16: tokens per task mean 662.9 (median 515) = readers in used waves 442.2 + readers in discarded waves 177.2 + answerer 43.5

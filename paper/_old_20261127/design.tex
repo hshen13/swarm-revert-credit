@@ -1,0 +1,82 @@
+% design.tex
+% Every design constant of the study, defined once. Sections use these macros and never a bare number.
+% Sources: FastCodeGeass/SWARM_RL_RUBRIC_DESIGN_v0.md (design v0 with revision log A01-A04 and section 11,
+%          read 2026-11-26 15:40; not locked) and FastCodeGeass/swarm_ws/CODEX_GOAL.md (stage sizes).
+% [smoke]  = provisional until SMOKE_REPORT / PILOT_REPORT fix the value and prereg/LOCKED_MAIN is hashed.
+% \pending = defined in main.tex; marks a value that does not exist yet.
+
+% ---------- swarm (training runs) ----------
+\newcommand{\NAgents}{4}            % N, agents per episode
+\newcommand{\NRounds}{3}            % R, rounds per episode
+% Post cap U (revision A03): set per task on development problems, the same for all bases and engine configurations.
+\newcommand{\PostCapGrid}{128, 256 and 512}   % candidate caps, in tokens
+\newcommand{\PostCutMax}{10\%}      % a cap is admissible if fewer than this share of Qwen3.5-9B posts is cut
+\newcommand{\PostCapQA}{\pending{$U$, QA}}        % filled from the pilot
+\newcommand{\PostCapMath}{\pending{$U$, math}}
+\newcommand{\PostCapCode}{\pending{$U$, coding}}
+% Board filter (section 11.1c): the board keeps ceil(N/2) posts per round; written as a formula in the text.
+
+% ---------- contribution, rubric, calibration ----------
+\newcommand{\KCont}{4}              % K, continuations per branch
+\newcommand{\CfShare}{5\%}          % rho_cf, share of new posts measured during training
+\newcommand{\RecalEvery}{256}       % E, episodes between refits of the calibration map
+\newcommand{\CalibPosts}{600}       % posts per (base, task) in the information study [smoke]
+\newcommand{\CalibEpisodes}{150}    % development episodes those posts are drawn from [smoke]
+\newcommand{\CVFolds}{5}            % cross-validation folds, grouped by problem
+\newcommand{\JudgeCostCap}{30\%}    % tau, cap on judge cost as a share of generation cost
+\newcommand{\NRubrics}{seven}       % candidate rubrics q_0 .. q_6
+\newcommand{\NRubricsFree}{five}    % reference-free candidates open to selection: q_1, q_2, q_3, q_5, q_6
+\newcommand{\ChecklistItems}{6}     % items of the fixed checklist rubric
+\newcommand{\NRubricsTrained}{four} % rubrics trained in the selection check (top three and the lowest)
+
+% ---------- reinforcement learning ----------
+\newcommand{\GroupSize}{4}          % G, episodes per training problem
+\newcommand{\LoraRank}{16}
+\newcommand{\LoraAlpha}{32}
+\newcommand{\RewardLambda}{0.5}     % lambda, weight of the team outcome
+\newcommand{\LRGrid}{\{1,\,2,\,5\}\times 10^{-5}}   % learning-rate candidates (use inside math)
+\newcommand{\UpdateGrid}{16, 64 and 256}             % update intervals in the ablation, in episodes
+\newcommand{\TopAdvShare}{25\%}     % share of posts kept in the "largest advantages" ablation
+
+% ---------- data ----------
+\newcommand{\SplitSeed}{20261126}   % seed of the train/dev/test split (seed table in the appendix only)
+\newcommand{\TrainPool}{2{,}000}    % training pool per trainable task [smoke]
+\newcommand{\DevSize}{200}          % development problems per trainable task [smoke]
+\newcommand{\TestSize}{500}         % test problems per trainable task [smoke]
+\newcommand{\SeedLow}{0.20}         % admissible accuracy of the base before training, lower end
+\newcommand{\SeedHigh}{0.80}        % upper end
+\newcommand{\PlacementTol}{2}       % points: evidence placement (b) is used if at most this far below (a)
+
+% ---------- single-agent rows (revisions A02, A03) ----------
+\newcommand{\LongThinkCap}{8{,}192} % token cap of the reference row with thinking on
+% m, the sample count of the token-matched vote, is fixed per (base, task) on development problems: a table in the appendix.
+
+% ---------- seeds ----------
+\newcommand{\SeedsMain}{three}      % training seeds on Qwen3.5-9B
+\newcommand{\SeedsOther}{one}       % training seeds on every other base
+
+% ---------- speed study ----------
+\newcommand{\SpeedNGrid}{1, 2, 4, 8, 16, 32, 64}    % swarm sizes for S(N)
+\newcommand{\SpeedLGrid}{1K, 4K and 16K}             % board lengths in tokens
+\newcommand{\SpeedN}{8}             % N in the engine-configuration comparison
+\newcommand{\SpeedProblems}{64}     % problems in the engine-configuration comparison
+\newcommand{\SpeedRepeats}{three}   % repeats of every speed measurement
+\newcommand{\EtaScale}{0.8}         % eta in "largest N with S(N) >= eta N"
+
+% ---------- cost of RL methods on one GPU (pilot P-5, section 11.3) ----------
+\newcommand{\CostEpisodes}{48}      % episodes per training arm
+\newcommand{\CostUpdates}{two}      % updates per training arm
+
+% ---------- ablation grids ----------
+\newcommand{\AblNGrid}{2, 4, 8 and 16}               % N
+\newcommand{\AblRGrid}{1, 2 and 4}                   % R
+\newcommand{\AblCfGrid}{0, 1\%, 5\% and 20\%}        % rho_cf
+\newcommand{\AblKGrid}{1, 2, 4 and 8}                % K
+
+% ---------- statistics ----------
+\newcommand{\BootN}{10{,}000}       % bootstrap resamples
+\newcommand{\CILevel}{95\%}         % level of every interval (ARR_PIPELINE.md 4.1 rule 6; the design gives no level)
+
+% ---------- hardware and models ----------
+\newcommand{\GpuMem}{80}            % GB
+\newcommand{\NBases}{five}

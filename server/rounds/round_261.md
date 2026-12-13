@@ -1,0 +1,1 @@
+A68 timing is complete and verified in both reports. A49 keeps Stage 2B on hold because the pilot reached its cap before the required small-base P-1 screens and P-5 R2 cost projections were complete. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

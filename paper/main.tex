@@ -1,0 +1,97 @@
+% ARR long paper, review version. Rewritten 2026-12-02 around the method that is now trained (arm S, Amendments 22-24)
+% and the laws of DERIVATION_v17. Earlier drafts: _old_20261127/ and _old_20261129/.
+% acl.sty and acl_natbib.bst are unchanged copies of arr_kit/ (acl-org/acl-style-files@d5adc823).
+% Every number comes from a server report or a script named in the comment next to it.
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{url}
+\usepackage{xcolor}
+
+\newtheorem{proposition}{Proposition}
+\newcounter{algo}
+
+% Working name of the method. The author decides the final name.
+\newcommand{\ours}{revert credit}
+
+% Missing result values (runs without a recorded evaluation).
+\newcommand{\emptycell}{\textemdash}
+% Figure 1 box until the author's framework figure exists.
+\newcommand{\figph}[2]{{\setlength{\fboxsep}{0pt}%
+  \fbox{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxrule\relax}{\centering\footnotesize #2}}}}
+
+\newcommand{\ssync}{s_{\mathrm{sync}}}
+\newcommand{\cone}{C}
+\newcommand{\E}{\mathbb{E}}
+
+\title{Revert Credit: Reinforcement Learning for a Language-Model Swarm on One GPU}
+\author{Anonymous ARR submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+\input{sections/introduction}
+
+\section{A Swarm on One GPU}
+\label{sec:setting}
+\input{sections/setting}
+
+\section{Why Outcome Credit Stalls}
+\label{sec:theory}
+\input{sections/theory}
+
+\section{Revert Credit}
+\label{sec:method}
+\input{sections/method}
+
+\section{Experimental Setup}
+\label{sec:setup}
+\input{sections/setup}
+
+\section{Results and Analysis}
+\label{sec:results}
+\input{sections/results}
+
+\section{Related Work}
+\label{sec:related}
+\input{sections/related}
+
+\section{Conclusion}
+\label{sec:conclusion}
+\input{sections/conclusion}
+
+\section*{Limitations}
+\input{sections/limitations}
+
+\bibliography{references}
+
+\appendix
+% Long prediction tables: let a tall table sit at the top of a page with the remaining text below it.
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.05}
+\input{sections/app_predictions_tables}
+\input{sections/app_proofs}
+\input{sections/app_baselines}
+\input{sections/app_math}
+\input{sections/app_predictions}
+
+\end{document}

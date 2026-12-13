@@ -1,0 +1,3 @@
+Implemented Amendment 22 with eight optimizer steps per update for both Arm S and BL-MAGRPO-8. All 37 focused CPU tests passed, both report renderers passed their checks, and all 64 first-update Arm S rollouts matched the registered task and seed schedule.
+
+Arm S acquired the GPU at 02:17 UTC and is scoring its first update. The detached dispatcher will run BL-MAGRPO-8 after S. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

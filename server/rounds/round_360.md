@@ -1,0 +1,1 @@
+Amendment 31’s initial Qwen3.5-9B runs remain staged. The GPU release marker is still absent, so no job was queued. [STATE.md](/workspace/arr_swarm/STATE.md:1039) ends with `WAITING_GPU`.

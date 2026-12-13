@@ -1,0 +1,51 @@
+A26  hindsight value in the raw data
+   train, 5000 answerable 2-hop questions
+        key is the title of the dependent hop's paragraph: 2311/5000 (0.46) of links
+        exactly one paragraph contains the gold answer                         3923/5000 (0.78)
+        ... and it is the last hop's paragraph                                 3899/5000 (0.78)
+        ... and its title is a key of the last hop (rule gives a right value)  1777/5000 (0.36)
+   train, 4387 answerable 3-hop questions
+        key is the title of the dependent hop's paragraph: 3858/8774 (0.44) of links
+        exactly one paragraph contains the gold answer                         3452/4387 (0.79)
+        ... and it is the last hop's paragraph                                 3444/4387 (0.79)
+        ... and its title is a key of the last hop (rule gives a right value)  1619/4387 (0.37)
+   train, 1175 answerable 4-hop questions
+        key is the title of the dependent hop's paragraph: 1519/3525 (0.43) of links
+        exactly one paragraph contains the gold answer                         893/1175 (0.76)
+        ... and it is the last hop's paragraph                                 892/1175 (0.76)
+        ... and its title is a key of the last hop (rule gives a right value)  457/1175 (0.39)
+A27  hindsight value as a check on saved cards
+   qwen35_9b B=16 (development): tasks 50; rule gives a value in 42/50 (0.84), a right value in 18/50 (0.36)
+        cards passing the rule 12, of which carry the fact of the hop before the last 10/12 (0.83); of the cards that carry it, passing 10/25 (0.40) (last hop on the board: 4/10 (0.40); not on the board: 6/15 (0.40))
+   gemma4_12b B=16 (development): tasks 50; rule gives a value in 42/50 (0.84), a right value in 18/50 (0.36)
+        cards passing the rule 9, of which carry the fact of the hop before the last 8/9 (0.89); of the cards that carry it, passing 8/20 (0.40) (last hop on the board: 8/11 (0.73); not on the board: 0/9 (0.00))
+   qwen35_9b B=16 (training rollouts): tasks 128; rule gives a value in 100/128 (0.78), a right value in 48/128 (0.38)
+        cards passing the rule 60, of which carry the fact of the hop before the last 22/60 (0.37); of the cards that carry it, passing 22/82 (0.27) (last hop on the board: 10/28 (0.36); not on the board: 12/54 (0.22))
+A28  agreement between samples as evidence
+   arxivmath_training I1-tok: episodes 200, calls per episode {4: 200}, voted answer right 0.210
+        4 or more distinct answers  : episodes  200, voted answer right 42/200 (0.21)
+   arxivmath_training I1: episodes 200, calls per episode {13: 200}, voted answer right 0.230
+        4 or more distinct answers  : episodes  200, voted answer right 46/200 (0.23)
+   musique I1: episodes 200, calls per episode {13: 200}, voted answer right 0.430
+        all samples give one answer : episodes   63, voted answer right 47/63 (0.75)
+        2 distinct answers          : episodes   42, voted answer right 20/42 (0.48)
+        3 distinct answers          : episodes   25, voted answer right 4/25 (0.16)
+        4 or more distinct answers  : episodes   70, voted answer right 15/70 (0.21)
+   musique I1-tok: episodes 200, calls per episode {103: 200}, voted answer right 0.455
+        all samples give one answer : episodes   29, voted answer right 24/29 (0.83)
+        2 distinct answers          : episodes   29, voted answer right 17/29 (0.59)
+        3 distinct answers          : episodes   28, voted answer right 15/28 (0.54)
+        4 or more distinct answers  : episodes  114, voted answer right 35/114 (0.31)
+   arxivmath_training I1-tok, answers parsed from the 4 samples of each problem (245 of 800 samples gave no parsable answer)
+        largest group of identical answers has 4 of 4 samples: problems   16, voted answer right 8/16 (0.50)
+        largest group of identical answers has 3 of 4 samples: problems   32, voted answer right 13/32 (0.41)
+        largest group of identical answers has 2 of 4 samples: problems   63, voted answer right 13/63 (0.21)
+        largest group of identical answers has 1 of 4 samples: problems   70, voted answer right 8/70 (0.11)
+        largest group of identical answers has 0 of 4 samples: problems   19, voted answer right 0/19 (0.00)
+A29  agreement at the level of reader cards
+   qwen35_9b B=16, training rollouts: 512 (task, reader) pairs with 4 rollouts each; posted first-wave cards 427, of which carry a needed fact 132/427 (0.31)
+        same answer span from this reader in 1 of 4 rollouts: cards  100, carry a needed fact 13/100 (0.13)
+        same answer span from this reader in 2 of 4 rollouts: cards   90, carry a needed fact 18/90 (0.20)
+        same answer span from this reader in 3 of 4 rollouts: cards  105, carry a needed fact 33/105 (0.31)
+        same answer span from this reader in 4 of 4 rollouts: cards  132, carry a needed fact 68/132 (0.52)
+        share of the variance of 'carries a needed fact' explained by this count: 0.108

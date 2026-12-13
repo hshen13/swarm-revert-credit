@@ -1,0 +1,3 @@
+Arm E passed the repeatability gate, then hit its third CUDA error during update-2 alias scoring. The update-1 checkpoint, all 64 update-2 rollouts, and 8 of 16 branch shards are saved.
+
+Link 4 took the GPU at 08:55 UTC. I switched Arm E to synchronous vLLM scheduling while keeping requests batched. All 37 focused CPU tests passed. Link 4 will repeat the gate before resuming training. GPU verification is pending. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) · [State](/workspace/arr_swarm/STATE.md)

@@ -1,0 +1,3 @@
+Implemented A61. BL-DrMAS-r2 penalizes reader format failures only. All 25 focused CPU tests passed. On the original update-1 rollouts, the corrected rule reduced the number of advantages with magnitude above 1 from 454 to 139 out of 1,270.
+
+The [baseline report](/workspace/arr_swarm/BASELINES_REPORT.md) labels the original content-rejection penalties and lists r2 as pending. BL-ATGRPO is running, and the detached r2 dispatcher is staged after BL-MAPPO. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

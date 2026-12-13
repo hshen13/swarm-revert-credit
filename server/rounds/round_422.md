@@ -1,0 +1,1 @@
+The MAS-Gate job exited successfully. Amendment 31’s Qwen3.5-9B runs remain staged pending the A79 GPU release marker. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

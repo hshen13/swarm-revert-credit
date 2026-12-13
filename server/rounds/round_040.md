@@ -1,0 +1,3 @@
+Qwen’s reference sweep measured **65.2 ms per decode step** with shared-prefix attention and **117.2 ms** with stock attention at width 32 and an 8,000-token prefix. At width 64, shared-prefix attention completed all three repeats. Stock attention completed one repeat before running out of GPU memory. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+All 16 swarm CPU tests passed, and the report hashes verified. Gemma’s MuSiQue smoke is running, P-1 part 11 remains staged, and Q19–Q21 remain open. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

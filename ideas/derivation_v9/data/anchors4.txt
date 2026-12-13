@@ -1,0 +1,37 @@
+A15  prompt structure and prefix cache (training rollouts)
+   cache block size 528 tokens; rollouts 128
+   wave 1: reader prompt tokens median 257, p10 186, p90 416; shorter than one block 0.98, shorter than two blocks 1.00
+           prefix common to the 16 readers of one rollout: median 46 tokens (0.18 of the prompt); own part median 209; completion median 11
+           sum over 16 readers per rollout: prompt 4477, of which common prefix counted 16 times 766
+           cached prompt tokens reported in wave 1: 15840 of 573100 (0.028)
+   later waves (2016 calls): share of the prompt identical to the same reader's previous prompt, median 0.656; new tokens median 138; prompt median 427
+           reusable in whole blocks 99264 tokens (0.110 of later-wave prompt tokens); reported cached 101904 (0.113); reusable without the block limit 0.680
+   answerer calls 254: prompt median 242, cached share 0.040
+   wave-1 prompt of one reader identical across the rollouts of one task: 512/512
+A16  one update as a prefix tree
+   replayed outputs 4064; prompt tokens 1472133, completion tokens 112341, prompt share 0.929
+   distinct prompts 1872; outputs per distinct prompt mean 2.17, distribution {1: 1056, 2: 240, 3: 32, 4: 448, 5: 32, 6: 16, 8: 48}
+   distinct tokens (prefix-tree nodes): within each rollout 869238 (1.82x fewer); within each task's rollouts 452000 (3.51x); whole batch 451204 (3.51x)
+   prompt part of the per-task tree 373257 tokens; completion part 78743
+   measured replay 967.2 s for 1584474 tokens = 0.610 ms per token (forward and backward, padded batches)
+   arithmetic, not a measurement: per-task tree at the same rate 276 s; prompts forward only at the engine's prefill rate plus completions at the replay rate 100 s
+A17  time under concurrency
+   qwen35_9b B=2            waves  135: longest output mean  51.1 tokens; outputs with zero marginal time 0.570; tokens written per decode step  1.59; marginal of the longest / its length 0.41; corr(length, marginal) 0.55; tokens in waves that were discarded 0.174
+   qwen35_9b B=4            waves  100: longest output mean  48.5 tokens; outputs with zero marginal time 0.815; tokens written per decode step  2.67; marginal of the longest / its length 0.26; corr(length, marginal) 0.35; tokens in waves that were discarded 0.341
+   qwen35_9b B=8            waves   93: longest output mean  56.0 tokens; outputs with zero marginal time 0.899; tokens written per decode step  4.33; marginal of the longest / its length 0.20; corr(length, marginal) 0.34; tokens in waves that were discarded 0.372
+   qwen35_9b B=16           waves  113: longest output mean  57.6 tokens; outputs with zero marginal time 0.967; tokens written per decode step  7.84; marginal of the longest / its length 0.13; corr(length, marginal) 0.22; tokens in waves that were discarded 0.259
+   gemma4_12b B=4           waves  120: longest output mean  40.2 tokens; outputs with zero marginal time 0.838; tokens written per decode step  2.37; marginal of the longest / its length 0.41; corr(length, marginal) 0.60; tokens in waves that were discarded 0.210
+   gemma4_12b B=16          waves  120: longest output mean  40.5 tokens; outputs with zero marginal time 0.970; tokens written per decode step  7.70; marginal of the longest / its length 0.23; corr(length, marginal) 0.33; tokens in waves that were discarded 0.286
+   training qwen35_9b B=16  waves  254: longest output mean  55.5 tokens; outputs with zero marginal time 0.961; tokens written per decode step  8.18; marginal of the longest / its length 0.13; corr(length, marginal) 0.25; tokens in waves that were discarded 0.342
+A18  duplicates
+   qwen35_9b B=2            duplicates 49: {'own card from an earlier wave': 49}
+   qwen35_9b B=4            duplicates 31: {'own card from an earlier wave': 31}
+   qwen35_9b B=8            duplicates 69: {'own card from an earlier wave': 68, 'written in the same wave': 1}
+   qwen35_9b B=16           duplicates 103: {'own card from an earlier wave': 99, 'written in the same wave': 2, "another reader's card from an earlier wave": 2}
+   gemma4_12b B=4           duplicates 28: {'own card from an earlier wave': 28}
+   gemma4_12b B=16          duplicates 40: {'own card from an earlier wave': 40}
+   training qwen35_9b B=16  duplicates 232: {'own card from an earlier wave': 223, 'written in the same wave': 2, "another reader's card from an earlier wave": 7}
+A19  concurrency during training generation
+   rollouts submitted together (by wave-1 start time): {8: 16}
+   wave-1 decode step median 54.0 ms; first token after median 1.556 s; rollout seconds median 11.152, mean 11.980
+   generation: 265.5 s for 128 rollouts = 2.07 s per rollout; prompt tokens 2225099, cached 162096 (0.073)

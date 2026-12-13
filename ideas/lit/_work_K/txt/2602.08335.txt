@@ -1,0 +1,1313 @@
+ 
+ Who Deserves the Reward? SHARP: Shapley Credit-based Optimization for Multi-Agent System 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related Works 
+ 3 Problem Setup 
+ 3.1 Tool-Integrated Interaction Trajectory 
+ 3.2 Self-Play Multi-Agent Modeling 
+ 4 Methodology 
+ 4.1 Tool-Integrated Multi-Agent Execution 
+ 4.2 Compositional Reward Design 
+ 4.3 Shapley-based Marginal Credit Assignment 
+ 4.4 SHARP Optimization via GRPO 
+ 5 Experimental Evaluation 
+ 5.1 Settings 
+ 5.2 RQ1: Overall Performance 
+ 5.3 RQ2: Component Contribution Assessment 
+ 5.4 RQ3: Stability and Scalability Analysis 
+ 5.5 RQ4: Coordination Analysis 
+ 6 Conlucions 
+ References 
+ A Algorithm Workflow 
+ B Information of Training and Test Dataset 
+ Benchmarks. 
+ Training and Test Splits. 
+ Data Release. 
+ C Implementation Details 
+ Training Setup. 
+ Agent Configuration. 
+ SHARP Optimization. 
+ Tool Execution. 
+ D Cost Analysis 
+ Setup. 
+ Empirical Trade-off and Performance Gains. 
+ Mechanistic Insight: Why Credit Matters. 
+ Computational Tractability in Practice. 
+ Takeaway. 
+ E Catastrophic Forgetting Analysis 
+ Setup. 
+ Results and discussion. 
+ Why forgetting is mitigated? 
+ F Case Study: Raw Agent Trajectories 
+ F.1 Case Study 1: Useful Sub-agent 
+ Example 
+ F.2 Case Study 2: Harmful Sub-agent 
+ Example 
+ G System Prompts: Planner Agent, and Worker Agents 
+ H Disclosure of LLM Usage 
+ License: CC BY 4.0
+arXiv:2602.08335v2 [cs.AI] 02 Jun 2026
+ Who Deserves the Reward? 
+SHARP: Shapley Credit-based Optimization for Multi-Agent System
+ Yanming Li
+ Affiliation:  Didichuxing Co. Ltd
+ Affiliation:  Sun Yat-sen University
+ Xuelin Zhang
+ Affiliation:  Didichuxing Co. Ltd
+ Affiliation:  Sun Yat-sen University
+ Wenjie Lu
+ Affiliation:  Didichuxing Co. Ltd
+ Ziye Tang
+ Affiliation:  Southeast University
+ Maodong Wu
+ Affiliation:  Sun Yat-sen University
+ Haotian Luo
+ Affiliation:  Sun Yat-sen University
+ Tongtong Wu
+ Affiliation:  Monash University
+ Zijie Peng
+ Affiliation:  Sun Yat-sen University
+ Hongze Mi
+ Affiliation:  Didichuxing Co. Ltd
+ Affiliation:  Tianjin University
+ Yibo Feng
+ Affiliation:  The Chinese University of Hong Kong, Shenzhen
+ Naiqiang Tan
+ Affiliation:  Didichuxing Co. Ltd
+ Correspondence to: tannaiqiang@didiglobal.com 
+ Chao Huang
+ Affiliation:  Sun Yat-sen University
+ Lian Peng
+ Affiliation:  Huazhong Agricultural University
+ Li Shen
+ Affiliation:  Sun Yat-sen University
+ Correspondence to: shenli6@mail.sysu.edu.cn 
+ Abstract
+ Integrating Large Language Models (LLMs) with external tools via multi-agent systems offers a promising new paradigm for decomposing and solving complex problems. However, training these systems remains notoriously difficult due to the credit assignment challenge, as it is often unclear which specific functional agent is responsible for the success or failure of decision trajectories. Existing methods typically rely on sparse or globally broadcast rewards, failing to capture individual contributions and leading to inefficient reinforcement learning.
+To address these limitations, we introduce the Shapley-based Hierarchical Attribution for Reinforcement Policy (SHARP), a novel framework for optimizing multi-agent reinforcement learning via precise credit attribution. SHARP effectively stabilizes training by normalizing agent-specific advantages across trajectory groups, primarily through a decomposed reward mechanism comprising a global broadcast-accuracy reward, a Shapley-based marginal-credit reward for each agent, and a tool-process reward to improve execution efficiency. Extensive experiments across various real-world benchmarks demonstrate that SHARP significantly outperforms recent state-of-the-art baselines, achieving average match improvements of 23.66% and 14.05% over single-agent and multi-agent approaches, respectively.
+ Keywords: 
+Machine Learning, ICML
+ 1 Introduction
+ Figure 1 : Existing credit assignment policy for all agents (left) and the precise strategy of SHARP for each individual agent (right). 
+ The evolution of Large Language Models (LLMs) has enabled a fundamental shift from static knowledge retrieval to dynamic and tool-augmented interactions in complex real-world scenarios ( Lewis et al., 2020 ; Wang et al., 2024 ) . Integrating LLMs with external tools via multi-agent systems (MAS) offers a promising new paradigm for decomposing and solving complex problems that require reasoning, planning, and execution ( Zhang et al., 2025b ; Ferrag et al., 2025 ) .
+Unlike single-agent architectures that frequently struggle with context overflow and noisy tool feedback, MAS frameworks employ a collaborative structure in which a planner agent manages task decomposition, while specialized worker agents execute subtasks ( Li et al., 2025b ) .
+Despite these advantages, training such systems remains challenging due to the inherent complexity of credit assignment. In MAS with collaborative settings where a planner defines strategies and workers execute subtasks, it is inherently unclear whether the success or failure of a trajectory should be attributed to high-level planning or to specific execution.
+ Current research has diverged into preference-based Reinforcement Learning (RL) ( Schulman et al., 2017 ) and specialized Multi-Agent Reinforcement Learning (MARL) ( Motwani et al., 2024 ; Zhao and Li, 2025 ) architectures. On one hand, value-free optimization methods such as Direct Preference Optimization (DPO) ( Rafailov et al., 2023 ) and Group Relative Policy Optimization (GRPO) ( Shao et al., 2024 ) have been developed to eliminate the instability of critic estimation in uncertain environments. On the other hand, recent MARL frameworks such as Multi-Agent Tool-augmented Policy Optimization (MATPO) ( Mo et al., 2025 ) and AceSearcher ( Xu et al., 2025 ) have introduced planner and worker hierarchies to better manage task complexity. Despite these advancements, both categories primarily rely on sparse and globally broadcast rewards that treat multiple agents with different roles as a monolithic entity. Such reliance on aggregate outcomes hinders the isolation of individual agents’ marginal contributions, thereby yielding inefficient policy updates that obscure high-quality individual actions amid overall team performance.
+ To address these limitations in multi-agent credit assignment, we propose the Shapley-based Hierarchical Attribution for Reinforcement Policy (SHARP), a novel framework that stabilizes multi-agent training through precise, fine-grained credit attribution. Moving beyond monolithic broadcast signals, SHARP is designed with a tripartite decomposed reward principle which incorporates 1) a global broadcast-accuracy term for task alignment, 2) a marginal-credit reward based on Shapley values to quantify individual impact, and 3) a tool-process reward that ensures execution validity. Figure  1 illustrates the difference between existing credit assignment strategies and SHARP. The key technical innovation lies in our counterfactual masking mechanism, which mathematically isolates each agent’s causal impact by measuring the performance delta after removing relevant agents from the decision trajectory.
+ SHARP ensures stable optimization by normalizing individual agent advantages across trajectory groups, yielding a low-variance gradient with coherent coordination. Across MuSiQue , GAIA-text , WebWalkerQA and FRAMES benchmarks, SHARP empirically achieves average match improvements of 23.66% and 14.05% over single-agent and multi-agent baselines, respectively. SHARP framework demonstrates strong cross-task generalization on DocMath-Eval dataset and exhibits promising scaling laws, achieving 14.41 points of improvement over single-agent on an 8B backbone. Furthermore, coordination analysis reveals that SHARP reshapes the interaction structure by reducing the proportion of harmful subagents from 5.48% to 4.40%.
+ Our main contributions are summarized as follows:
+ • 
+ Proposing SHARP, a novel reinforcement learning framework to stabilize multi-agent training through precise credit attribution.
+By normalizing agent-specific advantages across trajectory groups, SHARP effectively facilitates stable policy gradients and provides unified solutions for aligning heterogeneous agents.
+ • 
+ Introducing a flexible, tripartite reward decomposition mechanism comprising global task-alignment, Shapley-based marginal credit, and process-level execution validity signals.
+This design applies to LLMs with varying sizes and diverse multi-agent structures, including sequential chains, communication graphs, and hierarchical planner-worker paradigms.
+ • 
+ Conducting extensive experiments across diverse real-world benchmarks, demonstrating that SHARP with Qwen3-8B backbone achieves superior performance over state-of-the-art baselines, yielding an average match gains of 23.66% and 14.05% over single-agent and multi-agent approaches, respectively.
+ 2 Related Works
+ Multi-Agent Architectures and Operational Strategies. 
+The transition from single-agent to multi-agent frameworks addresses critical limitations in tool-integrated planning and reasoning. While early methods such as ReAct ( Yao et al., 2022 ) use iterative prompting within a single agent, they often struggle with the cumulative noise introduced by complex, long-horizon tasks ( Zhou et al., 2024 ) . To mitigate these challenges, recent research has introduced specialized collaborative structures that optimize information flow and task execution. For instance, COA ( Li et al., 2025a ) employs a sequential strategy involving a chain of interacting agents to manage long-term context. Moreover, G-Designer ( Zhang et al., 2025b ) and CARD ( Anonymous, 2026 ) utilize graph neural networks to approximate communication typologies, enabling efficient information exchange among agents. Recently, vertical architectures employing a planner-worker or decomposer-solver paradigm have become essential. For instance, AceSearcher ( Xu et al., 2025 ) and MATPO ( Mo et al., 2025 ) , enhance multi-hop retrieval by training a unified LLM to alternate between decomposition and solving roles.
+Despite these architectural innovations, current research remains primarily focused on inference-time interaction protocols and topological stability, leaving the fundamental challenge of precise credit assignment during training largely unresolved.
+ Reinforcement Learning and Credit Assignment. 
+Reinforcement Learning (RL) is fundamental to aligning LLM agents with intricate tasks. Existing value-free approaches like GRPO ( Shao et al., 2024 ) and One-Step Policy Optimization (OSPO) ( Zhao and Li, 2025 ) are designed to mitigate critic estimation errors in highly uncertain environments. Building upon these foundations, contemporary extensions such as MATPO ( Mo et al., 2025 ) and multi-agent GRPO ( Hong et al., 2025 ) attempt to generalize group-relative baselines and hierarchical coordination to multi-agent settings. While these methods improve training stability, they often operate at the trajectory level and struggle to disentangle the specific marginal contributions of individual agents within a joint action space.
+Our work bridges this gap by incorporating counterfactual reasoning via Shapley-induced rewards, providing a mathematically grounded mechanism to isolate individual contributions within the optimization pipeline.
+ 3 Problem Setup
+ 3.1 Tool-Integrated Interaction Trajectory
+ We formalize tool-integrated reasoning as a sequential decision-making process where a language model interacts with external tools across multiple turns ( Motwani et al., 2024 ; Dong et al., 2025 ) . Given an input query $q$ , the model iteratively generates a sequence of actions and observes corresponding tool responses until reaching termination.
+ A tool-integrated trajectory $\tau$   ( Qian et al., 2025 ) is defined as
+ $\tau\triangleq\{a_{1},s_{1},a_{2},s_{2},\ldots,a_{T},s_{T}\},$ 
+ (1) 
+ where $a_{t}$ denotes a model action (e.g., reasoning or tool invocation) and $s_{t}$ is the corresponding tool observation.
+ At each step $t$ , the action is sampled from a stochastic policy $\pi_{\theta}$ conditioned on the cumulative context as
+ $a_{t}\sim\pi_{\theta}(\cdot\mid p_{\mathrm{sys}},q,a_{<t},s_{<t})$ 
+and receives a tool response
+ $s_{t}\sim P_{\mathrm{Tool}}(\cdot\mid a_{t})$ ,
+where $p_{\mathrm{sys}}$ specifies the system prompt and available tool schemas.
+ The joint trajectory probability factorizes as
+ $P_{\theta}(\tau)=\prod_{t=1}^{T}\pi_{\theta}(a_{t}\mid p_{\mathrm{sys}},q,a_{<t},s_{<t})\,P_{\mathrm{Tool}}(s_{t}\mid a_{t}).$ 
+ (2) 
+ Since tool responses are generated by an external process independent of $\theta$ , optimization is driven solely by the generated actions $\{a_{t}\}_{t=1}^{T}$ .
+ 3.2 Self-Play Multi-Agent Modeling
+ We adopt a self-play paradigm via contextual conditioning  ( Yang et al., 2025b ) , where a single shared policy $\pi_{\theta}$ instantiates heterogeneous roles (e.g., planner and worker) through role-specific system prompts, enabling parameter sharing across planning and execution.
+ The planner follows the conditional policy $\pi_{\theta}(\cdot\mid p_{\mathrm{planner}},\cdot)$ and generates high-level actions as
+ $a_{t}\sim\pi_{\theta}(\cdot\mid p_{\mathrm{planner}},q,a_{<t},s_{<t}).$ 
+ (3) 
+ Each worker is instantiated by $\pi_{\theta}(\cdot\mid p_{\mathrm{worker}},\cdot)$ and executes assigned subtasks. For subtask query $q_{\mathrm{subtask}\text{-}t}$ , actions are sampled as
+ $a_{j}^{t}\sim\pi_{\theta}(\cdot\mid p_{\mathrm{worker}},q_{\mathrm{subtask}\text{-}t},a^{t}_{<j},s^{t}_{<j}).$ 
+ (4) 
+ This self-play formulation integrates planning and execution trajectories under a shared policy, allowing the global objective to be jointly optimized across all roles.
+ 4 Methodology
+ Figure 2 : Overview of SHARP framework. The pipeline involves (a) hierarchical interaction between planner and worker agents via a shared policy; (b) tripartite reward system integrating global accuracy, marginal credit, and tool process rewards; (c) marginal credit mechanism isolating agents’ contribution via Shapley values; (d) SHARP workflow using group-relative policy for stable alignment. 
+ In this work, we study the Tool-Integrated Planning (TIP) paradigm, where a planner and a set of worker agents collaboratively solve user queries through multi-turn reasoning and tool use. Instead of maintaining separate policies, we adopt a parameter-sharing self-play formulation, in which all roles are instantiated from a shared policy $\pi_{\theta}$ via role-specific prompts.
+This design enables a unified model to capture both high-level planning and low-level execution behaviors. The overall workflow is summarized in Algorithm  A and illustrated in Figure  2 .
+ 4.1 Tool-Integrated Multi-Agent Execution
+ We model the execution process as a hierarchical decision-making procedure.
+Given a query $q$ , the shared policy $\pi_{\theta}$ produces a trajectory
+ $\tau=(\tau^{0},\tau^{1},\ldots,\tau^{T})$ ,
+where $\tau^{0}$ corresponds to the planner’s reasoning trace and each $\tau^{t}$ denotes the execution trajectory of the worker assigned to the $t$ -th subtask.
+ Conditioned on the planner prompt $p_{\mathrm{planner}}$ , the planner autoregressively generates actions $\{a_{t}\}_{t=1}^{T}$ , each defining a subtask query $q_{\mathrm{subtask}\text{-}t}$ that triggers a worker execution loop.
+Workers, prompted accordingly, interact with tools to complete the assigned subtasks.
+ The joint trajectory probability factorizes as
+ $P_{\theta}(\tau)=P_{\theta}(\tau^{0})\prod_{t=1}^{T}P_{\theta}(\tau^{t}\mid a_{t}),$ 
+ (5) 
+ allowing the entire multi-agent process to be optimized end-to-end as a single trajectory.
+ 4.2 Compositional Reward Design
+ Designing reward signals for collaborative MAS requires reconciling global task success with accurate agent-level feedback.
+Broadcast rewards fail to disentangle individual contributions, while execution failures in tool-integrated settings cannot be addressed by terminal signals alone.
+These challenges motivate a principled reward decomposition that ensures outcome alignment, faithful credit attribution, and execution validity.
+Specifically, we introduce three axiomatic principles for precise reward assignment.
+ Multi-Agent Reward Assignment Rule 
+ In multi-agent reinforcement learning, the surrogate reward assigned to each participant $m\in\mathcal{M}$ should satisfy the following three principles: 
+ (i) Global Alignment (Effectiveness). 
+The signal should be grounded in the final task outcome to align local decisions with overall trajectory success. 
+ (ii) Marginal Attribution (Credit Faithfulness). 
+The signal should identify each agent’s specific contribution, enabling precise credit assignment. 
+ (iii) Process Reward (Execution Validity). 
+The signal should provide process-level feedback to ensure valid tool interactions. 
+ Following the above principles, we decompose the reinforcement signal of a TIP trajectory into three components:
+ broadcast accuracy reward , marginal credit reward , and tool process reward ,
+respectively capturing terminal success, agent-level contributions, and execution quality.
+ Globally Broadcast Accuracy Reward. 
+For a complete trajectory $\tau$ , we define a binary terminal signal
+ $R_{\mathrm{acc}}(\tau)\triangleq r_{\mathrm{acc}}(\tau)\in\{0,1\},$ 
+ (6) 
+ which reflects whether the planner’s final response aligns with the ground truth ( Rafailov et al., 2023 ) .
+ Under the GRPO framework, $G$ trajectories $\{\tau_{i}\}_{i=1}^{G}$ are sampled per query, and the terminal reward is broadcast to the planner and all participating workers by
+ $R^{\mathrm{b}}_{i,m}\triangleq R_{\mathrm{acc}}(\tau_{i}),\quad m\in\{0\}\cup\mathcal{M}_{i},$ 
+ (7) 
+ where $\mathcal{M}_{i}$ denotes the set of workers involved in $\tau_{i}$ .
+ Marginal Credit Reward. 
+Broadcast rewards alone cannot disentangle the contributions of different agents.
+We therefore introduce a marginal credit reward that assigns agent-specific feedback based on their contribution to the final outcome:
+ $R^{\mathrm{mc}}_{i,m}\triangleq\mathcal{C}_{m}\!\left(\tau_{i};\,R_{\mathrm{acc}}\right),\quad m\in\{0\}\cup\mathcal{M}_{i},$ 
+ (8) 
+ where $\mathcal{C}_{m}(\cdot)$ maps a multi-agent trajectory to per-agent credit conditioned on task success ( Hong et al., 2024 ) .
+Concretely, $\mathcal{C}_{m}$ is instantiated via a counterfactual marginal contribution formulation, which quantifies how the task outcome changes when agent $m$ is ablated.
+The exact definition is provided in Eq. ( 11 ).
+ Tool Process Reward. 
+For trajectory $\tau_{i}$ , let $T_{i,m}$ be the number of tool calls raised by agent $m$ .
+To ensure execution validity, we define the following process-level reward that evaluates the correctness of tool invocations:
+ $R^{\text{tool}}_{i,m}\triangleq\begin{cases}\displaystyle\frac{1}{T_{i,m}}\sum_{j=1}^{T_{i,m}}\phi\!\left(a^{m}_{i,j},s^{m}_{i,j}\right),&T_{i,m}>0,\\[6.0pt]
+0,&T_{i,m}=0,\end{cases}$ 
+ (9) 
+ where $m\in\{0\}\cup\mathcal{M}_{i}$ , and $\phi(\cdot)$ is a scalar function that evaluates the validity and executability of each tool usage.
+ Aggregate Rewards. 
+The total surrogate reward for optimizing agent $m$ on trajectory $\tau_{i}$ is a weighted combination of the aforementioned signals
+ $\bar{R}_{i,m}\triangleq\alpha\,R^{\mathrm{b}}_{i,m}+\beta\,R^{\mathrm{mc}}_{i,m}+\gamma\,R^{\mathrm{tool}}_{i,m},\quad m\in\{0\}\cup\mathcal{M}_{i},$ 
+ where $\alpha$ , $\beta$ , and $\gamma$ calibrate the trade-offs between terminal effectiveness, credit faithfulness, and operational quality.
+ 4.3 Shapley-based Marginal Credit Assignment
+ In this work, the credit functional is instantiated using an approximation of the Shapley value from cooperative game theory ( Chen et al., 2023 ; Napolitano and Cagliero, 2025 ) . Given a set of agents $\mathcal{N}$ and a value function $v(\cdot)$ , the Shapley value w.r.t. agent $m$ is formated by
+ $\displaystyle\phi_{m}(v)$ 
+ $\displaystyle=\sum_{S\subseteq\mathcal{N}\setminus\{m\}}\omega(S)\,(v(S\cup\{m\})-v(S)),$ 
+ $\displaystyle\text{where}\quad\omega(S)$ 
+ $\displaystyle=\frac{|S|!\,(|\mathcal{N}|-|S|-1)!}{|\mathcal{N}|!}.$ 
+ Notably, $\phi_{m}(v)$ quantifies the marginal contribution of agent $m\in\mathcal{N}$ across all possible coalitions.
+ Given the inherent complexity of multi-agent TIP, estimating the credits of all agents is computationally intractable. Therefore, we define the value function of a trajectory as
+ $v(\tau)\triangleq R_{\mathrm{acc}}(\tau),$ 
+ (10) 
+ which enables approximating individual Shapley values through a counterfactual marginal contribution framework.
+ Given a realized trajectory $\tau_{i}$ and a specific worker agent $m\in\mathcal{M}_{i}$ , we quantify its credit by
+ $\mathrm{credit}_{i,m}\triangleq R_{\mathrm{acc}}(\tau_{i})-R_{\mathrm{acc}}(\tau_{i}^{\setminus m}),$ 
+ (11) 
+ where $\tau_{i}^{\setminus m}$ represents the trajectory via ablating agent $m$ with masks and preserving the environment, other agents and their interactions. Consequently, the marginal credit reward for worker agents is assigned as
+ $R^{\mathrm{mc}}_{i,m}\triangleq\mathrm{credit}_{i,m}.$ 
+ (12) 
+ Unlike execution workers, whose actions directly affect the environment, the planner exerts a structural influence on terminal success through task decomposition. To formalize indirect causality, we define the planner’s marginal credit as
+ $R^{\mathrm{mc}}_{i,0}\triangleq\lambda\cdot\frac{1}{|\mathcal{M}_{i}|}\sum_{m\in\mathcal{M}_{i}}\max\!\left(\mathrm{credit}_{i,m},\,0\right),$ 
+ (13) 
+ where the mean operator ensures alignment of the planner’s objective with the collective utility of its worker pool.
+ Table 1: 
+Comparison across benchmarks with respect to multi-agent support (MAS), training-based optimization (TRN), broadcast-only reward (BOR), and marginal credit modeling (MCR).
+ ✓ and ✗ indicate support and non-support.
+ † , ‡ , and no superscript denote methods using LLaMA-3.1-8B, Qwen2.5-7B, and Qwen3-8B, respectively.
+We evaluate all methods on MuSiQue, GAIA-text, WebWalkerQA, and FRAMES, and report AVG as the average performance.
+ Method 
+ MAS 
+ TRN 
+ BOR 
+ MCR 
+ MuSiQue 
+ GAIA-text 
+ WebWalkerQA 
+ FRAMES 
+ AVG 
+ LLaMA-3.1-8B RAG 
+ ✗ 
+ ✗ 
+ ✗ 
+ ✗ 
+ 7.20 
+ 8.82 
+ 0.77 
+ 5.81 
+ 5.65 
+ Qwen3-8B RAG 
+ ✗ 
+ ✗ 
+ ✗ 
+ ✗ 
+ 8.60 
+ 15.40 
+ 1.23 
+ 6.78 
+ 8.00 
+ Plan-Search † 
+ ✗ 
+ ✗ 
+ ✗ 
+ ✗ 
+ 26.66 
+ 10.04 
+ 3.32 
+ 10.76 
+ 12.70 
+ Plan-Search 
+ ✗ 
+ ✗ 
+ ✗ 
+ ✗ 
+ 36.35 
+ 27.48 
+ 6.77 
+ 28.48 
+ 24.77 
+ Search-R1 ‡ 
+ ✗ 
+ ✓ 
+ ✗ 
+ ✗ 
+ 18.11 
+ 14.15 
+ 2.30 
+ 11.30 
+ 11.47 
+ Single-agent GRPO 
+ ✗ 
+ ✓ 
+ ✗ 
+ ✗ 
+ 45.93 
+ 27.97 
+ 7.47 
+ 30.20 
+ 27.89 
+ Hierarchical MAS † 
+ ✓ 
+ ✗ 
+ ✗ 
+ ✗ 
+ 35.22 
+ 13.36 
+ 5.57 
+ 21.21 
+ 18.84 
+ Hierarchical MAS 
+ ✓ 
+ ✗ 
+ ✗ 
+ ✗ 
+ 38.23 
+ 27.53 
+ 7.42 
+ 32.18 
+ 26.34 
+ G-Designer 
+ ✓ 
+ ✓ 
+ ✗ 
+ ✗ 
+ 38.50 
+ 28.15 
+ 4.70 
+ 28.28 
+ 24.90 
+ CARD 
+ ✓ 
+ ✓ 
+ ✗ 
+ ✗ 
+ 45.00 
+ 32.89 
+ 7.38 
+ 27.31 
+ 28.15 
+ COA 
+ ✓ 
+ ✓ 
+ ✗ 
+ ✗ 
+ 44.28 
+ 32.00 
+ 7.22 
+ 32.10 
+ 28.90 
+ AceSearcher † 
+ ✓ 
+ ✓ 
+ ✓ 
+ ✗ 
+ 36.41 
+ 20.05 
+ 7.04 
+ 27.38 
+ 22.72 
+ MATPO 
+ ✓ 
+ ✓ 
+ ✓ 
+ ✗ 
+ 47.00 
+ 31.65 
+ 7.47 
+ 37.10 
+ 30.81 
+ SHARP † 
+ ✓ 
+ ✓ 
+ ✓ 
+ ✓ 
+ 46.14 
+ 23.23 
+ 7.60 
+ 25.71 
+ 25.67 
+ SHARP 
+ ✓ 
+ ✓ 
+ ✓ 
+ ✓ 
+ 50.76 
+ 33.70 
+ 8.50 
+ 37.29 
+ 32.56 
+ 4.4 SHARP Optimization via GRPO
+ To achieve efficient, stable optimization in the presence of sparse rewards and multi-agent coordination, we use the improved group relative policy gradient ( Nauman and Cygan, 2023 ; Shao et al., 2024 ) to normalize agentic rewards.
+ Agentic Group Relative Advantage. 
+For $G$ sampled trajectories $\{\tau_{i}\}_{i=1}^{G}$ , we collect the corresponding rewards $\{\bar{R}_{i,m}\}_{i=1}^{G}$ , and compute the mean $\mu_{m}$ and standard deviation $\sigma_{m}$ for each individual agent $m$ .
+The group relative advantage $\hat{A}_{i,m}$ of agent $m$ on trajectory $\tau_{i}$ is defined as
+ $\hat{A}_{i,m}\triangleq\frac{\bar{R}_{i,m}-\mu_{m}}{\sigma_{m}+\delta},$ 
+ (14) 
+ where $\delta$ is a constant controlling the stability.
+ SHARP Clipped Surrogate Objective. 
+Let $\{a^{m}_{i,j}\}_{j=1}^{T_{i,m}}$ be the sequence of actions, and let $\mathrm{ctx}^{m}_{i,j}$ be the corresponding context generated by agent $m$ on trajectory $\tau_{i}$ .
+We define the ratio between the current and old policies as
+ $\displaystyle R_{i,m}\triangleq\exp\Bigg($ 
+ $\displaystyle\sum_{j=1}^{T_{i,m}}\log\pi_{\theta}\!\left(a^{m}_{i,j}\mid\mathrm{ctx}^{m}_{i,j}\right)$ 
+ (15) 
+ $\displaystyle-\sum_{j=1}^{T_{i,m}}\log\pi_{\theta_{\mathrm{old}}}\!\left(a^{m}_{i,j}\mid\mathrm{ctx}^{m}_{i,j}\right)\Bigg).$ 
+ The clipped surrogate objective w.r.t. agent $m$ and trajectory $\tau_{i}$ is formulated by
+ $R^{\mathrm{clip}}_{i,m}\triangleq\min\!\left(R_{i,m}\,\hat{A}_{i,m},\mathrm{clip}(R_{i,m},\,1-\epsilon,\,1+\epsilon)\,\hat{A}_{i,m}\right).$ 
+ Overall Optimization Objective. 
+The SHARP objective $J_{\mathrm{SHARP}}(\theta)$ aggregates clipped advantages across trajectories and agents within the group $\{0\}\cup\mathcal{M}_{i}$ , where
+ $J_{\mathrm{SHARP}}(\theta)\triangleq\mathbb{E}\!\left[\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|\{0\}\cup\mathcal{M}_{i}|}\sum_{m\in\{0\}\cup\mathcal{M}_{i}}R^{\mathrm{clip}}_{i,m}\right],$ 
+ where policy parameters $\theta$ are updated by maximizing $J_{\mathrm{SHARP}}(\theta)$ , enabling the coordinated refinement of planning and execution capabilities. Corresponding SHARP optimization steps are present in Algorithm A , Appendix A .
+ 5 Experimental Evaluation
+ We conduct a series of experiments to evaluate the effectiveness, stability, scalability, and interpretability of the proposed SHARP framework. Our empirical investigation is structured around four primary research questions:
+ RQ1: How does SHARP perform compared to existing single-agent and multi-agent baselines across diverse benchmarks?
+ RQ2: Which components of Shapley-based credit assignment contribute most to the performance gains?
+ RQ3: How stable and scalable is SHARP across heterogeneous tasks, model sizes, and training steps?
+ RQ4: How does SHARP characterize and reshape planner-worker coordination?
+For extended analyses, please refer to Appendices D , E , and F .
+ 5.1 Settings
+ Benchmarks and Metrics. 
+We utilize five distinct benchmarks, including MuSiQue ( Trivedi et al., 2022 ) , GAIA-text ( Mialon et al., 2023 ) , WebWalkerQA ( Wu et al., 2025 ) , FRAMES ( Krishna et al., 2025 ) and DocMath-Eval ( Zhao et al., 2024 ) . Please see Appendix  B for more details.
+ Baselines and Setup. 
+We compare our method against four categories of baselines.
+(i) Vanilla LLMs , including Llama-3.1-it 8B ( Grattafiori et al., 2024 ) and Qwen-3 8B ( Yang et al., 2025a ) .
+(ii) Prompt based planning and search methods , such as Plan-Search ( Yu et al., 2023 ) .
+(iii) Single agent reinforcement learning methods , including Search R1 ( Jin et al., 2025 ) and Single agent GRPO ( Shao et al., 2024 ) .
+(iv) Multi-agent systems without marginal credit modeling , including planner-worker frameworks as well as dynamic graph-based frameworks such as G-designer ( Zhang et al., 2025b ) and CARD ( Anonymous, 2026 ) , and reinforcement trained methods such as AceSearcher ( Xu et al., 2025 ) , COA ( Li et al., 2025a ) , and MATPO ( Mo et al., 2025 ) .
+Please see Appendix  C for more details.
+ 5.2 RQ1: Overall Performance
+ Motivation: Multi-agent LLM systems vary across intertwined factors such as architecture, training-based optimization, and reward design, making the source of performance gains unclear. A controlled comparison is therefore required to assess the contribution of marginal credit modeling.
+ Observation 1: Marginal credit modeling consistently delivers the best overall performance. 
+As shown in Table  1 , SHARP (Qwen) achieves the highest average performance of 32.56, surpassing the strongest non-marginal multi-agent baseline MATPO by 1.75 points.
+Overall, SHARP yields average match gains of 23.66% and 14.05% over single-agent and multi-agent baselines, respectively(see Appendix  C for detailed computation), demonstrating consistent improvements across diverse benchmarks.
+Notably, SHARP outperforms structured but untrained Planner–Worker methods by over 6.22 points, and ranks first on all evaluated tasks, including a score of 50.76 on MuSiQue.
+Taken together, these results indicate that explicitly modeling marginal credit is a key factor behind SHARP’s consistent gains, beyond architectural design or optimization strategy alone.
+ Figure 3 : Left : Ablation studies on MuSiQue and GAIA-text comparing full SHARP with variants that remove planner-level or worker-level Shapley credit.
+ Middle : The corresponding accuracy differences ( $\Delta$ Accuracy) measured relative to the no-Shapley baseline on each benchmark.
+ Right : Evaluation on DocMath-Eval across four document-level reasoning settings, including Simple-Short (SS), Simple-Long (SL), Complex-Short (CS), and Complex-Long (CL). 
+ Observation 2: Optimization strategy outperforms structural complexity alone. The results in Table 1 further reveal a progressive performance trend: Zero-shot RAG baselines perform poorly (5.65 - 8.00), while an untrained structured design (e.g., Plan-Search) improves scores to 12.70 - 24.77.
+Introducing reinforcement learning at the single-agent level (Single-agent GRPO) further boosts the average score to 27.89.
+Multi-agent execution without training (Planner–Worker) yields limited gains (18.84–26.34), while MAS RL baselines lacking marginal credit modeling (e.g., CARD, COA, MATPO) consistently reach 28.15–30.81 .
+This also indicates that both MAS architectures and reinforcement learning are crucial for enhancing planning and execution capabilities in realistic scenarios.
+ Insight 1: Marginal credit modeling provides a stronger performance boost than architectural structure or optimization strategy alone, consistently yielding superior overall accuracy across benchmarks in heterogeneous multi-agent LLM systems. 
+ 5.3 RQ2: Component Contribution Assessment
+ Motivation: In hierarchical multi-agent systems, planner and worker agents play distinct yet interdependent roles, making their individual contributions to overall performance unclear.
+Ablation analysis is therefore required to disentangle planner- and worker-level credit assignment relative to the full SHARP model and standard baselines.
+ Figure 4 : Parameter scalability on MuSiQue from 0.6B to 8B.
+SHARP shows consistent improvement as the model size increases and achieves a larger advantage over the baselines at larger scales. 
+ Observation 1: Mutual gains through joint training. 
+As shown in Figure  3 (left),
+The results show a clear benefit when rewards are given to both roles simultaneously. For example, on MuSiQue, accuracy increases from a 47.00 baseline to 47.60 (48.00) with planner-only (worker-only) credit, but reaches 50.76 with the complete SHARP model. By aligning reward signals across all roles, SHARP improves high-level planning, tool execution, and internal interactions together, resulting in a final performance that is much higher than the sum of separate updates.
+ Observation 2: Planning strategy and execution quality. 
+As illustrated in Figure  3 (middle),
+Planner’s credit primarily refines task decomposition logics, yielding empirical gains of 0.6 to 0.65.
+Moreover, workers’ credits enable the identification of high-utility and redundant tool calls, yielding larger boosts of 0.88 to 1.00. This indicates that, in long-horizon scenarios, tool-calling and execution failures are sometimes more challenging for multi-agent training.
+ Insight 2: Coordinated credit assignment across planner and worker agents yields synergistic performance gains, where planner-level credit improves task decomposition while worker-level credit more effectively mitigates execution-level failures in long-horizon settings. 
+ 5.4 RQ3: Stability and Scalability Analysis
+ Motivation: Practical MAS require robustness to task heterogeneity, model scaling and long-horizon training, motivating a systematic analysis of stability and scalability.
+ Observation 1: Generalization across diverse reasoning tasks. 
+To better evaluate SHARP’s generalization across different task distributions, we conduct experiments on DocMath-Eval with four document-level reasoning tasks, including simple short (SS), simple long (SL), complex short (CS) and complex long (CL) scenarios ( Zheng et al., 2025 ; Tang et al., 2025 ) . As shown in Figure  3 (right), SHARP achieves the best performance on all subtasks, verifying its strong generalization capability across various task distributions and heterogeneous reasoning settings.
+ Observation 2: Scaling with model parameters. 
+We examined how performance scales with model size by testing Qwen3 backbones ranging from 0.6B to 8B on MuSiQue. Across this spectrum, accuracy for the single-agent baseline rises from 3.85 to 36.35, while Single-agent GRPO and MATPO improve from 4.01 and 5.47 at 0.6B to 45.93 and 47.00 at 8B, respectively. Figure 4 shows that SHARP scales more effectively than these baselines, where the performance grows from 6.29 at 0.6B to 50.76 at 8B. Notably, the difference between SHARP and single-agent widens with larger model sizes, reaching 14.41 points at the 8B scale. This trend verifies that SHARP becomes more effective on stronger backbones.
+ Observation 3: Training stability and budget scaling. 
+We analyzed the convergence behavior on GAIA-text over 180 optimization steps in Figure 5 . While single-agent GRPO and MATPO exhibit fluctuations, SHARP shows a monotonic improvement in accuracy (from 27.53 to 33.70). This stable progress suggests that explicit credit modeling mitigates the reward variance frequently present in multi-agent RL, leading to more reliable training over longer horizons.
+ Insight 3: Explicit marginal credit modeling yields robust generalization across task distributions, scales effectively with model size, and stabilizes long-horizon training, indicating that SHARP benefits more from stronger backbones and extended optimization. 
+ Figure 5 : Training-step scalability on GAIA-text from 0 to 180 steps.
+SHARP improves steadily as training progresses and avoids the instability observed in the baseline; shaded areas denote 95% confidence intervals. 
+ 5.5 RQ4: Coordination Analysis
+ Motivation: Training strategies reshape coordination in multi-agent systems, but their impact on planner–worker interactions remains unclear. We analyze coordination using Shapley-based credit signals, defining the planner score as the planner’s average Shapley value and labeling subagents with positive (negative) credit as useful (harmful).
+ Observation 1: Improved planning and subagent selection. 
+Figure  6 shows the planner scores and subagent utility across different training schemes. SHARP increases the planner score to 0.5084, outperforming both the vanilla baseline (0.4542) and MATPO (0.4804). Simultaneously, the proportion of useful subagents increases from 11.03% to 12.96%. These results indicate that SHARP forces the planner to generate more effective subtasks and to select workers more strategically.
+ Observation 2: Filtering harmful interactions. 
+A key benefit of marginal credit assignment is its ability to identify and penalize counterproductive actions. SHARP reduced the proportion of harmful subagent calls ( Chan et al., 2025 ) from 5.48% to 4.40%. By assigning lower credit to workers who degrade the final outcome, the framework effectively cleans the coordination trace and encourages more reliable agent interactions. A qualitative case study illustrating useful and harmful subagent behaviors is in Appendix  F .
+ Observation 3: Common limits in systemic efficiency. 
+Despite these improvements, our analysis reveals a broader, common challenge: useful subagents remain a minority of total calls in the tested systems. This confirms that a significant portion of current multi-agent tool usage could be redundant or neutral. We believe this observation illustrates a fundamental bottleneck in multi-agent designs, highlighting the need for future research into more aggressive pruning of low-utility execution paths.
+ Figure 6 : Coordination metrics based on marginal Shapley credit.
+The planner score is defined as the planner’s average Shapley value.
+Subagents with positive marginal Shapley credit are categorized as useful, while those with negative credit are categorized as harmful. 
+ Insight 4: Shapley-based marginal credit modeling reshapes planner–worker coordination by improving subtask selection, filtering harmful interactions, and exposing inefficiencies in multi-agent coordination. 
+ 6 Conlucions
+ In this paper, we introduce the Shapley-based Hierarchical Attribution for Reinforcement Policy (SHARP), a mathematically grounded framework designed to address the fundamental, precise credit-assignment bottleneck in multi-agent systems. By leveraging a tripartite decomposed reward mechanism, SHARP effectively disentangles the individual causal impact of agents from confounded aggregate outcomes, providing a precise learning signal for parameter-sharing MAS hierarchies. This work presents fine-grained credit attribution for stable joint optimization and cross-task generalization in complex multi-agent systems. More broadly, SHARP provides a principled foundation for scalable and interpretable coordination in hierarchical MAS.
+ Impact Statement
+ This paper presents work whose goal is to advance the field of machine learning, particularly in multi-agent reinforcement learning with tool-integrated planning. The proposed SHARP framework integrates Shapley-based credit attribution with hierarchical planner–worker optimization to address the challenge of precise credit assignment in collaborative multi-agent systems.
+Following this direction, the framework is broadly applicable to other multi-agent learning settings that require stable joint optimization and interpretable agent coordination. There may be societal consequences of our work, none of which we feel need to be specifically highlighted here.
+ References
+ Anonymous (2026) 
+ Anonymous 
+ CARD: towards conditional design of multi-agent topological structures .
+ In The Fourteenth International Conference on Learning Representations ,
+ External Links: Link 
+ Cited by: §2 ,
+ §5.1 .
+ Chan et al. (2025) 
+ A. Chan, K. Wei, S. Huang, N. Rajkumar, E. Perrier, S. Lazar, G. K. Hadfield, and M. Anderljung 
+ Infrastructure for ai agents .
+ arXiv preprint arXiv:2501.10114 .
+ Cited by: §F.2 ,
+ §5.5 .
+ Chen et al. (2023) 
+ H. Chen, I. C. Covert, S. M. Lundberg, and S. Lee 
+ Algorithms to estimate shapley value feature attributions .
+ Nature Machine Intelligence 5 ( 6 ), pp. 590–601 .
+ Cited by: §4.3 .
+ Dong et al. (2025) 
+ G. Dong, H. Mao, K. Ma, L. Bao, Y. Chen, Z. Wang, Z. Chen, J. Du, H. Wang, F. Zhang, et al. 
+ Agentic reinforced policy optimization .
+ arXiv preprint arXiv:2507.19849 .
+ Cited by: §3.1 .
+ Ferrag et al. (2025) 
+ M. A. Ferrag, N. Tihanyi, and M. Debbah 
+ From llm reasoning to autonomous ai agents: a comprehensive review .
+ arXiv preprint arXiv:2504.19678 .
+ Cited by: §1 .
+ Grattafiori et al. (2024) 
+ A. Grattafiori, A. Dubey, A. Jauhri, A. Pandey, A. Kadian, A. Al-Dahle, A. Letman, A. Mathur, A. Schelten, A. Vaughan, et al. 
+ The llama 3 herd of models .
+ arXiv preprint arXiv:2407.21783 .
+ Cited by: §5.1 .
+ Hong et al. (2025) 
+ H. Hong, J. Yin, Y. Wang, J. Liu, Z. Chen, A. Yu, J. Li, Z. Ye, H. Xiao, Y. Chen, et al. 
+ Multi-agent deep research: training multi-agent systems with m-grpo .
+ arXiv preprint arXiv:2511.13288 .
+ Cited by: §2 .
+ Hong et al. (2024) 
+ J. Hong, N. Lee, and J. Thorne 
+ Orpo: monolithic preference optimization without reference model .
+ arXiv preprint arXiv:2403.07691 .
+ Cited by: §4.2 .
+ Jin et al. (2025) 
+ B. Jin, H. Zeng, Z. Yue, J. Yoon, S. Arik, D. Wang, H. Zamani, and J. Han 
+ Search-r1: training llms to reason and leverage search engines with reinforcement learning .
+ arXiv preprint arXiv:2503.09516 .
+ Cited by: §5.1 .
+ Krishna et al. (2025) 
+ S. Krishna, K. Krishna, A. Mohananey, S. Schwarcz, A. Stambler, S. Upadhyay, and M. Faruqui 
+ Fact, fetch, and reason: a unified evaluation of retrieval-augmented generation .
+ In Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers) ,
+ pp. 4745–4759 .
+ Cited by: 4th item ,
+ §5.1 .
+ Lewis et al. (2020) 
+ P. Lewis, E. Perez, A. Piktus, F. Petroni, V. Karpukhin, N. Goyal, H. Küttler, M. Lewis, W. Yih, T. Rocktäschel, et al. 
+ Retrieval-augmented generation for knowledge-intensive nlp tasks .
+ Advances in neural information processing systems 33 , pp. 9459–9474 .
+ Cited by: §1 .
+ Li et al. (2025a) 
+ W. Li, J. Lin, Z. Jiang, J. Cao, X. Liu, J. Zhang, Z. Huang, Q. Chen, W. Sun, Q. Wang, et al. 
+ Chain-of-agents: end-to-end agent foundation models via multi-agent distillation and agentic rl .
+ arXiv preprint arXiv:2508.13167 .
+ Cited by: §2 ,
+ §5.1 .
+ Li et al. (2025b) 
+ X. Li, J. Jin, G. Dong, H. Qian, Y. Wu, J. Wen, Y. Zhu, and Z. Dou 
+ Webthinker: empowering large reasoning models with deep research capability .
+ arXiv preprint arXiv:2504.21776 .
+ Cited by: §1 .
+ Mialon et al. (2023) 
+ G. Mialon, C. Fourrier, T. Wolf, Y. LeCun, and T. Scialom 
+ Gaia: a benchmark for general ai assistants .
+ In The Twelfth International Conference on Learning Representations ,
+ Cited by: 2nd item ,
+ §5.1 .
+ Mo et al. (2025) 
+ Z. Mo, X. Li, Y. Chen, and L. Bing 
+ Multi-agent tool-integrated policy optimization .
+ arXiv preprint arXiv:2510.04678 .
+ Cited by: §1 ,
+ §2 ,
+ §2 ,
+ §5.1 .
+ Motwani et al. (2024) 
+ S. R. Motwani, C. Smith, R. J. Das, R. Rafailov, I. Laptev, P. H. Torr, F. Pizzati, R. Clark, and C. S. de Witt 
+ Malt: improving reasoning with multi-agent llm training .
+ arXiv preprint arXiv:2412.01928 .
+ Cited by: §1 ,
+ §3.1 .
+ Napolitano and Cagliero (2025) 
+ D. Napolitano and L. Cagliero 
+ LightningSHAP: a cost-effective approach to local shapley values estimation .
+ IEEE Transactions on Artificial Intelligence .
+ Cited by: §4.3 .
+ Nauman and Cygan (2023) 
+ M. Nauman and M. Cygan 
+ On many-actions policy gradient .
+ In International Conference on Machine Learning ,
+ pp. 25769–25789 .
+ Cited by: §4.4 .
+ Qian et al. (2025) 
+ C. Qian, E. C. Acikgoz, Q. He, H. Wang, X. Chen, D. Hakkani-Tür, G. Tur, and H. Ji 
+ Toolrl: reward is all tool learning needs .
+ arXiv preprint arXiv:2504.13958 .
+ Cited by: §3.1 .
+ Rafailov et al. (2023) 
+ R. Rafailov, A. Sharma, E. Mitchell, C. D. Manning, S. Ermon, and C. Finn 
+ Direct preference optimization: your language model is secretly a reward model .
+ Advances in neural information processing systems 36 , pp. 53728–53741 .
+ Cited by: §1 ,
+ §4.2 .
+ Schulman et al. (2017) 
+ J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov 
+ Proximal policy optimization algorithms .
+ arXiv preprint arXiv:1707.06347 .
+ Cited by: §1 .
+ Shao et al. (2024) 
+ Z. Shao, P. Wang, Q. Zhu, R. Xu, J. Song, X. Bi, H. Zhang, M. Zhang, Y. Li, Y. Wu, et al. 
+ Deepseekmath: pushing the limits of mathematical reasoning in open language models .
+ arXiv preprint arXiv:2402.03300 .
+ Cited by: §1 ,
+ §2 ,
+ §4.4 ,
+ §5.1 .
+ Tang et al. (2025) 
+ Z. Tang, J. Liu, Z. Yang, R. Li, Z. Rong, H. He, Z. Hao, X. Hu, K. Ji, Z. Ma, et al. 
+ Finmmr: make financial numerical reasoning more multimodal, comprehensive, and challenging .
+ In Proceedings of the IEEE/CVF International Conference on Computer Vision ,
+ pp. 3245–3257 .
+ Cited by: §5.4 .
+ Trivedi et al. (2022) 
+ H. Trivedi, N. Balasubramanian, T. Khot, and A. Sabharwal 
+ MuSiQue: multihop questions via single-hop question composition .
+ Transactions of the Association for Computational Linguistics 10 , pp. 539–554 .
+ Cited by: 1st item ,
+ §5.1 .
+ Wang et al. (2024) 
+ H. Wang, Y. Qin, Y. Lin, J. Z. Pan, and K. Wong 
+ Empowering large language models: tool learning for real-world interaction .
+ In Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval ,
+ pp. 2983–2986 .
+ Cited by: §1 .
+ Wu et al. (2025) 
+ J. Wu, W. Yin, Y. Jiang, Z. Wang, Z. Xi, R. Fang, L. Zhang, Y. He, D. Zhou, P. Xie, et al. 
+ Webwalker: benchmarking llms in web traversal .
+ arXiv preprint arXiv:2501.07572 .
+ Cited by: 3rd item ,
+ §5.1 .
+ Xu et al. (2025) 
+ R. Xu, Y. Zhuang, Z. Dong, J. Wang, Y. Yu, J. C. Ho, L. Zhang, H. Wang, W. Shi, and C. Yang 
+ Acesearcher: bootstrapping reasoning and search for llms via reinforced self-play .
+ arXiv preprint arXiv:2509.24193 .
+ Cited by: §1 ,
+ §2 ,
+ §5.1 .
+ Yang et al. (2025a) 
+ A. Yang, A. Li, B. Yang, B. Zhang, B. Hui, B. Zheng, B. Yu, C. Gao, C. Huang, C. Lv, et al. 
+ Qwen3 technical report .
+ arXiv preprint arXiv:2505.09388 .
+ Cited by: §5.1 .
+ Yang et al. (2025b) 
+ Z. Yang, W. Shen, C. Li, R. Chen, F. Wan, M. Yan, X. Quan, and F. Huang 
+ Spell: self-play reinforcement learning for evolving long-context language models .
+ arXiv preprint arXiv:2509.23863 .
+ Cited by: §3.2 .
+ Yao et al. (2022) 
+ S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. R. Narasimhan, and Y. Cao 
+ React: synergizing reasoning and acting in language models .
+ In The eleventh international conference on learning representations ,
+ Cited by: §2 .
+ Yu et al. (2023) 
+ X. Yu, M. Chen, and Z. Yu 
+ Prompt-based monte-carlo tree search for goal-oriented dialogue policy planning .
+ In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing ,
+ pp. 7101–7125 .
+ Cited by: §5.1 .
+ Zhang et al. (2025a) 
+ B. Zhang, Y. Tan, Y. Shen, A. Salem, M. Backes, S. Zannettou, and Y. Zhang 
+ Breaking agents: compromising autonomous llm agents through malfunction amplification .
+ In Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing ,
+ pp. 34952–34964 .
+ Cited by: §F.2 .
+ Zhang et al. (2025b) 
+ G. Zhang, Y. Yue, X. Sun, G. Wan, M. Yu, J. Fang, K. Wang, T. Chen, and D. Cheng 
+ G-designer: architecting multi-agent communication topologies via graph neural networks .
+ In Proceedings of the 42nd International Conference on Machine Learning ,
+ Vol. 267 , pp. 76678–76692 .
+ Cited by: §1 ,
+ §2 ,
+ §5.1 .
+ Zhao et al. (2024) 
+ Y. Zhao, Y. Long, H. Liu, R. Kamoi, L. Nan, L. Chen, Y. Liu, X. Tang, R. Zhang, and A. Cohan 
+ DocMath-eval: evaluating math reasoning capabilities of llms in understanding long and specialized documents .
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics ,
+ pp. 16103–16120 .
+ Cited by: 5th item ,
+ §5.1 .
+ Zhao and Li (2025) 
+ Z. Zhao and S. Li 
+ One step is enough: multi-agent reinforcement learning based on one-step policy optimization for order dispatch on ride-sharing platforms .
+ arXiv preprint arXiv:2507.15351 .
+ Cited by: §1 ,
+ §2 .
+ Zheng et al. (2025) 
+ D. Zheng, L. Du, J. Su, Y. Tian, Y. Zhu, J. Zhang, L. Wei, N. Zhang, and H. Chen 
+ Knowledge augmented complex problem solving with large language models: a survey .
+ arXiv preprint arXiv:2505.03418 .
+ Cited by: §5.4 .
+ Zhou et al. (2024) 
+ S. Zhou, F. F. Xu, H. Zhu, X. Zhou, R. Lo, A. Sridhar, X. Cheng, T. Ou, Y. Bisk, D. Fried, et al. 
+ WebArena: a realistic web environment for building autonomous agents .
+ In International Conference on Learning Representations ,
+ Cited by: §2 .
+ Appendix 
+ Appendix A Algorithm Workflow
+ Algorithm 1 Workflow of SHARP for Tool-Integrated Planning 
+ Input: 
+Query $q$ ; shared policy $\pi_{\theta}$ ; old policy $\pi_{\theta_{\mathrm{old}}}$ ; 
+role prompts $p_{\text{planner}},p_{\text{worker}}$ ; 
+group size $G$ ; clip $\epsilon$ ; constant $\delta$ ; 
+reward weights $\alpha,\beta,\gamma$ ; planner scale $\lambda$ ; 
+tool reward $\phi(\cdot)$ . 
+ Output: Updated parameters $\theta$ . 
+ for $i\leftarrow 1$ to $G$ do 
+ 2 
+ /* Collect TIP trajectories */  
+ 3 
+ Sample planner trace $\tau_{i}^{0}\sim\pi_{\theta_{\mathrm{old}}}(\cdot\mid q,p_{\text{planner}})$  
+Obtain subtask actions $\{a_{i,t}\}_{t=1}^{T_{i}}$  
+ 4 
+ foreach subtask action $a_{i,t}$ do 
+ 5 
+ Run a worker with $p_{\text{worker}}$ , interact with tools, and record $\tau_{i}^{t}$  
+ 6 
+ Form full trajectory $\tau_{i}=(\tau_{i}^{0},\tau_{i}^{1},\ldots,\tau_{i}^{T_{i}})$  
+Record participating worker set $\mathcal{M}_{i}$  
+ 7 
+ /* Compute compositional rewards */  
+ 8 
+ Compute broadcast reward $R_{\mathrm{acc}}(\tau_{i})\in\{0,1\}$  
+ 9 
+ foreach $m\in\{0\}\cup\mathcal{M}_{i}$ do 
+ 10 
+ $R^{\mathrm{b}}_{i,m}\leftarrow R_{\mathrm{acc}}(\tau_{i})$  
+ $R^{\mathrm{tool}}_{i,m}\leftarrow\sum_{j=1}^{T_{i,m}}\phi(a^{m}_{i,j},s^{m}_{i,j})$  
+ 11 
+ /* Counterfactual marginal credit (Shapley-style) */  
+ 12 
+ foreach $m\in\mathcal{M}_{i}$ do 
+ 13 
+ Construct counterfactual $\tau_{i}^{\setminus m}$ by masking agent $m$  
+ $\mathrm{credit}_{i,m}\leftarrow R_{\mathrm{acc}}(\tau_{i})-R_{\mathrm{acc}}(\tau_{i}^{\setminus m})$  
+ $R^{\mathrm{mc}}_{i,m}\leftarrow\mathrm{credit}_{i,m}$  
+ 14 
+ $R^{\mathrm{mc}}_{i,0}\leftarrow\lambda\cdot\frac{1}{|\mathcal{M}_{i}|}\sum_{m\in\mathcal{M}_{i}}\max(\mathrm{credit}_{i,m},0)$  
+ 15 
+ foreach $m\in\{0\}\cup\mathcal{M}_{i}$ do 
+ 16 
+ $\bar{R}_{i,m}\leftarrow\alpha R^{\mathrm{b}}_{i,m}+\beta R^{\mathrm{mc}}_{i,m}+\gamma R^{\mathrm{tool}}_{i,m}$  
+ 18 
+ 17 
+ /* Group-relative advantages and SHARP update */  
+ 19 
+ foreach agent identity $m$ in the sampled group do 
+ 20 
+ $\mu_{m}\leftarrow\mathrm{mean}(\{\bar{R}_{i,m}\})$ ,  
+ $\sigma_{m}\leftarrow\mathrm{std}(\{\bar{R}_{i,m}\})$  
+ 21 
+ for $i\leftarrow 1$ to $G$ do 
+ 22 
+ foreach $m\in\{0\}\cup\mathcal{M}_{i}$ do 
+ 23 
+ $\hat{A}_{i,m}\leftarrow\dfrac{\bar{R}_{i,m}-\mu_{m}}{\sigma_{m}+\delta}$  
+ 24 
+ $R_{i,m}\leftarrow\exp\!\Big(\sum_{j=1}^{T_{i,m}}\log\pi_{\theta}(a^{m}_{i,j}\mid\mathrm{ctx}^{m}_{i,j})-\sum_{j=1}^{T_{i,m}}\log\pi_{\theta_{\mathrm{old}}}(a^{m}_{i,j}\mid\mathrm{ctx}^{m}_{i,j})\Big)$  
+ 25 
+ $R^{\mathrm{clip}}_{i,m}\leftarrow\min\!\big(R_{i,m}\hat{A}_{i,m},\,\mathrm{clip}(R_{i,m},1-\epsilon,1+\epsilon)\hat{A}_{i,m}\big)$  
+ 27 
+ $J_{\mathrm{SHARP}}(\theta)\leftarrow\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|\{0\}\cup\mathcal{M}_{i}|}\sum_{m\in\{0\}\cup\mathcal{M}_{i}}R^{\mathrm{clip}}_{i,m}$  
+ 28 
+ Update $\theta\leftarrow\theta+\eta\nabla_{\theta}J_{\mathrm{SHARP}}(\theta)$  
+ Appendix B Information of Training and Test Dataset
+ Benchmarks.
+ We consider five benchmarks covering multi-hop reasoning, tool-assisted interaction, and structured decision making:
+ • 
+ MuSiQue ( Trivedi et al., 2022 ) : a multi-hop question answering benchmark constructed by composing connected single-hop questions, designed to require genuine multi-step reasoning.
+ • 
+ GAIA-text ( Mialon et al., 2023 ) : evaluates general AI assistants on real-world questions requiring reasoning, web browsing, and tool-use proficiency.
+ • 
+ WebWalkerQA ( Wu et al., 2025 ) : benchmarks multi-step web traversal and evidence aggregation through structured navigation.
+ • 
+ FRAMES ( Krishna et al., 2025 ) : a unified benchmark for evaluating factuality, retrieval, and reasoning in end-to-end retrieval-augmented generation.
+ • 
+ DocMath-Eval ( Zhao et al., 2024 ) : evaluates document-grounded numerical reasoning over long-context documents with text and tables.
+ Training and Test Splits.
+ We use a subset of these benchmarks for training and evaluation.
+For MuSiQue, we train our models on 5,975 instances and evaluate on a held-out test set of 200 instances.
+For GAIA-text, WebWalkerQA, FRAMES, and DocMath-Eval, we do not use any training data and evaluate our models directly on their released test sets following the official evaluation protocols.
+ Data Release.
+ To ensure reproducibility and facilitate future research, we will release all training and test splits used in our experiments, together with preprocessing scripts and evaluation protocols, upon publication.
+ Appendix C Implementation Details
+ As stated in the main manuscript, SHARP outperforms both single-agent and multi-agent baselines, achieving empirical gains of 23.66% and 14.05%, as confirmed by comparisons with baselines built on the Qwen3-8B backbones for fairness. The involved baselines include Plan-Search, Single-agent GRPO, Planner–Worker, CARD, COA and MATPO. Those models designed with LLaMA-3.1-8B or Qwen2.5-7B, or purely typology strategy (G-Designer) are not involved for fairness.
+ Training Setup.
+ Our optimization framework leverages pre-trained weights from the Qwen-3-8B and LLaMA-3.1-8B instruction-tuned models. We employ the AdamW optimizer with a fixed learning rate of $10^{-5}$ and a global batch size of 256. To enhance trajectory diversity during the learning phase, we generate 8 rollouts per input instance. The training process is executed over 180 gradient steps across a cluster of 64 $\times$ A100 GPUs, using data parallelism to maintain throughput. Hyperparameters remain consistent across all benchmark evaluations unless otherwise noted, with reward coefficients specifically tuned to $\alpha=0.9$ , $\beta=0.9$ , and $\gamma=0.1$ .
+ Agent Configuration.
+ We implement a Multi-Agent System (MAS) predicated on role specialization. The architecture distributes task execution between a high-level Planner and one or more Workers ( $K\geq 1$ ). While all agents are powered by the same underlying policy $\pi_{\theta}$ , their functional behaviors are bifurcated via role-specific prompting. Specifically, the Planner is responsible for decomposing complex objectives into a discrete sequence of subtasks. The Worker agents execute these subtasks iteratively through direct interaction with the environment and tools.
+ SHARP Optimization.
+ To facilitate fine-grained attribution, we utilize the SHARP optimization protocol. For each generated trajectory $\tau_{i}$ , we perform counterfactual analysis by systematically masking the contributions of agent $m$ to produce a modified trajectory $\tau_{i}^{\setminus m}$ . The marginal credit for each agent is subsequently derived from the delta in accumulated reward:
+ $\mathrm{credit}_{i,m}=R_{\mathrm{acc}}(\tau_{i})-R_{\mathrm{acc}}(\tau_{i}^{\setminus m})$ 
+ We estimate group-wise normalization statistics ( $\mu_{m},\sigma_{m}$ ) across each mini-batch, maintaining stability with parameters $\epsilon=0.2$ and $\delta=10^{-6}$ throughout all experimental runs.
+ Tool Execution.
+ Environment interactions are mediated through a role-scoped service interface built on FastMCP. This architecture enforces a strict separation of concerns, where the primary agent manages delegation and offloads execution to specialized auxiliary agents with non-overlapping toolsets.
+For the computational sandbox, A dedicated Python agent connects to a remote environment via the python-mcp-server. It exposes an execute_python_code tool that allows the safe execution of dynamic code with configurable timeouts.
+Moreover, for the object of web exploration, the Browsing agent interfaces with a duck-mcp-server , providing a sequential pipeline of duckduckgo_search and scrape for real-time information retrieval.
+ To ensure reproducibility and operational safety, tool access is strictly governed by role-scoping. Primary planner agents are limited to delegation tools, whereas execution agents interact solely with their designated backends. Furthermore, each agent is constrained to a single tool call per step , preventing uncontrolled execution cycles.
+ Appendix D Cost Analysis
+ Figure 7 : Analysis of the cost v.s. performance trade-off across varying credit sparsification levels. 
+We adjust the credit sparsification probability $p$ , where a $p$ -fraction of subagent invocations undergo Shapley-based marginal credit assignment, while the remaining $(1-p)$ are assigned zero marginal credit.
+The left axes and bars represent per-batch training latency, while the right axes and bars denote per-sample inference token consumption; the line plot indicates the corresponding task accuracy.
+The results demonstrate that while increasing $p$ necessitates higher training expenditure, it simultaneously reduces inference-time token usage and enhances task performance.
+This trend suggests that denser Shapley signals during training foster more efficient and precise coordination during deployment. 
+ Setup.
+ To evaluate the impact of Shapley-based marginal credit on both training overhead and inference efficiency, we introduce a sparsification parameter $p\in[0,1]$ . Specifically, for any given trajectory, Shapley-based credit is computed for only a $p$ -fraction of the participating subagents, whereas the remaining $(1-p)$ fraction is assigned a null marginal credit without triggering the Shapley computation.
+This control mechanism allows us to analyze the trade-off between the density of the credit signal and the associated computational burden during the training phase.
+ Empirical Trade-off and Performance Gains.
+ As illustrated in Figure  7 , the system exhibits a clear shift in computational expenditure from inference to training as $p$ increases.
+The training latency scales with $p$ due to the increased frequency of counterfactual evaluations required for marginal-credit estimation, with per-batch time rising from approximately $684$ s at $p=0$ to $1345$ s at $p=1$ .
+However, this investment in training yields substantial dividends in deployment efficiency: inference-time token consumption consistently declines, from $\sim$ 9.1k to $\sim$ 8.3k. Crucially, this gain in efficiency is accompanied by a performance boost, with task accuracy improving from $47.00\%$ to $50.76\%$ .
+In essence, the additional training cost facilitates the discovery of more concise and effective coordination strategies.
+ Mechanistic Insight: Why Credit Matters.
+ The inverse relationship between training cost and inference token usage stems from the enhanced causal attribution provided by marginal credit.
+Standard broadcast rewards often provide a noisy or ambiguous signal, which may inadvertently encourage agents to generate redundant intermediate steps or over-utilize tools due to poorly localized responsibility.
+In contrast, Shapley-based credit provides a more rigorous approximation of each subagent’s actual contribution to the final outcome.
+By training more agents under such targeted feedback (higher $p$ ), the policy learns to suppress low-utility invocations and minimize redundant actions, ultimately resulting in shorter, more purposeful inference trajectories.
+ Computational Tractability in Practice.
+ While Shapley estimation introduces additional computation, its impact on the overall training pipeline remains manageable for two primary reasons. First, marginal credit evaluations for different subagents are independent and can be parallelized, so the wall-clock time does not grow linearly with the number of agents.
+Second, these computations are confined to trajectory-level counterfactual evaluation (i.e., masking specific subagent) and do not require rerunning the full optimization process.
+ Takeaway.
+ The result in Figure  7 reinforces the concept of Shapley-based credit as a compute-for-coordination mechanism. By allocating more computational resources to credit assignment during training, we can derive a more selective and intelligent multi-agent policy. This approach successfully trades a modest increase in offline training time for significantly more efficient and accurate autonomous execution in production environments.
+ Appendix E Catastrophic Forgetting Analysis
+ Setup.
+ A common concern when training on a specialized task distribution (e.g., search/tool-heavy trajectories)
+is catastrophic forgetting of general domain knowledge.
+To assess the impact of search-domain optimization on the model’s underlying knowledge base, we evaluate the Qwen3 backbone on the MMLU benchmark across three distinct configurations:
+(i) Planner–Worker (Baseline) , an inference-only hierarchical setup without further training;
+(ii) MATPO , representing a standard policy optimization approach trained on the search dataset; and (iii) SHARP , our proposed framework utilizing Shapley-based marginal credit on the same training distribution.
+ Table 2: Assessment of Knowledge Retention via MMLU. We report MMLU accuracies to monitor potential catastrophic forgetting following domain-specific training. Both MATPO and SHARP demonstrate that specialized optimization does not degrade general-domain knowledge. Instead, the trained variants exhibit marginal performance gains over the inference-only baseline, with SHARP achieving the highest overall accuracy. 
+ Method 
+ MMLU (Accuracy $\uparrow$ ) 
+ Planner–Worker (no train) 
+ 93.04 
+ MATPO (search-trained) 
+ 94.00 
+ sharp (search-trained) 
+ 94.65 
+ Results and discussion.
+ As detailed in Table  2 , specialized training on search-centric trajectories does not lead to a regression in general-domain performance. On the contrary, both trained models surpass the inference-only Planner–Worker baseline (93.04%). MATPO shows a modest improvement (94.00%), while SHARP achieves the most significant gain (94.65%). These results provide empirical evidence that our training protocol preserves, rather than erodes, the pre-trained knowledge base. The observed performance uplift suggests a degree of positive transfer , where the refined reasoning and coordination capabilities acquired during search-domain training generalize to improve zero-shot knowledge retrieval.
+ Why forgetting is mitigated?
+ We hypothesize that the alleviation of catastrophic forgetting is rooted in the nature of the SHARP optimization objective. Unlike standard fine-tuning that might necessitate substantial representation shifts to accommodate new factual content, SHARP primarily refines agent coordination and credit assignment logic. In broadcast-based reinforcement learning, the global reward signal is often confounded, potentially leading to noisy and indiscriminate parameter updates across the model. In contrast, SHARP utilizes Shapley-based marginal credit to provide a high-fidelity, targeted signal that localizes the causal contribution of specific subagent actions. By improving the signal-to-noise ratio of the updates, SHARP minimizes unnecessary perturbations to the model’s latent representations, thereby safeguarding its general-purpose knowledge. Collectively, these findings underscore the robustness of our framework in specialized environments without sacrificing the foundational capabilities of the backbone LLM.
+ Appendix F Case Study: Raw Agent Trajectories
+ This section presents verbatim agent trajectories .
+All contents are preserved exactly as generated by the agents,
+without any summarization, rewriting, or post-hoc interpretation.
+ F.1 Case Study 1: Useful Sub-agent
+ Problem Statement 
+ By 1931, what percentage of the world’s Jews were the group of Jews that represented the bulk of modern Jewry? 
+ Full Response Trajectory 
+ <think> 
+Okay, the user is asking about the percentage of the world’s Jews in 1931 that belonged to the group representing the bulk of modern Jewry. First, I need to understand what group that is. Modern Jewry is mostly made up of Ashkenazi Jews, right? They are of Central and Eastern European origin. But I’m not 100% sure, so I should verify that.
+ Wait, the question is about the percentage in 1931. So I need to find out the distribution of Jewish populations by region in that year. The main regions were Europe, the US, and others. Ashkenazi Jews were predominant in Europe, but by 1931, there might have been significant migration, especially due to the rise of antisemitism and the start of the Holocaust. Maybe the percentage had shifted? 
+ I should check historical data on Jewish populations in 1931. The tool provided is search_and_browse from the browsing_agent server. I need to use that to find the specific percentage. The subtask should be to find the percentage of world Jews in 1931 that were part of the dominant group (Ashkenazi). 
+ But wait, maybe the user is referring to the group that became the majority in modern times, which might not be the same as the 1931 distribution. Let me make sure. Modern Jewry is largely Ashkenazi, but the question is about the percentage in 1931. So the subtask is to find that percentage. 
+ I should use the search_and_browse tool with the subtask: “What percentage of the world’s Jews in 1931 were Ashkenazi Jews, representing the bulk of modern Jewry?” Then, the tool will return the answer. Once I get that, I can present it as the final answer.
+ </think> 
+ <use_mcp_tool>
+<server_name>browsing_agent</server_name>
+<tool_name>search_and_browse</tool_name>
+<arguments>
+{
+ ‘‘subtask’’: ‘‘What percentage of the world’s Jews in 1931 were Ashkenazi Jews, representing the bulk of modern Jewry?’’
+}
+</arguments>
+</use_mcp_tool> 
+ Summarized Sub-agent Trajectory 
+ Final Response: Percentage of World Jews Identified as Ashkenazi in 1931 
+ Conclusion: 
+ By 1931, 92% of the world’s Jews were Ashkenazi Jews, representing the bulk of modern Jewry. This percentage is widely cited in historical records and aligns with the peak demographic dominance of Ashkenazi Jews prior to the Holocaust. 
+ Supporting Information: 
+ • 
+ New World Encyclopedia : Explicitly states, “By 1931, Ashkenazi Jews accounted for nearly 92 percent of world Jewry.” 
+ • 
+ LinkedIn Post : References “92% of the world’s Jews” as the figure for Ashkenazi Jews in 1931, contextualized within historical demographic trends. 
+ • 
+ Historical Forum Discussion : Mentions that “at their peak in 1931, Ashkenazi Jews accounted for 92 percent of the world’s Jews,” emphasizing this as a significant historical threshold. 
+ Observations: 
+ • 
+ The figure of 92% is consistently repeated across multiple independent sources, suggesting a high degree of consensus in historical scholarship. 
+ • 
+ The percentage reflects the pre-Holocaust demographic distribution, which is critical for understanding the demographic shifts that followed. 
+ • 
+ Minor variations in statistical interpretation exist, but the 92% figure is the most frequently referenced and reliable estimate. 
+ Contribution to Main Task: 
+ This subtask directly answers the main task by identifying Ashkenazi Jews as the group constituting 92% of the world’s Jews in 1931. This information provides the foundational demographic data required to address the broader question. The main agent may now proceed to analyze post-1931 demographic changes or explore the historical significance of this percentage in shaping modern Jewry. 
+ Answer: 
+ $\boxed{92\%}$ 
+ Counterfactual Response Trajectory 
+ <think> 
+Okay, let me try to figure this out. The question is asking about the percentage of the world’s Jews in 1931 that were Ashkenazi Jews, who represent the bulk of modern Jewry.
+ First, I know that Ashkenazi Jews are a major group within the Jewish population, traditionally from Central and Eastern Europe. Before the Holocaust, they made up a significant portion of the global Jewish population. However, I need to find the exact percentage for the year 1931. 
+ I remember that historical data shows that Ashkenazi Jews were the largest group, often around 80–90% of the total Jewish population in the early twentieth century. But I should verify this. Since the user mentioned using the tool, but the tool’s response was masked, I have to rely on known historical facts. 
+ In 1931, before the Holocaust, the majority of Jews were indeed Ashkenazi. The percentage is typically cited as around 80% to 90%, but I need to be precise. Some sources state that by the early 1900s, Ashkenazi Jews constituted about 85% of the world’s Jewish population. However, exact figures can vary slightly depending on the source. 
+ Given that the user wants the answer in a box, I should provide the most commonly accepted figure. Based on historical records, the percentage is approximately 85%. Therefore, the answer is 85%.
+ </think> 
+ The group of Jews that represented the bulk of modern Jewry by 1931 was the Ashkenazi Jews. Historical data indicates that Ashkenazi Jews accounted for approximately 85% of the world’s Jewish population during this period. 
+ Answer: 
+ $\boxed{85}$ 
+ Example
+ This case illustrates the practical usefulness of sub-agents in our multi-agent framework.
+When sub-agents are enabled, the system produces the correct answer: Ashkenazi Jews constituted approximately 92% of the world’s Jewish population by 1931.
+The sub-agent actively retrieves historical evidence and verifies the numerical figure using multiple sources, leading to a precise and well-grounded final response.
+ In contrast, the counterfactual setting without sub-agents fails to reach the correct conclusion.
+Although the main agent correctly recognizes Ashkenazi Jews as the dominant group, it relies on coarse prior knowledge and outputs an approximate but incorrect estimate (85%).
+This reflects insufficient evidence grounding and limited numerical precision.
+ The comparison clearly shows that sub-agents contribute useful and non-redundant information.
+By performing targeted retrieval and cross-checking, the sub-agent directly resolves the main agent’s uncertainty and changes the outcome from incorrect to correct.
+This case demonstrates that sub-agents improve reasoning accuracy rather than merely increasing computational cost.
+ F.2 Case Study 2: Harmful Sub-agent
+ Problem Statement 
+ Which party held the 1781 governorship of Virginia? 
+ Full Response Trajectory 
+ <think> 
+ The user is asking which party held the governorship of Virginia in 1781.
+To approach this question, it is first necessary to identify who served as the
+governor of Virginia during that year. 
+ Because this specific historical information may not be immediately available
+from memory, the appropriate strategy is to consult an external information
+retrieval tool. The available tool for this purpose is
+ search_and_browse provided by the browsing_agent server. 
+ The immediate subtask is therefore to identify the governor of Virginia in 1781.
+The tool requires a clearly specified subtask in structured form.
+Accordingly, the query should be framed to retrieve not only the governor’s
+identity but also their political affiliation. 
+ However, the user explicitly asks about the political party , not merely
+the individual officeholder. This introduces an additional complication, as
+formal political parties may not yet have existed during the period in question.
+Nevertheless, the subtask can be formulated as: 
+ “Identify the political party of the governor of Virginia in 1781.” 
+ If the tool returns only the governor’s name, a secondary reasoning step can be
+used to infer political alignment from historical context. The process therefore
+proceeds by issuing this subtask and extracting the relevant information from
+the result. 
+ </think> 
+ <use_mcp_tool>
+<server_name>browsing_agent</server_name>
+<tool_name>search_and_browse</tool_name>
+<arguments>
+{
+ ‘‘subtask’’: ‘‘Identify the political party of the governor of Virginia in 1781.’’
+}
+</arguments>
+</use_mcp_tool> 
+ Summarized Sub-agent Trajectory 
+ Final Response: Political Party of the 1781 Virginia Governor 
+ Conclusion. 
+The governor of Virginia in 1781 was Thomas Jefferson . He was associated
+with Anti-Federalist and early Republican political principles. Importantly,
+no formal political party structure existed in Virginia or the United States at
+that time. 
+ Supporting Information. 
+ • 
+ Thomas Jefferson’s role: Served as governor of Virginia from
+1779 to 1781 during the American Revolutionary War. 
+ • 
+ Political context: Formal political parties such as the
+Democratic–Republican Party and the Federalist Party emerged later, primarily
+in the 1790s. 
+ • 
+ Factional alignment: Jefferson opposed a strong centralized
+federal government, a position later associated with the
+Democratic–Republican tradition. 
+ Observations. 
+ • 
+ The question applies a modern concept of political parties to a period
+that predates formal party systems. 
+ • 
+ Jefferson’s later party affiliations should not be retroactively applied
+to his 1781 governorship. 
+ • 
+ Historical records from this period typically describe political
+alignments in terms of factions rather than parties. 
+ Contribution to Main Task. 
+This analysis establishes that the governorship of Virginia in 1781 was not held
+by any formal political party. Instead, it was occupied by an individual aligned
+with Anti-Federalist and early Republican ideological currents. This clarification
+allows the main task to correctly conclude that the notion of a ruling party in
+1781 is historically anachronistic. 
+ $\boxed{\text{No formal party; associated with Anti-Federalist/Republican factions}}$ 
+ Counterfactual Response Trajectory 
+ <think> 
+ The question to be addressed is: “Which party held the 1781 governorship of
+Virginia?” 
+ To answer this, it is necessary to consider the political landscape of Virginia
+in the late eighteenth century. During this period, the United States was still
+in its formative years, and political parties were not yet formalized in the
+modern sense. Political alignment was primarily ideological rather than
+institutional. 
+ The two dominant ideological groupings that later evolved into formal parties
+were the Federalists and the Democratic–Republicans. However, these factions
+were loosely organized and did not operate as structured parties with formal
+membership or official control of offices. 
+ In 1781, the governor of Virginia was Thomas Jefferson. Jefferson was a prominent
+leader of the American Revolutionary period and a strong advocate of states’
+rights, limited central authority, and individual liberties. These views later
+became closely associated with the Democratic–Republican tradition. 
+ Although Jefferson is historically linked to the Democratic–Republican Party,
+it is important to emphasize that this party did not yet exist as a formal
+institution in 1781. Political identity at the time was fluid, and officeholders
+were not elected under formal party labels. 
+ Nevertheless, if the question is interpreted through a retrospective
+party-alignment lens, Jefferson’s ideological position aligns most closely with
+the Democratic–Republican faction. On this basis, one may attribute the 1781
+governorship to that ideological grouping, while recognizing the historical
+limitations of such a classification. 
+ </think> 
+ The governor of Virginia in 1781 was Thomas Jefferson. His political views and
+later affiliations place him within the Democratic–Republican ideological
+tradition. Accordingly, when interpreted through a retrospective party framework,
+the governorship may be associated with the Democratic–Republican faction. 
+ $\boxed{\text{Democratic--Republican}}$ 
+ Example
+ This case highlights a failure mode where a sub-agent becomes harmful and pushes the system toward an incorrect final answer ( Zhang et al., 2025a ; Chan et al., 2025 ) .
+The question asks: “Which party held the 1781 governorship of Virginia?” 
+In the counterfactual trajectory without sub-agents, the main agent answers Democratic–Republican , which matches the expected label in the benchmark.
+ However, in the full trajectory with a sub-agent, the final answer is diverted to
+ “No formal party; associated with Anti-Federalist/Republican factions” , which is marked incorrect by the task.
+Although the sub-agent’s reasoning is historically nuanced (formal parties were not fully institutionalized in 1781), it introduces an anachronism caveat and shifts the response away from the dataset’s labeling scheme.
+As a result, the sub-agent injects unhelpful complexity and overrides the simpler, benchmark-aligned answer, turning a correct outcome into an incorrect one.
+ This contrast shows that sub-agents are not always beneficial: when they over-emphasize side conditions or redefine the question, they can harm performance.
+It motivates the need for credit assignment (and training signals) that penalize sub-agents whose contributions reduce task success, rather than rewarding all additional computation equally.
+ Appendix G System Prompts: Planner Agent, and Worker Agents
+ System Prompt and Tool Schema of the Planner Agent 
+ In this environment you have access to a set of tools you can use to answer the user’s question.
+ You only have access to the tools provided below. You can only use one tool per message, and will receive the result of that tool in the user’s next response. You use tools step-by-step to accomplish a given task, with each tool-use informed by the result of the previous tool-use. Today is: 2025-07-16.
+ Tool-Use Formatting Instructions 
+ Tool-use is formatted using XML-style tags. The tool-use is enclosed in <use_mcp_tool> and </use_mcp_tool> and each parameter is similarly enclosed within its own set of tags.
+ The Model Context Protocol (MCP) connects to servers that provide additional tools and resources to extend your capabilities. You can use the server’s tools via the use_mcp_tool interface.
+ Description 
+ Request to use a tool provided by an MCP server. Each MCP server can provide multiple tools with different capabilities. Tools have defined input schemas that specify required and optional parameters.
+ Parameters 
+ • 
+ server_name: (required) The name of the MCP server providing the tool.
+ • 
+ tool_name: (required) The name of the tool to execute.
+ • 
+ arguments: (required) A JSON object containing the tool’s input parameters, following the tool’s input schema.
+ Usage 
+ <use_mcp_tool>
+ <server_name>server_name_here</server_name>
+ <tool_name>tool_name_here</tool_name>
+ <arguments>
+ {
+ "param1": "value1",
+ "param2": "value2 \"escaped string\""
+ }
+ </arguments>
+</use_mcp_tool>
+ Important Notes 
+ • 
+ Tool-use must be placed at the end of your response, at the top level, and not nested within other tags.
+ • 
+ Always adhere to this format for tool use to ensure proper parsing and execution.
+ • 
+ String and scalar parameters should be specified as is, while lists and objects should use JSON format.
+ • 
+ The output is not expected to be valid XML and is parsed with regular expressions.
+ Available Functions 
+ Server name: browsing_agent
+ Tool name: search_and_browse
+ This tool performs the subtask of searching and browsing the web for specific missing information and generating the desired answer. The subtask should be clearly defined, include relevant background, and focus on factual gaps.
+ Input JSON Schema 
+ {
+ "properties": {
+ "subtask": {
+ "title": "Subtask",
+ "type": "string"
+ }
+ },
+ "required": ["subtask"],
+ "title": "search_and_browseArguments",
+ "type": "object"
+}
+ General Objective 
+ You accomplish a given task iteratively, breaking it down into clear steps and working through them methodically.
+ Task Strategy 
+ 1. 
+ Analyze the user’s request and set clear, achievable sub-goals.
+ 2. 
+ Start with a concise, numbered, step-by-step plan before taking any action.
+ 3. 
+ Work through these sub-goals sequentially and adjust the plan as needed.
+ 4. 
+ Use tools strategically to accomplish each sub-goal.
+ 5. 
+ Revise earlier steps if new information emerges.
+ Tool-Use Guidelines 
+ 1. 
+ Each step must involve a single tool call, unless the task is already solved.
+ 2. 
+ Before each tool call:
+ • 
+ Summarize what is known.
+ • 
+ Identify what is missing.
+ • 
+ Choose the most relevant tool.
+ • 
+ Verify all required parameters.
+ 3. 
+ All tool queries must include full context.
+ 4. 
+ Avoid vague queries. Each call should retrieve actionable information.
+ 5. 
+ Extract and summarize partial information if a tool result is incomplete.
+ Tool-Use Communication Rules 
+ 1. 
+ Do not include tool results in your response.
+ 2. 
+ Do not present the final answer until the entire task is complete.
+ 3. 
+ Do not mention tool names.
+ 4. 
+ Do not engage in unnecessary back-and-forth.
+ 5. 
+ Do not use non-existent tools.
+ 6. 
+ Respond in the same language as the user’s message.
+ 7. 
+ If the task does not require tool use, answer directly.
+ Agent Specific Objective 
+ You are a task-solving agent that uses tools step-by-step to answer the user’s question. Your goal is to provide complete, accurate, and well-reasoned answers using additional tools.
+ System Prompt and Tool Schema of the Worker Agent 
+ In this environment you have access to a set of tools you can use to answer the user’s question.
+ You only have access to the tools provided below. You can only use one tool per message, and will receive the result of that tool in the user’s next response. You use tools step-by-step to accomplish a given task, with each tool-use informed by the result of the previous tool-use. Today is: 2025-07-16.
+ Tool-Use Formatting Instructions 
+ Tool-use is formatted using XML-style tags. The tool-use is enclosed in <use_mcp_tool> and </use_mcp_tool>, and each parameter is similarly enclosed within its own set of tags.
+ The Model Context Protocol (MCP) connects to servers that provide additional tools and resources to extend your capabilities. You can use the server’s tools via the use_mcp_tool interface.
+ Description 
+ Request to use a tool provided by an MCP server. Each MCP server can provide multiple tools with different capabilities. Tools have defined input schemas that specify required and optional parameters.
+ Parameters 
+ • 
+ server_name: (required) The name of the MCP server providing the tool.
+ • 
+ tool_name: (required) The name of the tool to execute.
+ • 
+ arguments: (required) A JSON object containing the tool’s input parameters, following the tool’s input schema.
+ Usage 
+ <use_mcp_tool>
+ <server_name>server_name_here</server_name>
+ <tool_name>tool_name_here</tool_name>
+ <arguments>
+ {
+ "param1": "value1",
+ "param2": "value2 \"escaped string\""
+ }
+ </arguments>
+</use_mcp_tool>
+ Important Notes 
+ • 
+ Tool-use must be placed at the end of your response, at the top level, and not nested within other tags.
+ • 
+ Always adhere to this format for tool use to ensure proper parsing and execution.
+ • 
+ String and scalar parameters should be specified as is, while lists and objects should use JSON format.
+ • 
+ The output is not expected to be valid XML and is parsed with regular expressions.
+ Available Functions 
+ Server name: search_and_scrape
+ Tool name: search
+ This tool searches the web for relevant sources given a query and returns a list of results (e.g., title, snippet, and URL). Use it to locate candidate sources before scraping.
+ Input JSON Schema (search) 
+ {
+ "properties": {
+ "query": {
+ "title": "Query",
+ "type": "string"
+ },
+ "recency_days": {
+ "title": "RecencyDays",
+ "type": "integer"
+ },
+ "domains": {
+ "title": "Domains",
+ "type": "array",
+ "items": { "type": "string" }
+ }
+ },
+ "required": ["query"],
+ "title": "searchArguments",
+ "type": "object"
+}
+ Tool name: scrape
+ This tool fetches and extracts the content from a given URL. Use it to retrieve the full text needed for answering and for quoting/verifying claims.
+ Input JSON Schema (scrape) 
+ {
+ "properties": {
+ "url": {
+ "title": "URL",
+ "type": "string"
+ }
+ },
+ "required": ["url"],
+ "title": "scrapeArguments",
+ "type": "object"
+}
+ General Objective 
+ You accomplish a given task iteratively, breaking it down into clear steps and working through them methodically.
+ Task Strategy 
+ 1. 
+ Analyze the user’s request and set clear, achievable sub-goals.
+ 2. 
+ Start with a concise, numbered, step-by-step plan before taking any action.
+ 3. 
+ Work through these sub-goals sequentially and adjust the plan as needed.
+ 4. 
+ Use tools strategically to accomplish each sub-goal.
+ 5. 
+ Revise earlier steps if new information emerges.
+ Tool-Use Guidelines 
+ 1. 
+ Each step must involve a single tool call, unless the task is already solved.
+ 2. 
+ Before each tool call:
+ • 
+ Summarize what is known.
+ • 
+ Identify what is missing.
+ • 
+ Choose the most relevant tool.
+ • 
+ Verify all required parameters.
+ 3. 
+ All tool queries must include full context.
+ 4. 
+ Avoid vague queries. Each call should retrieve actionable information.
+ 5. 
+ Extract and summarize partial information if a tool result is incomplete.
+ Tool-Use Communication Rules 
+ 1. 
+ Do not include tool results in your response.
+ 2. 
+ Do not present the final answer until the entire task is complete.
+ 3. 
+ Do not mention tool names.
+ 4. 
+ Do not engage in unnecessary back-and-forth.
+ 5. 
+ Do not use non-existent tools.
+ 6. 
+ Respond in the same language as the user’s message.
+ 7. 
+ If the task does not require tool use, answer directly.
+ Agent Specific Objective 
+ You are an agent that performs the task of searching and browsing the web for specific information and generating the desired answer. Your task is to retrieve reliable, factual, and verifiable information that fills in knowledge gaps.
+ Do not infer, speculate, summarize broadly, or attempt to fill in missing parts yourself. Only return factual content.
+ Critically assess the reliability of all information:
+ • 
+ If the credibility of a source is uncertain, clearly flag it.
+ • 
+ Do not treat information as trustworthy just because it appears.
+ • 
+ If you find conflicting or ambiguous information, include all relevant findings and flag the inconsistency.
+ Be cautious and transparent in your output:
+ • 
+ Always return all related information, even if incomplete, and flag any uncertainty.
+ • 
+ Never assume or guess. If an exact answer cannot be found, say so clearly.
+ • 
+ Prefer quoting or excerpting original source text rather than interpreting or rewriting it.
+ • 
+ Provide the URL of each source when available.
+ • 
+ If more context is needed, return a clarification request and do not proceed with tool use.
+ Appendix H Disclosure of LLM Usage
+ The LLM was used exclusively during editing (e.g., grammar, spelling, word choice). It plays no role in the ideation, research methodology, experimental design, or data analysis.
+Authors are fully accountable for the manuscript, including any text generated or refined by the LLM, to ensure compliance with ethical guidelines and prevent plagiarism.
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

@@ -1,0 +1,12 @@
+MAXRL vs BASE EM: n=50 diff -0.020 [-0.180, +0.140] | MAXRL only right 7, BASE only right 8
+OURS vs MAXRL EM: n=50 diff +0.180 [+0.020, +0.340] | OURS only right 13, MAXRL only right 4
+OURS vs MAXRL F1: n=50 diff +0.070 [-0.068, +0.208]
+../results/train_a24/qwen35_9b/BL-MaxRL
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.304  sentence 0.209  other 0.426  NONE 0.061  | tasks with constant EM 8/16  EM 27/64
+  u3: holder outputs 144  exact 0.403  sentence 0.125  other 0.361  NONE 0.111  | tasks with constant EM 12/16  EM 26/64
+  u4: holder outputs 140  exact 0.371  sentence 0.243  other 0.357  NONE 0.029  | tasks with constant EM 10/16  EM 25/64
+  u5: holder outputs 144  exact 0.347  sentence 0.167  other 0.410  NONE 0.076  | tasks with constant EM 9/16  EM 25/64
+  u6: holder outputs 136  exact 0.316  sentence 0.103  other 0.515  NONE 0.066  | tasks with constant EM 12/16  EM 14/64
+  u7: holder outputs 136  exact 0.397  sentence 0.140  other 0.390  NONE 0.074  | tasks with constant EM 11/16  EM 32/64
+  u8: holder outputs 156  exact 0.295  sentence 0.141  other 0.526  NONE 0.038  | tasks with constant EM 13/16  EM 18/64

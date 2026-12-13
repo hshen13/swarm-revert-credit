@@ -1,0 +1,3 @@
+Round 004 implemented A07’s training and board rules, added the T1 `I0-share` reference, and prepared the fan-out and hardware speed probes. All [31 CPU tests](/workspace/arr_swarm/logs/cpu_tests_round004_A07.log) passed. The new GPU paths still need smoke verification.
+
+Gemma-4-12B initial inference exited successfully. Qwen3.5-9B qualified inference is queued, and Qwen3.8 CPU preflight is running. Under A08, the detached chain continues with independent smoke work and holds the rubric search and OURS runs. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

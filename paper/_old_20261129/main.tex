@@ -1,0 +1,94 @@
+% ARR long paper, review version. Rewritten 2026-11-29 after DERIVATION_v12 and amendment 11; the 11-26 draft is in
+% _old_20261127/. acl.sty and acl_natbib.bst are unchanged copies of arr_kit/ (acl-org/acl-style-files@d5adc823).
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{url}
+\usepackage{xcolor}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newcounter{algo}
+
+% Method name, defined once. The author decides the name.
+\newcommand{\ours}{OURS}
+
+% Draft helpers. Zero uses in the submitted version.
+\newcommand{\pending}[1]{\textcolor{red}{[TBD: #1]}}
+\newcommand{\towrite}[1]{\par\noindent\textcolor{red}{[#1]}\par}
+\newcommand{\figph}[2]{{\setlength{\fboxsep}{0pt}%
+  \fbox{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxrule\relax}{\centering\footnotesize #2}}}}
+
+\input{design}
+\IfFileExists{numbers.tex}{\input{numbers}}{}
+
+\title{TITLE TO BE DECIDED}
+\author{Anonymous ARR submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\IfFileExists{sections/abstract.tex}{\input{sections/abstract}}{\towrite{Abstract after the results: problem, what was
+done, what was found, what it means.}}
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+\input{sections/introduction}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{figs/overview.pdf}{\includegraphics[width=\textwidth]{figs/overview.pdf}}{%
+  \figph{5.2cm}{Figure 1 placeholder: framework figure (made by the author). (a) readers on one GPU write one-span cards in
+  waves; (b) the machine check and the board that shows only checked fields; (c) training credit from construction,
+  verification and the critic, and the same critic as the run-time gate.}}
+\caption{Overview of \ours{}. Readers write one-span cards in waves; the board shows only what the machine checked, so the
+credit of each card is local. One calibrated critic gives the training credit of unverified cards and decides at run time
+which cards are posted.}
+\label{fig:overview}
+\end{figure*}
+
+\section{A Swarm on One GPU}
+\label{sec:setting}
+\input{sections/setting}
+
+\section{Method}
+\label{sec:method}
+\input{sections/method}
+
+\section{Experimental Setup}
+\label{sec:setup}
+\input{sections/setup}
+
+\section{Results}
+\label{sec:results}
+\input{sections/results}
+
+\section{Related Work}
+\label{sec:related}
+\input{sections/related}
+
+\section{Conclusion}
+\towrite{Conclusion after the results.}
+
+\section*{Limitations}
+\input{sections/limitations}
+
+\bibliography{references}
+
+\appendix
+\input{sections/app_proofs}
+
+\end{document}

@@ -1,0 +1,22 @@
+2026-12-01 (derivation v16). Run on 174.27 with code/.venv, CPU only, read-only.
+
+claude_hidden_channel.py on train_a17 E update_1, update_2, train_a18 F update_1 (192 training rollouts):
+ remove posted card | next-wave reader IS triggered by edited card  : n 576, text changed 240
+ remove posted card | next-wave reader NOT triggered by edited card : n 2241, text changed 508
+ remove posted card | next-wave readers only in factual 376, only in edited 11
+ add forced card | next-wave reader IS triggered   : n 42, changed 20
+ add forced card | next-wave reader NOT triggered  : n 323, changed 66
+ add forced card | next-wave readers only in edited 52
+ woken reader calls 661, with >=2 triggers 132
+ answerer calls 200, MORE 8
+ checks: posted 1112, none 994, sentence_not_located 1200, duplicate_value 185, value_equals_key 166, format 55, duplicate_pair 21 (total 3733)
+
+claude_stop_block.py on 9 dev readouts (D0 a, D0 b, P u8, B u8, L u4, MAGRPO u8, C3 u4, ATGRPO u8, LEAD u8; 450 runs):
+ relay situations: woken 136; not woken: previous-hop value not a substring of holder share 46; run stopped at this wave 34
+   (all 34 "final: no frontier / max waves"; holder would have been in the frontier: 0)
+ tasks with a ready relay cut by the stop: 0; non-final asks 27, MORE 7
+
+claude_var_inputs.py on E u1, E u2, F u1, MAGRPO u1, MAGRPO u8 (320 rollouts):
+ per rollout: outputs 19.53, posted 5.70; train EM 0.312; Var(EM) 0.215; within-task Var(EM) 0.062 (32 groups of 4)
+ (on-chain count unavailable: training items have no hop annotations)
+gate_sync.json removal_delta: supporting n=13 mean +0.211; other n=17 mean +0.002

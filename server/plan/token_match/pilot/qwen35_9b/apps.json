@@ -1,0 +1,12 @@
+{
+  "model": "qwen35_9b",
+  "dataset": "apps",
+  "provisional": false,
+  "problems": 200,
+  "mean_i0_tokens": 1975.99,
+  "mean_i5_tokens": 7235.91,
+  "i0_completion_cap": 8192,
+  "samples": 4,
+  "i0_source": "results/pilot/seed/qwen35_9b/apps/I0.json",
+  "i5_source": "results/pilot/seed/qwen35_9b/apps/I5_a.json"
+}

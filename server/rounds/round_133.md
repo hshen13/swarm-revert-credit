@@ -1,0 +1,3 @@
+Amendment 21 is complete. Measurement C passed both registered tolerances. Closed reads achieved 13/50 exact match, 6/50 \(J_{\mathrm{sync}}\), and 0.369 F1. Mean task time was 2.438 seconds, and relay fill was 2/42. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:694)
+
+The report reproduced from the saved manifest, and all five focused CPU tests passed. Baseline reruns and Stage 2B remain on hold. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

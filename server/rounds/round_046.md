@@ -1,0 +1,3 @@
+Gemma-4-12B reference timing finished. At width 32 with an 8,000-token prefix, median decode steps took **134.7 ms** with shared-prefix attention and **404.6 ms** with stock attention. Shared-prefix attention completed all three width-64 repeats. Stock attention ran out of GPU memory on its first repeat. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+Verified all 364 recorded hashes and all 16 swarm CPU tests. Qwen BrowseComp-Plus collection holds the GPU lock under the existing prefix-cache gate. Pilot part 11 remains staged, and Q19–Q21 remain open. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

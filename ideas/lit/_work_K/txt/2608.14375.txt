@@ -1,0 +1,969 @@
+ 
+ Wrong but Useful:Trajectory Value Beyond Answer Correctness in Multi-Agent Messages 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ Introduction 
+ A concrete example. 
+ What the evidence supports. 
+ Related Work 
+ Weak or wrong contributions can help on average. 
+ Verifiers and process rewards. 
+ Attribution and valuation. 
+ Message quality, uptake and collaboration value. 
+ Selection, pruning, distraction and answer order. 
+ Measuring Trajectory Value 
+ Protocol and information boundaries. 
+ Two properties of a message. 
+ Controlled replay and units. 
+ Noise and pool effects. 
+ Content control. 
+ Study status. 
+ Results 
+ Wrong-answer messages can help again in fresh calls 
+ Beyond one favorable replay. 
+ Fresh individual tests. 
+ Human checks and neutral replacements support the interpretation 
+ Human evaluation. 
+ More than prompt footprint. 
+ Answer-label and truncation sensitivity. 
+ Correctness misses some useful distinctions between messages 
+ A held-out selection comparison. 
+ Where the additional information lies. 
+ Correct answers and useful information. 
+ What the additional experiments do—and do not—explain 
+ Generation format changes the supply of wrong answers. 
+ Reusing content does not explain which messages help. 
+ Effects depend on the surrounding messages. 
+ Answer and reasoning are not simply additive. 
+ Prediction and transfer remain open 
+ Discussion and Limitations 
+ Conclusion 
+ Bibliography 
+ A A. Protocol, decoding and information boundaries 
+ The independent-solver comparison. 
+ B B. Replay estimators, uncertainty and nulls 
+ Why helpful shares among flips can mislead. 
+ C C. Human evaluation and answer-label validity 
+ Automatic checks outside the human sample. 
+ Evaluator dependence. 
+ D D. Fresh-call re-test and neutral replacement 
+ Neutral replacement and missingness. 
+ E E. Selection rules, pool composition and costs 
+ Selecting a high-value wrong message. 
+ Variance explained by correctness. 
+ Budget and practical meaning. 
+ F F. Context dependence and content interventions 
+ Between-message interactions. 
+ Text correspondence. 
+ Within-message field intervention. 
+ G G. Generation-format experiment 
+ H H. Predictors and action spaces 
+ I I. Robustness, multiplicity and interpretation 
+ J J. A wrong-answer message that helps, and one that harms 
+ Problem and messages. 
+ Replay outcomes. 
+ K K. Computational provenance and limits of reconstruction 
+ Code and data availability. 
+ L L. Core prompt templates 
+ Recruiter 
+ Hypothesizer 
+ Integrator 
+ Evaluator 
+ Independent solver 
+ License: CC BY 4.0
+arXiv:2608.14375v2 [cs.AI] 31 Oct 2026
+ Wrong but Useful:
+Trajectory Value Beyond Answer Correctness in Multi-Agent Messages
+ Chih-Hsuan Yang
+ Anjir Ahmed Chowdhury
+ Cheng-Hau Yang
+ Weijian Zheng
+ Fernando Llorente
+ Xiaolong Ma
+ Xinyang Li
+ Eliu A. Huerta
+ Feng Yan
+ Ian T. Foster
+ Rajeev Thakur
+ Abstract
+ A solution can end with a wrong answer and still help another solver. In multi-agent reasoning, evaluating only a message’s proposed answer can therefore miss its contribution to the receiver. We measure this contribution as trajectory value : the change in a fixed integrator’s probability of answering correctly when a cached message is present rather than removed. Controlled replay across five benchmarks and two model families separates message effects from identical-input variation. The strongest evidence is for Gemma: in a pre-registered fresh-call re-test, 34 of 73 selected wrong-answer messages pass individual confirmation, exceeding control-calibrated upper bounds on expected false confirmations of 11.4–20.8. The finding is benchmark-dependent and the conservative criterion no longer passes without SciBench. A blinded two-author audit supports the selected answer labels, while neutral replacements show that the helpful effect is not explained solely by message length and position. On held-out replay blocks of the same problems, a message-specific removal rule improves accuracy over the strongest tested correctness-only rule by 1.61 percentage points [1.01, 2.25]. Post hoc analysis localizes most of this gap to pools containing no correct proposal. Evidence for gpt-oss is weaker, and the tested predictors do not establish a practical way to identify useful errors in advance. The results support measuring answer correctness and receiver benefit separately, with value understood as conditional on the message pool, receiver and generation format.
+ 1 Argonne National Laboratory, Lemont, IL, USA
+ 2 University of Houston, Houston, TX, USA
+ 3 Brookhaven National Laboratory, Upton, NY, USA
+ 4 University of Chicago, Chicago, IL, USA
+ * Corresponding author: Chih-Hsuan Yang ( bellayang@anl.gov )
+ attr/Border [0 0 0] user/Subtype /Link /A << /S /URI /URI (https://chihhsuan-yang.github.io/AAAI_Wrong-but-Useful/) >>Project website
+ | attr/Border [0 0 0] user/Subtype /Link /A << /S /URI /URI (https://github.com/ChihHsuan-Yang/AAAI_Wrong-but-Useful) >>Code
+ | attr/Border [0 0 0] user/Subtype /Link /A << /S /URI /URI (https://huggingface.co/datasets/AgentsSci/AAAI_Wrong-but-Useful) >>Dataset
+ Introduction
+ Suppose two solvers give the wrong answer to the same problem. One may offer a useful equation but make an arithmetic error; the other may offer a plausible argument that sends a reader in the wrong direction. Both fail an answer checker. Yet reading them need not have the same effect on the next solver. This distinction matters when a multi-agent system passes complete messages—answers together with reasoning—to an integrator that can combine, correct or reject their contents.
+ Our question is straightforward: can a message with a wrong answer reliably help the receiving model, and what does its answer label fail to capture? The word “reliably” matters. Removing a message and seeing the final answer change once is insufficient: identical model inputs can produce different outcomes even at temperature zero. A wrong-answer message can also appear helpful because it adds context length, because its answer was misgraded, or because all messages in its pool provide the same benefit. These alternatives require different checks.
+ We distinguish proposal correctness , whether the message’s own committed answer is correct, from trajectory value , its effect on the integrator’s success probability in a fixed pool. We cache messages, replay the same integrator with and without each one, and compare the resulting effects with identical-input noise and permutation references. We then test selected effects with fresh calls, inspect answer labels with human readers, and replace content with neutral text while keeping its slot and word count. We do not equate an incorrect final answer with incorrect reasoning throughout the message.
+ A concrete example.
+ In a selected MaScQA rolling problem, a Gemma message gives a formula that evaluates to a reference-consistent 7.00 mm, but commits to 1.73 mm. All five proposed answers are wrong. In fresh calls the integrator is correct in 13 of 40 full-pool trials and 0 of 20 trials without this message. Removing a different wrong-answer message instead yields 19 correct answers in 20 trials. This post hoc example illustrates both possible directions of value; it does not establish a general mechanism or a population rate. Appendix J gives the messages, selection rule and uncertainty.
+ What the evidence supports.
+ For Gemma, selected wrong-answer messages can help again in new calls, and their benefit survives several checks on labels and prompt footprint. Wrong messages can also harm, so retaining every wrong message is not the implication. A separate selection experiment asks whether knowing only which proposals are correct captures the useful distinctions. It does not fully do so: message-specific replay improves on the tested correctness-only rule. The largest gap appears when every available proposal is wrong. This is a diagnostic setting, not an assumption that systems should prefer wrong answers. If a correct answer is known, it can be used; our claim concerns useful information that can remain when such an answer is unavailable or when the receiver must evaluate the accompanying message.
+ The main contributions are: (1) a noise-calibrated measurement of correctness and trajectory value as distinct properties; (2) fresh-call and human-audit evidence for wrong-but-useful messages in a bounded Gemma setting; and (3) an analysis of where correctness-only selection loses information, together with empirical limits on mechanism and prediction. The evidence does not establish universal benefit across models or a deployable selector.
+ Related Work
+ Weak or wrong contributions can help on average.
+ Mixture-of-Agents shows that an aggregator improves when shown other models’ outputs, including weaker ones
+( ? ); mixing models can also hurt relative to the best single model ( ? ), and whether
+multi-agent discussion improves on a strong single agent is itself contested ( ?? ).
+Aggregating full traces can recover correct solutions even when agents agree on a wrong answer
+( ? ), and majority voting explains much of the gain of debate
+( ??? ). Invalid chains of thought, wrong in-context labels and
+failed trajectories still help models
+( ?????? ).
+These findings motivate measuring whether a particular wrong-answer message helps a fixed receiver, and whether that effect survives replay noise.
+ Verifiers and process rewards.
+ Process reward models score steps by their association with correct solutions
+( ???? ). Process advantage verifiers define
+a step’s value as its progress, the change in future success probability under a separate prover
+( ? ), the estimand closest to ours; their unit is a step inside one solver’s trajectory, ours a
+complete cross-agent message. We do not test a process reward model.
+ Attribution and valuation.
+ Influence functions, Data Shapley, datamodels and context attribution value inputs counterfactually
+( ????? ); in
+retrieval, passage utility differs from relevance and depends on the generator
+( ??? ). In multi-agent systems, C3 assigns message-level 
+credit by counterfactual replay, characterises the variance of that credit, and reports that a critic trained on the
+same rollouts recovers it poorly ( ? ). Agents that Matter compares leave-one-out with combinatorial
+attribution at the agent level and finds that introspective LLM judges do not approximate ablation
+( ? ). Causal Agent Replay attributes failures to steps by re-execution ( ? );
+see also failure attribution and learned approximations of contribution
+( ????? ).
+ ? propose a conceptual framework that turns system evaluation into signed agent- and message-level training signals. Our replay study measures receiver effects; it does not test the training gains of that framework.
+Our contribution is the empirical distinction between a message’s own answer correctness and its effect on a receiver, tested with correctness-by-value labels, noise-calibrated replay, fresh calls and label validation.
+ Message quality, uptake and collaboration value.
+ ? show that precise error detection by a reviewer need not lead to critique uptake or successful repair. At the protocol level, ? distinguish predicting a solver’s failure from predicting which collaboration protocol will help. ? separately audit confidence-based routing, calibration and whether an agent states the answer that won its turn. These studies motivate evaluating the receiving system’s behavior separately from a message’s apparent quality. Here the unit is one cached message: we test whether its presence changes a fixed integrator’s success probability, including when its own answer is wrong.
+ Selection, pruning, distraction and answer order.
+ Self-consistency, tree search and learned rankers keep several paths and select among them
+( ??? ); communication pruning and agent elimination remove
+messages or agents to save cost ( ??? ). These methods optimise
+a final answer; we measure the per-message target they approximate. Irrelevant context can distract LLM reasoning
+( ?? ), so we also compare a message with same-slot neutral text of equal word count. In coding agents, ? distinguish stored state, delivered context, management work and task outcomes, showing why equal token budgets alone are insufficient for comparing memory policies. Our neutral-text control addresses the narrower question of whether a message’s length and slot explain its measured benefit. Stated
+reasoning need not reflect computation ( ?? ), and agents conform to peers’
+wrong answers ( ?? ). That reasoning before answering changes the answer is the premise
+of chain-of-thought prompting ( ? ); we use it only as a scope condition on which messages are labelled wrong (the format experiment).
+ Measuring Trajectory Value
+ Protocol and information boundaries.
+ A recruiter sees a problem and assigns five problem-specific roles. Each hypothesizer sees the problem and one role, but no other message or reference answer. It produces a structured, answer-first message. The integrator sees the problem and a selected subset of these cached messages; it is free to synthesize rather than merely vote. Only the evaluator sees the reference answer. We use gpt-oss-120b (OSS) and gemma-4-31B-it (Gemma), with senders and integrators from the same family, on Omni-MATH-2, JEEBench, SciBench, LAB-Bench and MaScQA ( ????? ). Both families use gpt-oss-120b for grading. Appendices A and L give decoding settings and prompt interfaces.
+ Two properties of a message.
+ For problem $x$ , let $P=\{m_{1},\ldots,m_{K}\}$ be a fixed pool and $Y(P)\in\{0,1\}$ the graded correctness of the integrator’s answer. Proposal correctness $c_{i}\in\{0,1\}$ scores the first committed answer in message $m_{i}$ . Its trajectory value under removal is
+ $\tau_{i}=\mathbb{E}[Y(P)]-\mathbb{E}[Y(P\setminus\{m_{i}\})].$ 
+ (1) 
+ The expectation is over repeated calls under the evaluation procedure. Positive value means that including the message improves success relative to its removal, in this pool and for this receiver; negative value means it reduces success. It is not an intrinsic score of the text or a guarantee that the receiver uses any particular reasoning step.
+ In a single paired observation, equal correctness outcomes give a zero delta. Across repeats, a confidence interval containing zero means that help or harm was not resolved, not that the true effect is exactly zero. A change in reasoning without a change in final correctness is invisible to that individual binary observation; it does not establish neutrality in expectation. We call repeatably positive and negative wrong-answer labels W $+$ and W $-$ , with C $+$ and C $-$ for correct-answer messages.
+ Controlled replay and units.
+ The controlled study uses 1,000 problems per family, 200 per benchmark. Each five-message pool has five replay blocks. A block contains two identical-input full-pool calls and five single-removal calls. The two full outcomes are averaged before subtracting each removal outcome. Replaying changes neither the cached messages nor the evaluator. Problems, messages, replay calls and inferred labels are different units: repeated calls to one message are not additional independent messages. Unless stated otherwise, intervals are 95% problem-cluster bootstrap intervals; selection comparisons use paired resampling. Equal problem counts give benchmarks equal weight in the full controlled cohort, but selected subsets need not be balanced.
+ Noise and pool effects.
+ Identical-input outcomes disagree in 2.1% of Gemma blocks and 7.3% of OSS blocks. We classify a message as stable helpful or harmful only when the bootstrap interval of its block-mean delta excludes zero. We compare label counts with an exact within-block permutation null that applies the same labeller. Permuting all seven outcomes tests the absence of any full-versus-removal effect; it includes effects common to a pool. A second null keeps full-pool outcomes fixed and permutes only the five removals, asking whether messages differ from their pool-mates. We report both and avoid interpreting their difference as new independent data. Original dispatch order was fixed; fresh-call experiments randomize arm order.
+ Content control.
+ Let $F$ , $R$ and $N$ denote mean correctness with the full pool, with the target removed and with its text replaced by neutral text in the same slot with the same word count. Then
+ $F-R=(F-N)+(N-R).$ 
+ (2) 
+ $F-N$ tests whether the message beats this neutral replacement; $N-R$ measures its remaining footprint. Word matching does not guarantee identical token counts or unchanged positions of every subsequent token. The Gemma control covers 969 of 1,000 problems with one fresh replay per arm; its missing problems limit generalization.
+ Study status.
+ “Pre-registered” denotes an internally frozen prospective protocol or analysis plan, rather than an external registry. The fresh re-test and format protocols were hashed before their data were collected; timing and records differ for other studies. “Pre-specified” denotes a plan fixed before the relevant computation on existing data. Other analyses are identified as post hoc. Independent analysis agents reimplemented major analyses from protocol text and raw events; we call this computational reproduction . It does not add observations or replace fresh-call replication. Some post hoc reproductions had seen aggregate results. The two human auditors were authors, not AI agents.
+ Table 1: Complementary evidence for Gemma. Each row answers a different question; results cannot be pooled as independent confirmations. CIs are 95%. 
+ Check 
+ Observed result 
+ Fresh repetition 
+ 34/73 selected wrong-answer candidates pass; expected-false-confirmation upper bounds 11.4–20.8. 
+ Human label audit 
+ Both readers judge 22/25 inspected helpful-message answers wrong; three split judgments. 
+ Neutral text 
+ Originally helpful wrong messages beat same-slot, equal-word neutral text by 20.0 pp [7.6, 32.2]. 
+ Beyond correctness 
+ Message-specific removal improves over the strongest tested correctness rule by 1.61 pp [1.01, 2.25]. 
+ Results
+ Wrong-answer messages can help again in fresh calls
+ Beyond one favorable replay.
+ Gemma’s controlled replay contains an excess over the global null of $48.3$ [24.8, 74.1] W $+$ labels and $29.1$ [9.5, 50.5] W $-$ labels. These are excess label counts, not counts of proven useful messages. About 71% of the W $+$ excess is attributable to a pool-wide component. The message-specific excess is $14.0$ [3.0, 25.9], falling to $3.9$ [ $-3.4$ , 11.9] without Omni-MATH-2. Thus the aggregate alone is insufficient evidence of broadly distributed individual effects. On held-out blocks of the same run, wrong messages classified as helpful remain helpful ( $+37.4$ percentage points [27.1, 47.8]); harmful messages remain harmful ( $-35.5$ [ $-48.1$ , $-23.1$ ]).
+ Figure 1: Fresh-call evidence for selected Gemma wrong-answer messages (20 new repeats per message). Passing individual tests exceeds control-calibrated bounds on expected false confirmations; candidate-minus-control effects are positive. The conservative criterion fails when SciBench is excluded. These are selected candidates, not a prevalence sample. Protocol pre-registered; analysis computationally reproduced. 
+ Fresh individual tests.
+ The pre-registered re-test collects 20 fresh repeats for each of 73 Gemma W $+$ candidates, together with zero-original-effect controls and harmful positive controls. Under one-sided exact tests with Benjamini–Hochberg (BH) $q=0.10$ , 34 candidates pass. This exceeds each control-calibrated upper bound on the expected number of false confirmations (11.4–20.8); it does not identify a guaranteed number of true positives. The candidate-minus-control mean effect is $0.304$ [0.180, 0.438] in success probability. Gemma’s own zero-effect controls pass in 2 of 39 cases, and fresh effect magnitudes average 0.35 of the original estimates, consistent with substantial selection effects.
+ The confirmation pattern is heterogeneous: 26 of 31 non-Omni candidates pass, compared with 8 of 42 Omni candidates (post hoc). Omni’s endpoint changed between runs, so benchmark and serving conditions cannot be cleanly separated. Removing SciBench and recomputing BH yields 19 confirmations against the conservative bound of 22.7; this sensitivity prevents a claim of benchmark-wide robustness. A post hoc within-pool comparison on 17 problems nevertheless finds that fresh candidate effects exceed those of their zero-original-effect pool-mates by $0.402$ [0.185, 0.608]. Together these results establish repeatable examples and a selected-group effect, rather than a universal rate of useful errors.
+ Human checks and neutral replacements support the interpretation
+ Human evaluation.
+ Two authors independently audited 13 selected problems: all 11 problems selected by the original BH screen and two illustrative masking anchors. They were blind to automated labels, selection membership, replay effects and masking outcomes. Across 49 required judgments, agreement was 42/49 (85.7%; Cohen’s $\kappa=0.61$ [0.31, 0.85]). Of the 25 W $+$ answer labels inspected on the 11 BH-selected problems, both readers judged 22 wrong and disagreed on three. No answer label met the pre-specified two-reader rule for reversal. This supports the audited examples without asserting error-free grading: reference agreement was 8/12 ( $\kappa=0.14$ ), and eight disagreements across the audit remain unadjudicated. Upholding every single-reader answer objection still leaves a global W $+$ excess of $45.5$ [22.7, 70.6]; dropping all audited problems leaves $21.7$ [5.2, 40.5] (post hoc). The audit is selected and does not validate the entire dataset.
+ More than prompt footprint.
+ In separate new calls, the originally helpful wrong-message stratum gains $25.5$ points [14.3, 36.9] over removal and $20.0$ [7.6, 32.2] over neutral text matched by slot and word count. The latter comparison shows that length and slot alone do not explain this selected-stratum effect. It does not identify which part of the content helps, and one replay per arm does not establish an effect for every individual message.
+ Answer-label and truncation sensitivity.
+ A pre-specified classifier checks whether a wrong-answer message later states a reference-matching answer in its reasoning. It flags 6 of 73 W $+$ candidates. Excluding flagged messages leaves a global excess of $43.4$ [21.3, 67.5]. This is a classifier-defined check, not proof that all remaining reasoning is wrong. Treating token-cap truncations as missing gives an excess of $43.0$ [21.9, 66.8]. The latter conditions on a post-treatment property and is therefore a sensitivity analysis. Appendix C and Table  4 give the audit and evaluator checks.
+ Correctness misses some useful distinctions between messages
+ A held-out selection comparison.
+ A message-specific rule S uses four replay blocks to choose whether to keep all five messages or remove one, then evaluates the choice on the fifth block. Rule C has the same replay budget but groups removals by the removed message’s true correctness: it chooses keep-all, remove-a-wrong-message or remove-a-correct-message, uniformly within the chosen class. It therefore knows the correct labels and can estimate class-level benefits, but cannot rank messages inside a class. Lowest-index-wrong (LW) and uniformly-random-wrong (UW) rules provide additional references. C is the strongest of these three for Gemma. This is a diagnostic use of gold labels and repeated evaluation, not an inference-time algorithm.
+ For Gemma, S improves over C by $1.61$ points [1.01, 2.25] on held-out blocks of the same problems. The pre-specified margin survives project-wide Holm and Benjamini–Yekutieli correction. It also survives the worst pre-declared relabelling of flagged answers ( $1.60$ [1.01, 2.25]), treating truncations as missing ( $1.45$ [0.86, 2.10]) and restriction to programmatically decidable answers ( $1.36$ [0.70, 2.11]; latter two post hoc). This supports information beyond correctness under the tested selection protocol, not a general sufficiency theorem.
+ Where the additional information lies.
+ Post hoc analysis makes the result intuitive. In 256 of 262 pools containing both correct and wrong proposals, S and C have the same held-out accuracy; correctness is useful there. About 89% of their overall margin instead comes from 367 pools in which every proposal is wrong. In those pools, the correctness label offers no ordering, yet the wrong messages can have different effects. Selecting the highest-value wrong message on training blocks yields a held-out value $4.19$ points [2.76, 5.78] above a random wrong message when Omni-MATH-2 is excluded ( $6.26$ [4.68, 7.96] across all benchmarks). This measures differences in removal-defined value inside the full pool ; it does not test deploying the selected message alone. Most pools have little observed variation: 278 of 367 are at floor or ceiling across the recorded removal outcomes. Selected effects should not be mistaken for typical gains.
+ Correct answers and useful information.
+ If a verified correct answer is available, this study provides no reason to replace it with a wrong one. The added lesson is that a failed answer check does not fully evaluate a message’s possible contribution. The all-wrong analysis exposes this distinction particularly clearly; it does not establish that useful errors are preferable to better-generated correct solutions. On the controlled Gemma cohort, five messages versus an independent solver change accuracy by $-0.30$ points [ $-2.10$ , 1.60]. That baseline uses a different prompt, so the comparison supplies system context rather than isolating message availability.
+ What the additional experiments do—and do not—explain
+ Generation format changes the supply of wrong answers.
+ In a pre-registered experiment on problems Gemma’s independent solver answers correctly, the same role lenses produce fewer wrong proposals when asked to reason before answering. The primary comparison covers 240 problems from four non-LAB benchmarks: 52.0% wrong under answer-first versus 32.5% under reason-first, a difference of $-19.5$ points [ $-23.3$ , $-15.7$ ]. LAB-Bench is outside that primary and shows no detectable difference. These are real answer errors amplified by the format. The experiment measures proposal labels, not the value of the regenerated messages. Our positive value evidence is therefore scoped to answer-first Gemma pools; it does not establish that format causes useful errors.
+ Reusing content does not explain which messages help.
+ In held-out Gemma traces, distinctive numeric intermediates are reused more often when the source message is present. However, the reuse lifts are similar for helpful and harmful wrong messages: $12.4$ and $12.5$ points. Across messages, reuse lift has no detectable association with value ( $\bar{\rho}=-0.01$ [ $-0.07$ , 0.06]). Wrong-answer adoption differs ( $-9.0$ versus $+16.8$ points), but adopting a wrong answer already entails a wrong final answer, making this association partly definitional. Intermediate matching covers only 34% of wrong messages. These observations cannot establish a causal reasoning mechanism.
+ Effects depend on the surrounding messages.
+ Pairwise message interactions exceed identical-input noise for Gemma: mean squared interaction is 0.022 [0.017, 0.029], using $K=3,4$ contrasts that preserve the integrator prompt. OSS gives 0.005 [ $-0.002$ , 0.013]. Thus leave-one-out value is conditional on the pool. We do not infer that two wrong answers are synergistic or that interaction signs are uniform.
+ Answer and reasoning are not simply additive.
+ A separate one-block Gemma factorial experiment replaces the proposed-answer field and the remaining reasoning-related field bundle (including confidence) with neutral counterparts, individually and together. Across 301 targets from 72 questions, the interaction between these bundles is negative on Omni-MATH-2 ( $-8.14$ points [ $-15.57$ , $-1.86$ ]) and inconclusive on JEEBench ( $-0.54$ [ $-3.24$ , 2.16]). This gives no support for a positive synergy explanation and does not establish stochastic stability. It tests within-message field reveal, not pure reasoning steps (Appendix F).
+ Prediction and transfer remain open
+ The tested selectors do not yet turn these measurements into a practical benefit. A pre-registered learned selector evaluated on new questions gives $-0.52$ points [ $-1.80$ , 0.54] over random removal. On the original problems, a surface-feature ranker and a zero-shot judge yield pooled margins of $0.15$ [ $-0.31$ , 0.61] and $0.04$ [ $-0.44$ , 0.52], while reference-scored replay selection yields $2.56$ [2.09, 3.06]. Replay uses extra calls and reference answers; the comparison is not budget-matched. Tested cheap selectors also fail to distinguish useful wrong messages in the Gemma all-wrong subset (post hoc). This does not exclude process reward models, fine-tuned judges or fresh self-consistency, none of which we test. OSS has exceptions for some rules and action spaces, detailed in the appendix.
+ OSS also limits the central empirical claim. Its W $+$ excess is $3.6$ [ $-8.7$ , 18.8], and the originally helpful group does not retain a positive effect on held-out blocks. Fresh confirmation is not assessable under the original control variants; a scoring amendment gives 3 of 23, barely above its expected-false-confirmation bound, with two driven mainly by truncation. Its S $-$ C margin is fragile to robustness checks. We therefore do not generalize the Gemma finding to all model families.
+ Discussion and Limitations
+ The useful distinction is between being right and helping a particular receiver become right . Correctness remains important, but a message includes more than its final answer. Our results motivate evaluating both properties and measuring harmful as well as helpful effects. They support using replay as a scientific diagnostic; they do not justify retaining every incorrect message or claiming an efficient pruning method.
+ The main limits are concrete. Selected fresh-call candidates establish repeatability rather than prevalence, with substantial benchmark and endpoint sensitivity. Held-out selection uses blocks from the same run and has not been established on fresh problems. Human validation covers a small selected set, with unadjudicated disagreements and weak reference-level agreement; remaining labels rely on automated checks. One evaluator family grades both models. Binary correctness misses changes in reasoning that do not change the final score, and finite repeats have limited power. Generation format, receiver identity and companion messages condition the effect. Within-run duplicates may also understate cross-run serving variation ( ? ).
+ The most informative extensions would evaluate regenerated reason-first pools with the same receiver, intervene on specific content in freshly confirmed messages, and test receiver transfer and reference-free selection on new problems. Those experiments are not results of this paper. They would determine whether the useful content can be identified prospectively and retained without the harmful content.
+ Conclusion
+ A wrong answer does not necessarily make its message useless. In the tested Gemma setting, some wrong-answer messages repeatedly improve a receiver’s chance of success, while others harm it. Fresh calls, human label checks and neutral replacements strengthen this finding; benchmark sensitivity, format dependence and weaker OSS evidence define its limits. Answer correctness and trajectory value should therefore be measured separately. Identifying useful errors before observing the receiver’s outcome remains an open practical problem.
+ Bibliography
+Alazraki, L.; Mozes, M.; Campos, J. A.; Yi-Chern, T.; Rei, M.; and Bartolo, M. 2025.
+ No Need for Explanations: LLMs Can Implicitly Learn from Mistakes In-Context.
+ In Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing , 33191–33215.
+An, S.; Ma, Z.; Lin, Z.; Zheng, N.; Lou, J.-G.; and Chen, W. 2023.
+ Learning From Mistakes Makes LLM Better Reasoner.
+ arXiv:2310.20689.
+Arora, D.; Singh, H.; and Mausam. 2023.
+ Have LLMs Advanced Enough? A Challenging Problem Solving Benchmark For Large Language Models.
+ In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing .
+Ballon, M.; Algaba, A.; Verbeken, B. F.; and Ginis, V. 2026.
+ Benchmarks Saturate When the Model Gets Smarter Than the Judge.
+ arXiv:2601.19532.
+Chen, J. C.-Y.; Saha, S.; and Bansal, M. 2024.
+ ReConcile: Round-Table Conference Improves Reasoning via Consensus among Diverse LLMs.
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 7066–7085. Association for Computational Linguistics.
+Chen, L.; Wan, Z.; Sun, B.; Ma, X.; Yang, C.-H.; Yan, F.; Di, S.; Cappello, F.; and Thakur, R. 2026a.
+ Measure Before You Manage: Evaluating Agent Working Memory in Coding Agents.
+ arXiv:2608.31057.
+Chen, Y.; Sun, Y.; Wang, H.; Wang, J.; Zhang, X.; Shen, X.; Li, W.; and Zhang, W. 2026b.
+ The Trace Is the State: Exact Credit Assignment for LLM Agent Teams.
+ arXiv preprint arXiv:2603.06859 .
+Choi, H. K.; Zhu, X.; and Li, S. 2025.
+ Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models?
+ In Advances in Neural Information Processing Systems .
+Cohen-Wang, B.; Shah, H.; Georgiev, K.; and Madry, A. 2024.
+ ContextCite: Attributing Model Generation to Context.
+ In Advances in Neural Information Processing Systems , volume 37, 95764–95807.
+Cuconasu, F.; Trappolini, G.; Siciliano, F.; Filice, S.; Campagnano, C.; Maarek, Y.; Tonellotto, N.; and Silvestri, F. 2024.
+ The Power of Noise: Redefining Retrieval for RAG Systems.
+ In Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval , 719–729. ACM.
+Cui, Y.; Yao, L.; Li, Z.; Li, Y.; Ding, B.; and Zhou, X. 2025.
+ Efficient Leave-one-out Approximation in LLM Multi-agent Debate Based on Introspection.
+ arXiv:2505.22192.
+Dong, J.; and Lin, W. 2026.
+ BANDMAS: Causality-Inspired Semantic Packet Scheduling for Bandwidth-Efficient Multi-Agent Collaboration.
+ arXiv:2608.00458.
+Du, Y.; Li, S.; Torralba, A.; Tenenbaum, J. B.; and Mordatch, I. 2024.
+ Improving Factuality and Reasoning in Language Models through Multiagent Debate.
+ In Proceedings of the 41st International Conference on Machine Learning , volume 235 of Proceedings of Machine Learning Research , 11733–11763. PMLR.
+Fadnavis, S.; Kanakaraj, P.; and Wyss, F. 2026.
+ Beyond Consensus: Trace-Level Synthesis in Mixture of Agents.
+ arXiv:2605.29116.
+Ghorbani, A.; and Zou, J. 2019.
+ Data Shapley: Equitable Valuation of Data for Machine Learning.
+ In Proceedings of the 36th International Conference on Machine Learning , volume 97 of Proceedings of Machine Learning Research , 2242–2251. PMLR.
+Ilyas, A.; Park, S. M.; Engstrom, L.; Leclerc, G.; and Madry, A. 2022.
+ Datamodels: Predicting Predictions from Training Data.
+ arXiv:2202.00622.
+Jiang, D.; Ren, X.; and Lin, B. Y. 2023.
+ LLM-Blender: Ensembling Large Language Models with Pairwise Ranking and Generative Fusion.
+ In Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 14165–14178. Association for Computational Linguistics.
+Jiang, J.; Zheng, H.; Thakur, R.; and Yang, C.-H. 2026.
+ What Confidence Routing Is Actually Doing: Auditing Routing, Calibration, and Commitment in Multi-Agent Deliberation.
+ arXiv:2609.27822.
+Koh, P. W.; and Liang, P. 2017.
+ Understanding Black-box Predictions via Influence Functions.
+ In Proceedings of the 34th International Conference on Machine Learning , volume 70 of Proceedings of Machine Learning Research , 1885–1894. PMLR.
+Lanham, T.; Chen, A.; Radhakrishnan, A.; Steiner, B.; Denison, C.; Hernandez, D.; Li, D.; Durmus, E.; Hubinger, E.; Kernion, J.; Lukošiūtė, K.; Nguyen, K.; Cheng, N.; Joseph, N.; Schiefer, N.; Rausch, O.; Larson, R.; McCandlish, S.; Kundu, S.; Kadavath, S.; Yang, S.; Henighan, T.; Maxwell, T.; Telleen-Lawton, T.; Hume, T.; Hatfield-Dodds, Z.; Kaplan, J.; Brauner, J.; Bowman, S. R.; and Perez, E. 2023.
+ Measuring Faithfulness in Chain-of-Thought Reasoning.
+ arXiv:2307.13702.
+Laurent, J. M.; Janizek, J. D.; Ruzo, M.; Hinks, M. M.; Hammerling, M. J.; Narayanan, S.; Ponnapati, M.; White, A. D.; and Rodriques, S. G. 2024.
+ LAB-Bench: Measuring Capabilities of Language Models for Biology Research.
+ arXiv:2407.10362.
+Li, D.; Cao, S.; Griggs, T.; Liu, S.; Mo, X.; Tang, E.; Hegde, S.; Hakhamaneshi, K.; Patil, S. G.; Zaharia, M.; Gonzalez, J. E.; and Stoica, I. 2025.
+ Language Models Can Easily Learn to Reason from Demonstrations.
+ In Findings of the Association for Computational Linguistics: EMNLP 2025 , 15979–15997. Association for Computational Linguistics.
+Li, J.; He, P.; Ji, Q.; Wang, W.; Liu, L.; and Sun, C. 2026a.
+ Discovering Efficient and Explainable Communication Topologies for LLM-based Multi-Agent Systems via Causal Inference.
+ arXiv:2608.12921.
+Li, W.; Lin, Y.; Xia, M.; and Jin, C. 2026b.
+ Rethinking Mixture-of-Agents: Is Mixing Different Large Language Models Beneficial?
+ Transactions on Machine Learning Research .
+Lightman, H.; Kosaraju, V.; Burda, Y.; Edwards, H.; Baker, B.; Lee, T.; Leike, J.; Schulman, J.; Sutskever, I.; and Cobbe, K. 2024.
+ Let’s Verify Step by Step.
+ In International Conference on Learning Representations .
+Liu, Z.; Zhang, Y.; Li, P.; Liu, Y.; and Yang, D. 2024.
+ A Dynamic LLM-Powered Agent Network for Task-Oriented Agent Collaboration.
+ In Conference on Language Modeling .
+Lu, M.; Huang, Y.; Lin, C.; and Lee, S.-I. 2026.
+ Agents that Matter: How Subtle Choices Shape Agent Attribution in Multi-Agent Systems.
+ arXiv preprint arXiv:2605.27621 .
+Min, S.; Lyu, X.; Holtzman, A.; Artetxe, M.; Lewis, M.; Hajishirzi, H.; and Zettlemoyer, L. 2022.
+ Rethinking the Role of Demonstrations: What Makes In-Context Learning Work?
+ In Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing , 11048–11064. Association for Computational Linguistics.
+Salemi, A.; and Zamani, H. 2024.
+ Evaluating Retrieval Quality in Retrieval-Augmented Generation.
+ In Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval , 2395–2400. ACM.
+Setlur, A.; Nagpal, C.; Fisch, A.; Geng, X.; Eisenstein, J.; Agarwal, R.; Agarwal, A.; Berant, J.; and Kumar, A. 2025.
+ Rewarding Progress: Scaling Automated Process Verifiers for LLM Reasoning.
+ In International Conference on Learning Representations .
+Shah, J. 2026.
+ Causal Agent Replay: Counterfactual Attribution for LLM-Agent Failures.
+ arXiv preprint arXiv:2606.08275 .
+Shi, F.; Chen, X.; Misra, K.; Scales, N.; Dohan, D.; Chi, E. H.; Schärli, N.; and Zhou, D. 2023.
+ Large Language Models Can Be Easily Distracted by Irrelevant Context.
+ In Proceedings of the 40th International Conference on Machine Learning , volume 202 of Proceedings of Machine Learning Research , 31210–31227. PMLR.
+Song, M.; Su, Z.; Qu, X.; Zhou, J.; and Cheng, Y. 2025.
+ PRMBench: A Fine-grained and Challenging Benchmark for Process-Level Reward Models.
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 25299–25346. Association for Computational Linguistics.
+Turpin, M.; Michael, J.; Perez, E.; and Bowman, S. R. 2023.
+ Language Models Don’t Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting.
+ In Advances in Neural Information Processing Systems , volume 36, 74952–74965.
+Uesato, J.; Kushman, N.; Kumar, R.; Song, F.; Siegel, N.; Wang, L.; Creswell, A.; Irving, G.; and Higgins, I. 2022.
+ Solving Math Word Problems with Process- and Outcome-Based Feedback.
+ arXiv:2211.14275.
+Wang, B.; Min, S.; Deng, X.; Shen, J.; Wu, Y.; Zettlemoyer, L.; and Sun, H. 2023a.
+ Towards Understanding Chain-of-Thought Prompting: An Empirical Study of What Matters.
+ In Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 2717–2739. Association for Computational Linguistics.
+Wang, J.; Wang, J.; Athiwaratkun, B.; Zhang, C.; and Zou, J. 2025a.
+ Mixture-of-Agents Enhances Large Language Model Capabilities.
+ In International Conference on Learning Representations .
+Wang, P.; Li, L.; Shao, Z.; Xu, R.; Dai, D.; Li, Y.; Chen, D.; Wu, Y.; and Sui, Z. 2024a.
+ Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations.
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 9426–9439. Association for Computational Linguistics.
+Wang, Q.; Wang, Z.; Su, Y.; Tong, H.; and Song, Y. 2024b.
+ Rethinking the Bounds of LLM Reasoning: Are Multi-Agent Discussions the Key?
+ In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 6106–6131. Association for Computational Linguistics.
+Wang, R.; Li, H.; Han, X.; Zhang, Y.; and Baldwin, T. 2024c.
+ Learning From Failure: Integrating Negative Examples when Fine-tuning Large Language Models as Agents.
+ arXiv:2402.11651.
+Wang, X.; Hu, Z.; Lu, P.; Zhu, Y.; Zhang, J.; Subramaniam, S.; Loomba, A. R.; Zhang, S.; Sun, Y.; and Wang, W. 2024d.
+ SciBench: Evaluating College-Level Scientific Problem-Solving Abilities of Large Language Models.
+ In Proceedings of the 41st International Conference on Machine Learning , volume 235 of Proceedings of Machine Learning Research , 50622–50649. PMLR.
+Wang, X.; Wei, J.; Schuurmans, D.; Le, Q.; Chi, E.; Narang, S.; Chowdhery, A.; and Zhou, D. 2023b.
+ Self-Consistency Improves Chain of Thought Reasoning in Language Models.
+ In International Conference on Learning Representations .
+Wang, Z.; Wang, Y.; Liu, X.; Ding, L.; Zhang, M.; Liu, J.; and Zhang, M. 2025b.
+ AgentDropout: Dynamic Agent Elimination for Token-Efficient and High-Performance LLM-Based Multi-Agent Collaboration.
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 24013–24035. Association for Computational Linguistics.
+Wei, J.; Wang, X.; Schuurmans, D.; Bosma, M.; Ichter, B.; Xia, F.; Chi, E.; Le, Q. V.; and Zhou, D. 2022.
+ Chain-of-Thought Prompting Elicits Reasoning in Large Language Models.
+ In Advances in Neural Information Processing Systems , volume 35, 24824–24837.
+Weng, Z.; Chen, G.; and Wang, W. 2025.
+ Do as We Do, Not as You Think: the Conformity of Large Language Models.
+ In International Conference on Learning Representations .
+Wynn, A.; Satija, H.; and Hadfield, G. 2025.
+ Talk Isn’t Always Cheap: Understanding Failure Modes in Multi-Agent Debate.
+ arXiv:2509.05396.
+Xie, S.; Luo, M.; Stern, C. D.; Du, M.; and Cheng, L. 2025.
+ DemoShapley: Valuation of Demonstrations for In-Context Learning.
+ In 2025 IEEE International Conference on Big Data (BigData) , 4081–4090. IEEE.
+Yang, C.-H.; Jiang, J.; Vasudevan, V.; Yang, C.-H.; Zheng, H.; Chen, L.; Huerta, E. A.; Vishwanath, V.; Foster, I. T.; and Thakur, R. 2026a.
+ Precise but Uncoupled: Reviewer Precision Does Not Guarantee Critique Uptake in Multi-Agent Math Reasoning.
+ arXiv:2607.15388.
+Yang, C.-H.; Jiang, J.; Yang, C.-H.; Vasudevan, V.; Zheng, H.; Vishwanath, V.; and Thakur, R. 2026b.
+ LLMs Can Predict Failure Risk, But Struggle to Predict Which Collaboration Protocol Pays Off: Cost-Aware Protocol Routing Across Reasoning Tasks.
+ arXiv:2608.14927.
+Yang, C.-H.; Mallick, T.; Chen, L.; Raghavan, K.; Gueroudji, A.; Foster, I. T.; and Thakur, R. 2025a.
+ Who Gets the Reward & Who Gets the Blame? Evaluation-Aligned Training Signals for Multi-LLM Agents.
+ arXiv:2511.10687.
+Yang, M.; Huang, E.; Zhang, L.; Surdeanu, M.; Wang, W. Y.; and Pan, L. 2025b.
+ How Is LLM Reasoning Distracted by Irrelevant Context? An Analysis Using a Controlled Benchmark.
+ In Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing , 13329–13347. Association for Computational Linguistics.
+Yao, S.; Yu, D.; Zhao, J.; Shafran, I.; Griffiths, T. L.; Cao, Y.; and Narasimhan, K. 2023.
+ Tree of Thoughts: Deliberate Problem Solving with Large Language Models.
+ In Advances in Neural Information Processing Systems , volume 36.
+Yuan, J.; Li, H.; Ding, X.; Xie, W.; Li, Y.-J.; Zhao, W.; Wan, K.; Shi, J.; Hu, X.; and Liu, Z. 2025.
+ Understanding and Mitigating Numerical Sources of Nondeterminism in LLM Inference.
+ In Advances in Neural Information Processing Systems .
+Zaki, M.; Jayadeva; Mausam; and Krishnan, N. M. A. 2023.
+ MaScQA: A Question Answering Dataset for Investigating Materials Science Knowledge of Large Language Models.
+ arXiv:2308.09115.
+Zhang, G.; Wang, J.; Chen, J.; Zhou, W.; Wang, K.; and Yan, S. 2026.
+ AgenTracer: Who Is Inducing Failure in the LLM Agentic Systems?
+ In International Conference on Learning Representations .
+Zhang, G.; Yue, Y.; Li, Z.; Yun, S.; Wan, G.; Wang, K.; Cheng, D.; Yu, J. X.; and Chen, T. 2025a.
+ Cut the Crap: An Economical Communication Pipeline for LLM-Based Multi-Agent Systems.
+ In International Conference on Learning Representations .
+Zhang, H.; Bi, K.; Guo, J.; Zhang, J.; Wang, S.; Yin, D.; and Cheng, X. 2025b.
+ LLM-Specific Utility for Retrieval-Augmented Generation.
+ arXiv:2510.11358.
+Zhang, H.; Cui, Z.; Chen, J.; Wang, X.; Zhang, Q.; Wang, Z.; Wu, D.; and Hu, S. 2025c.
+ Stop Overvaluing Multi-Agent Debate – We Must Rethink Evaluation and Embrace Model Heterogeneity.
+ arXiv:2502.08788.
+Zhang, S.; Yin, M.; Zhang, J.; Liu, J.; Han, Z.; Zhang, J.; Li, B.; Wang, C.; Wang, H.; Chen, Y.; and Wu, Q. 2025d.
+ Which Agent Causes Task Failures and When? On Automated Failure Attribution of LLM Multi-Agent Systems.
+ In Proceedings of the 42nd International Conference on Machine Learning , volume 267 of Proceedings of Machine Learning Research , 76583–76599. PMLR.
+Zhang, Z.; Zheng, C.; Wu, Y.; Zhang, B.; Lin, R.; Yu, B.; Liu, D.; Zhou, J.; and Lin, J. 2025e.
+ The Lessons of Developing Process Reward Models in Mathematical Reasoning.
+ In Findings of the Association for Computational Linguistics: ACL 2025 , 10495–10516. Association for Computational Linguistics.
+Zheng, C.; Zhang, Z.; Zhang, B.; Lin, R.; Lu, K.; Yu, B.; Liu, D.; Zhou, J.; and Lin, J. 2025.
+ ProcessBench: Identifying Process Errors in Mathematical Reasoning.
+ In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) , 1009–1024. Association for Computational Linguistics.
+ Appendix: guide to the evidence
+ Appendix A gives the protocol, decoding settings and information boundaries; B defines the replay estimators and nulls. C reports human label validation and D the fresh-call and neutral-text tests. E details correctness-based selection and its population; F separates text correspondence, between-message interaction and within-message intervention. G gives the format experiment, H the predictor comparisons and I the robustness checks. J expands the real example from the introduction. K records computational provenance and L provides the core prompt text. Repeated analyses of the same events are supporting checks, not additional data collections.
+ Appendix A A. Protocol, decoding and information boundaries
+ Role-conditioned drafting generates five complementary attempts without instructing any sender to make mistakes. Recruiter and hypothesizer prompts explicitly request good-faith solutions. The hypothesis schema orders fields as role, proposed final answer, reasoning direction, key idea, critical assumption, what another solver should check, and confidence. The integrator is told that proposals can be wrong and that it should verify and synthesize its own answer. This instruction is part of the experimental setting: our evidence does not establish the same effects for an integrator instructed simply to vote.
+ The evaluator receives the problem, final answer and evaluator-only reference material. Neither recruiter, hypothesizer nor integrator receives the gold answer, correctness label or measured trajectory value during ordinary generation. The offline selection diagnostics use gold labels and replay outcomes explicitly; they do not retroactively become information available to the original integrator. Core prompt text is in Appendix L; benchmark guidance supplies answer-format instructions.
+ Table 2: Configured original-protocol decoding settings, shared across families. Token limits are completion caps. 
+ Role 
+ Temperature 
+ Token cap 
+ Recruiter 
+ 0 
+ 2,048 
+ Each hypothesizer 
+ 0.7 
+ 4,096 
+ Integrator / independent solver 
+ 0 
+ 4,096 
+ Evaluator (gpt-oss-120b) 
+ 0 
+ 4,096 
+ No reasoning-effort parameter was sent. The provider’s effective default and any Gemma thinking mode were not recorded, so an effort level cannot be inferred. Per-message completion tokens and the effective cap sent on every request were also not recorded. Truncation checks therefore use the available output and tokenizer proxies. The science-task OSS independent-solver baseline uses a corrected 4,096-token cap.
+ The independent-solver comparison.
+ $K=0$ invokes a separate prompt asking the same model to solve independently. It is not the integrator prompt with an empty message block. A $K=1$ versus $K=0$ contrast changes both prompt and message availability; the original archive’s $K=2$ –5 single-removal contrasts preserve the integrator template. Our controlled five-message replay and primary $K=3,4$ interaction estimates avoid the $K=0$ contrast. Complete-system accuracy is therefore context, not an equal-budget causal test of messaging.
+ Appendix B B. Replay estimators, uncertainty and nulls
+ For problem $x$ , message $i$ and block $b$ , let $Y^{F}_{xb1},Y^{F}_{xb2}$ be full-pool outcomes and $Y^{-i}_{xb}$ the outcome after removing $i$ . The block difference and its mean are
+ $\displaystyle d_{xib}$ 
+ $\displaystyle=\tfrac{1}{2}(Y^{F}_{xb1}+Y^{F}_{xb2})-Y^{-i}_{xb},$ 
+ (3) 
+ $\displaystyle\hat{\tau}_{xi}$ 
+ $\displaystyle=\tfrac{1}{B}\sum_{b=1}^{B}d_{xib}.$ 
+ (4) 
+ The original controlled analysis uses $B=5$ . Full-pool calls are shared by all removals within a block, inducing dependence across a problem’s messages. Bootstrap resampling therefore clusters on problems; it does not treat every replay call as an independent example. Stable helpful and harmful labels require the bootstrap 95% interval of the mean block difference to lie wholly above or below zero, respectively. Intervals crossing zero leave the sign unresolved. W $\pm$ and C $\pm$ cross these labels with proposal correctness.
+ For the global null we enumerate arrangements of a block’s seven binary call outcomes over the two full and five removal slots, with their multiplicities. For the removal-only null we hold both full outcomes fixed and enumerate arrangements over the five removal slots. Applying the unchanged labelling rule gives the expected label count under each null; the reported excess is the observed count minus that expectation. These are exchangeability-based references. They do not correct arbitrary time-dependent serving changes, motivating randomized fresh calls and controls.
+ Let $N_{\rm obs}$ be an observed count and $N_{G},N_{R}$ the expected global and removal-only counts. The decomposition
+ $N_{\rm obs}-N_{G}=(N_{R}-N_{G})+(N_{\rm obs}-N_{R})$ 
+ (5) 
+ is an identity: the first component is compatible with a shared pool-wide full-versus-removal advantage, while the second distinguishes among removals. A global excess need not mean every labelled message is special. Table  3 reports both directions of wrong-message effects and the benchmark sensitivity.
+ Why helpful shares among flips can mislead.
+ Write $p_{+}=\Pr(Y^{F}=1,Y^{R}=0)$ and $p_{-}=\Pr(Y^{F}=0,Y^{R}=1)$ . Then $\tau=p_{+}-p_{-}$ , the flip rate is $f=p_{+}+p_{-}$ , and the helpful share among flips is
+ $\frac{p_{+}}{p_{+}+p_{-}}=\frac{1}{2}+\frac{\tau}{2f},\qquad f>0.$ 
+ (6) 
+ The pooled analogue depends on the mean effect, which can be small when help and harm offset. Gemma’s observed share (55.0%) does not exceed its matched identical-input null (56.9%); OSS is below its null (42.8% versus 50.9%). We do not use those shares as evidence of useful errors. Signed effects and null-calibrated counts answer a different question: whether changes persist in either direction.
+ Table 3: Global excess and message-specific excess of repeatable labels. The global permutation null varies all seven call slots; the removal-only null fixes full-pool outcomes. The global excess equals a pool-wide component plus the removal-only excess before rounding. Decomposition is post hoc and computationally reproduced; 95% problem-bootstrap CIs. 
+ Family and label 
+ Global excess 
+ Message-specific excess 
+ Gemma W $+$ 
+ $48.3$ [24.8, 74.1] 
+ $14.0$ [3.0, 25.9] 
+ Gemma W $-$ 
+ $29.1$ [9.5, 50.5] 
+ $18.8$ [9.5, 28.8] 
+ Gemma C $+$ 
+ $25.9$ [14.8, 38.2] 
+ $22.6$ [13.1, 33.1] 
+ Gemma C $-$ 
+ $2.3$ [ $-7.5$ , 16.2] 
+ — 
+ OSS W $+$ 
+ $3.6$ [ $-8.7$ , 18.8] 
+ — 
+ OSS W $-$ 
+ $20.1$ [8.1, 33.3] 
+ — 
+ OSS C $+$ 
+ $39.4$ [21.9, 57.8] 
+ — 
+ Gemma W $+$ sensitivities 
+ Exclude Omni-MATH-2 
+ $15.8$ [2.1, 31.4] 
+ $3.9$ [ $-3.4$ , 11.9] 
+ Exclude classifier-defined latent-correct messages 
+ $43.4$ [21.3, 67.5] 
+ $11.9$ [1.2, 23.2] 
+ Treat truncations as missing 
+ $43.0$ [21.9, 66.8] 
+ — 
+ Drop all 13 human-audited problems 
+ $21.7$ [5.2, 40.5] 
+ — 
+ The Gemma W $+$ pool-wide component is $34.2$ [13.4, 57.0], about 71% of its global excess. Thus the global count alone cannot establish distinct effects for individual messages. For OSS, the C $+$ excess falls to $12.7$ [4.6, 21.7] when truncations are treated as missing; it is partly an output-reliability effect. Missing cells are not estimated here, rather than zero.
+ Appendix C C. Human evaluation and answer-label validity
+ Table  4 gives aggregate judgments only. The human audit evaluates reference and answer correctness; it does not ask people whether a message helps a model. Readers independently saw problem and answer material while being blinded to automatic correctness, parser flags, original BH selection, replay effects and masking outcomes. The selected set includes all 11 problems from the original BH screen and two masking anchors. Requiring both readers to support a reversal prevents a single objection from silently changing the analysis, but leaves disagreements unresolved. Sensitivity analyses show what happens if single-reader answer objections are upheld instead.
+ Automatic checks outside the human sample.
+ On programmatically decidable Gemma items (option letters or integers), a programmatic verifier agrees with the LLM evaluator on 99.96–100% of labels (post hoc). This narrower subset does not establish correctness on symbolic, conditional or ambiguous-reference items. A separate screen detects messages whose reasoning contains a reference-matching answer despite a wrong committed answer. Its latent-correct flags have 68.5% precision on an AI-read validation set. A negative flag therefore does not validate the reasoning or rule out every hidden correct answer. The original scoring convention labels the committed answer, not every statement in the text.
+ Evaluator dependence.
+ Two additional evaluator families retain 0.66 [0.52, 0.78] of the original Gemma W $+$ labels, compared with 0.76 under re-judging by the original evaluator. For OSS these rates are 0.42 [0.29, 0.56] and 0.74. These are conditional retention rates in a balanced audit, not population correctness estimates. They show meaningful evaluator sensitivity even where checks support the headline direction.
+ Table 4: Blinded human validation of selected Gemma answer labels. Two authors independently read 13 problems: all 11 selected by the original BH screen and two masking anchors. This evaluates answer correctness, not human judgments of message usefulness. Intervals are 95%. 
+ Quantity 
+ Result 
+ Required judgments; overall agreement 
+ 49; 42/49 (85.7%) 
+ Cohen’s $\kappa$ (three categories) 
+ 0.61 [0.31, 0.85] 
+ Agreement on answers 
+ 34/37 (91.9%) 
+ Agreement on reference answers 
+ 8/12 (66.7%); $\kappa=0.14$ 
+ W $+$ labels judged wrong by both readers 
+ 22/25; three split judgments 
+ All wrong-labelled messages on the 11 selected problems 
+ 48/54 judged wrong by both; six split 
+ Labels reversed by the pre-specified two-reader rule 
+ 0 
+ Single-reader disagreements across the audit 
+ 8; no human adjudication performed 
+ Global W $+$ excess under post hoc sensitivity analyses (label counts) 
+ Original answer labels 
+ $48.3$ [24.8, 74.1] 
+ Uphold every single-reader answer objection 
+ $45.5$ [22.7, 70.6] 
+ Drop every problem with any disagreement 
+ $36.2$ [15.7, 59.5] 
+ Drop all 13 audited problems 
+ $21.7$ [5.2, 40.5] 
+ No label change means that the consensus rule was not triggered; it does not mean that all readers agreed. An automated equivalence screen assessed the 48 W $+$ labels outside the original 11 BH-selected problems; 15 were undecidable. In the extreme sensitivity treating all 48 as correct, the W $+$ excess becomes $3.1$ [ $-12.4$ , 22.3]. This is a dependency on label quality, not an estimated error rate.
+ Appendix D D. Fresh-call re-test and neutral replacement
+ The individual fresh re-test fixes candidates using the original replay, then collects 20 new repeated comparisons. Each target receives full-pool and target-removal calls. Wrong messages with zero original effect supply negative controls; originally harmful messages supply positive controls. Individual one-sided exact within-block permutation tests are corrected with BH at $q=0.10$ . The false-confirmation calibration applies the identical decision rule to controls and converts the uncertainty in their pass rate to an upper bound on the expected number of candidate false confirmations. It is not a confidence bound on the realized number of false discoveries.
+ The three readings vary the OSS control scoring and thus the pooled control calibration. Gemma passes all three, with 34/73 versus expected-false-confirmation bounds 20.8, 14.3 and 11.4. OSS’s original variants cannot meet the evaluability criterion (0/23 and 11/23 evaluable). Its documented amended scoring yields 3/23 confirmations versus 2.89; two are mainly truncation-type, and the candidate-minus-control interval includes zero. The amended result is not evidence of a stable general OSS wrong-helpful effect.
+ Post hoc benchmark removal recomputes the full decision procedure, including BH; subtracting a benchmark’s original confirmations is not equivalent. Without SciBench the Gemma count is 19 versus the conservative bound 22.7. Outside Omni, 26/31 pass; Omni has 8/42 and an endpoint change. These selected-subset results are not domain prevalence estimates. In the fresh within-pool comparison, candidate-minus-control effects are positive in 13 of 16 nonzero problems out of 17 total, sign-test $p=0.011$ .
+ Neutral replacement and missingness.
+ For Gemma, fresh full/removal/neutral calls cover 969 of 1,000 original problems, with one call per arm. Each target is replaced in its original slot by neutral redaction text with equal word count. Public-tokenizer counts are approximately matched; they do not establish exact endpoint-token identity. The surviving share $(F-N)/(F-R)$ is 0.85 [0.31, 1.60] over all messages and 0.79 [0.40, 1.12] for originally helpful wrong messages. A ratio interval extending above one is possible; it is not a probability. The neutral effect includes a detectable footprint for correct-answer messages. The 31 missing problems are not assumed missing at random, and OSS coverage is incomplete, so the strongest inference is for the completed Gemma cohort.
+ Table 5: Repeatability of selected message effects. Fresh re-test: 20 new repeats per target, exact one-sided tests and BH $q=0.10$ . Bounds concern expected false confirmations under control-calibrated nulls. Held-out and neutral-replacement strata are selected on original replay data; their denominators differ from the individual re-test. Intervals are 95%. 
+ Comparison 
+ Gemma 
+ OSS 
+ Individual fresh re-test (pre-registered; computationally reproduced) 
+ Confirmed candidates / tested 
+ 34/73 
+ Original protocol not assessable 
+ Control variants 1 / 2 / 3: upper bound on expected false confirmations 
+ 20.8 / 14.3 / 11.4 
+ Amended variant 3: 2.89 
+ Candidate-minus-control effect (success probability) 
+ $0.304$ [0.180, 0.438] 
+ Amended: $0.094$ [ $-0.012$ , 0.217] 
+ BY / robust one-arm confirmations 
+ 28 / 25 
+ — 
+ Own zero-original-effect controls passing 
+ 2/39 
+ — 
+ Harmful positive controls detected 
+ 5/8 
+ — 
+ Non-Omni / Omni candidates passing (post hoc) 
+ 26/31 / 8/42 
+ — 
+ Exclude SciBench, recompute BH and bound 
+ 19 versus 22.7 
+ — 
+ Within-pool candidate $-$ control (17 problems; post hoc) 
+ $0.402$ [0.185, 0.608] 
+ — 
+ Select on blocks 0–1, evaluate on blocks 2–4 (percentage points) 
+ Originally helpful wrong messages 
+ $37.4$ [27.1, 47.8]; 153 messages, 62 problems 
+ $0.0$ [ $-7.0$ , 7.2]; 124 messages, 64 problems 
+ Originally harmful wrong messages 
+ $-35.5$ [ $-48.1$ , $-23.1$ ]; 128 messages, 57 problems 
+ $-7.9$ [ $-13.6$ , $-2.1$ ]; 158 messages, 100 problems 
+ Fresh neutral-text control, Gemma (pp; one replay per arm) 
+ Selected stratum; slots / problems 
+ Full $-$ removal 
+ Full $-$ neutral text 
+ Helpful wrong; 165 / 69 
+ $25.5$ [14.3, 36.9] 
+ $20.0$ [7.6, 32.2] 
+ Harmful wrong; 151 / 65 
+ $-12.3$ [ $-22.7$ , $-2.0$ ] 
+ $-8.3$ [ $-17.3$ , 0.4] 
+ Zero-effect wrong; 2,135 / 563 
+ $-0.1$ [ $-0.8$ , 0.5] 
+ $0.3$ [ $-0.4$ , 1.0] 
+ Gemma bounds pool zero-effect controls across families, hence their dependence on the OSS control variant. The original OSS variants have only 0/23 and 11/23 evaluable candidates; the amended variant gives 3/23 confirmations, with two mainly truncation-related. It is insufficient evidence for a robust OSS effect. Gemma fresh/original effect ratio is 0.35; per-message power is 0.22 at $\tau=0.3$ and 0.87 at 0.5. Neutral replacement matches slot and word count, not exact endpoint-token count.
+ Appendix E E. Selection rules, pool composition and costs
+ For each held-out block, S estimates each of the five single-removal actions on the other four blocks and compares them with keep-all. C averages removal outcomes within the wrong and correct proposal classes, picks the highest-valued class or keep-all on training blocks, and randomizes uniformly within a chosen removal class. Its true correctness labels and replay budget make it a strong diagnostic comparator, not an implementable verifier. LW removes the lowest-index wrong message and UW removes a uniformly selected wrong message when one is available; their keep-all fallback applies otherwise. S breaks ties in favor of keep-all, then the lowest removal index. The reconstructed C rule favors keep-all, then the wrong-answer class before the correct-answer class. S $-$ C compares the chosen actions on the same held-out blocks, with paired problem bootstrap.
+ The controlled cohort has 1,000 problems per family, but the reconstructed selection comparison has 999 eligible Gemma pools. This denominator is separate from the 969-problem neutral control and the 73-candidate re-test. Within each valid five-block pool, the training/evaluation split rotates across blocks. It holds out outcomes for the same problems and messages; it does not test transfer to new tasks or a new serving run.
+ Selecting a high-value wrong message.
+ For all-wrong pools, let $i_{b}^{*}$ be chosen uniformly among the messages maximizing training-block $\hat{\tau}_{i}$ . Define
+ $U=100\,\mathbb{E}_{x,b,i_{b}^{*}}\left[d_{xi_{b}^{*}b}-\frac{1}{5}\sum_{i=1}^{5}d_{xib}\right].$ 
+ (7) 
+ The expectation includes uniform averaging across tied maximizers, unlike S’s lowest-index tie break. This contrasts removal-defined value with the pool’s average; its units are percentage points of integrator success probability. It does not compare two keep-one policies. The analysis was motivated after inspecting the original data and computationally reproduced, partly blind to earlier aggregate estimates.
+ Of 367 Gemma all-wrong pools, 278 are saturated in the observed removal outcomes: 111 at the floor and 167 at the ceiling. The other 89 account for the measured variation. Seventy-two pools have positive held-out $U$ , versus 37 under the chance reference. These outcome-derived strata describe concentration; conditioning on them does not estimate the effect in a prospectively identifiable population. The full-cohort and Omni-excluded estimates in Table  6 keep saturated pools in the denominator.
+ Variance explained by correctness.
+ We center each message’s value within its pool, $\tilde{\tau}_{i}=\tau_{i}-\frac{1}{5}\sum_{j}\tau_{j}$ , and compare reliable within-pool variance with the variance explained by correctness classes. Split-block covariance corrects within-run measurement noise. Correctness cannot explain within-pool differences when all labels agree, so the overall share depends on the mixture of pool types. The Gemma overall share 0.24 [0.14, 0.33] and mixed-pool share 0.75 must be read together. Neither is an AUROC for whether a message truly helps versus harms.
+ Budget and practical meaning.
+ One training block uses seven integrator calls; grading all seven adds seven evaluator calls. Four training blocks therefore cost 56 calls per problem, excluding pool generation and held-out assessment. Gold references or an adequate verifier are needed to score those calls. A post hoc reduction to one training block retains 0.700 [0.515, 0.885] of Gemma’s S $-$ C margin (0.546 without Omni), while C retains 0.858 of its gain. This same-run diagnostic was computationally reproduced; it is not a reference-free deployment claim, and OSS does not show the same result. Table  7 gives system-level context without implying cost equivalence.
+ Figure 2: Held-out accuracy margins for message-specific selection. (A) Comparison with correctness rules and refinements; (B) S $-$ C by benchmark. Paired problem-bootstrap 95% intervals. These are same-run, same-problem diagnostics; Table  6 gives the population and sensitivity definitions. 
+ Table 6: Message-specific selection versus correctness-based selection. Both rules use four training blocks of the same problems and are evaluated on the fifth. S may keep all messages or remove one; C selects a correctness class and removes a uniformly random member, or keeps all. Percentage-point differences and paired problem-bootstrap 95% CIs; 1,000 OSS and 999 eligible Gemma pools. The all-wrong analysis is post hoc. 
+ Comparison 
+ OSS 
+ Gemma 
+ S $-$ C (pre-specified primary) 
+ $0.74$ [0.05, 1.44] 
+ $1.61$ [1.01, 2.25] 
+ S $-$ lowest-index-wrong removal 
+ $0.51$ [ $-0.28$ , 1.30] 
+ $2.58$ [1.73, 3.52] 
+ S $-$ C, worst pre-declared label perturbation 
+ $0.76$ [0.07, 1.46] 
+ $1.60$ [1.01, 2.25] 
+ S $-$ C, truncations treated as missing 
+ $0.44$ [ $-0.07$ , 0.97] 
+ $1.45$ [0.86, 2.10] 
+ S $-$ C, decidable answers only 
+ — 
+ $1.36$ [0.70, 2.11] 
+ Problems to remove before CI reaches zero 
+ 1 
+ 23 
+ Project-wide Holm/BY conclusion 
+ Does not survive 
+ Survives 
+ Localization and value ranking (post hoc) 
+ Share of S $-$ C margin from all-wrong pools 
+ — 
+ 0.89 [0.77, 0.97] 
+ $U$ : selected $-$ random wrong message value, all-wrong pools 
+ — 
+ $6.26$ [4.68, 7.96] 
+ $U$ , excluding Omni-MATH-2 
+ — 
+ $4.19$ [2.76, 5.78] 
+ Correctness-explained share of reliable within-pool variance 
+ 0.59 [0.44, 0.76] 
+ 0.24 [0.14, 0.33] 
+ Same share in mixed-correctness pools 
+ 0.70 
+ 0.75 
+ S $-$ refined correctness classes 
+ $0.37$ [ $-0.24$ , 0.98] 
+ $0.84$ [0.36, 1.35] 
+ S $-$ equally fine random class refinement 
+ $0.51$ [ $-0.07$ , 1.11] 
+ $0.84$ [0.42, 1.28] 
+ $U$ selects the highest removal-defined value on training blocks and scores it on the held-out block; it does not measure keeping that message alone. The variance share uses within-pool centering and a split-block reliability correction; all-wrong pools have zero correctness-explained variance by construction. Refined classes combine correctness, corroboration, confidence, revision flags and reference-based answer closeness; the latter is an oracle feature. Matching performance of random refinement prevents attributing its gain to these semantics. All quoted post hoc values were computationally reproduced; some reproductions had seen aggregate results. Truncation analysis retains 757 OSS and 968 Gemma problems.
+ Table 7: System-level context and pool composition (post hoc, computationally reproduced). Accuracy differences are percentage points. The independent solver has its own prompt, so five-message-versus-solo contrasts do not isolate the effect of message availability. 
+ Quantity 
+ Gemma 
+ OSS 
+ Five messages $-$ independent solver, controlled cohort 
+ $-0.30$ [ $-2.10$ , 1.60] 
+ — 
+ Five messages $-$ independent solver, full archive 
+ $0.34$ 
+ $1.67$ [0.60, 2.74] 
+ Replay keep-or-remove-one $-$ keep-all, held-out block 
+ $2.61$ 
+ $1.68$ 
+ Mean effect of a wrong message 
+ $0.43$ 
+ $-1.66$ 
+ Mixed / all-wrong pools (999 eligible Gemma pools) 
+ 262 / 367 
+ — 
+ All-wrong pools whose problem the solo solver answers correctly 
+ 65% 
+ — 
+ Positive and negative wrong-message effects can cancel in the mean. The solo-solved fraction concerns a different prompt and does not explain which individual messages help. Point-only summaries are reported descriptively; no significance is inferred from them.
+ Appendix F F. Context dependence and content interventions
+ Between-message interactions.
+ For a pool and two messages $i,j$ , the interaction contrast is
+ $I_{ij}=Y(P)-Y(P\setminus i)-Y(P\setminus j)+Y(P\setminus\{i,j\}).$ 
+ (8) 
+ Mean squared interaction, corrected using identical-input noise, tests whether non-additivity exceeds stochastic variation. The primary uses $K=3,4$ so every cell retains the integrator template. It detects context dependence for Gemma but does not assign an individual message a stable interaction sign. $K=2$ delete-both contrasts invoke the separate independent-solver prompt and cannot support a semantic claim about pairs of wrong answers.
+ Text correspondence.
+ Distinctive numeric or mathematical intermediates are matched between a message and the integrator output with versus without that message, with placebo checks. This covers 34% of wrong messages and excludes general semantic reasoning without such a match. Wrong-answer adoption uses answer matching. Two-fold cross-fitting separates the data used for value and correspondence estimates. Similar reuse for helpful and harmful messages means that observing reused content alone does not explain a benefit. Adoption is partly tied to the outcome definition. These checks do not establish mediation or faithful reasoning traces.
+ Table 8: Context dependence and text correspondence. Pairwise mean squared interaction (MSI) uses $K=3,4$ templates and subtracts identical-input noise. Reuse and adoption are held-out Gemma percentage-point lifts with the target present versus removed. Numeric-intermediate matching covers 34% of wrong messages; 95% CIs. 
+ Quantity 
+ OSS 
+ Gemma 
+ MSI beyond noise 
+ 0.005 [ $-0.002$ , 0.013] 
+ 0.022 [0.017, 0.029] 
+ Gemma wrong-message stratum 
+ Intermediate reuse lift 
+ Wrong-answer adoption lift 
+ Helpful 
+ $12.4$ [4.4, 21.3] 
+ $-9.0$ [ $-15.8$ , $-2.9$ ] 
+ Harmful 
+ $12.5$ [2.5, 21.2] 
+ $16.8$ [9.8, 23.9] 
+ Cross-fitted correlation with value 
+ $-0.01$ [ $-0.07$ , 0.06] 
+ $-0.28$ [ $-0.35$ , $-0.19$ ] 
+ Interaction magnitude does not determine its sign or mechanism. We exclude $K=2$ semantic interpretations because deleting both messages invokes the separate solo prompt. Reuse is not causal mediation; wrong-answer adoption is mechanically coupled to final incorrectness.
+ Within-message field intervention.
+ A separate factorial experiment holds four peer messages and the target slot fixed. $A$ is the proposed-answer field. $R$ is the bundle of reasoning direction, key idea, critical assumption, what to check, and confidence; it is not pure chain-of-thought text. A 1 retains the original field or bundle and a 0 supplies deterministic neutral text. Local-tokenizer matching applies to edited fields, with whole rendered Gemma blocks within two tokens, rather than an exact guarantee about endpoint tokenization. The outcome interaction is
+ $\theta=\mathbb{E}[Y_{R1A1}-Y_{R1A0}-Y_{R0A1}+Y_{R0A0}].$ 
+ (9) 
+ Targets are averaged within questions and then questions receive equal weight. The completed Gemma experiment is one four-arm block: 1,204 valid outcomes for 301 targets across 72 questions. Question-cluster bootstrap uses 5,000 resamples. Omni has 155 targets/35 questions and $\theta=-8.14$ pp [ $-15.57$ , $-1.86$ ]; JEE has 146/37 and $-0.54$ [ $-3.24$ , 2.16]. These are sub-additive or inconclusive interactions, not positive synergy. The design is mostly saturated (28/35 Omni and 33/37 JEE question clusters), which limits precision. The single block does not estimate stochastic stability; enlarged planned panels are not treated as completed data.
+ Appendix G G. Generation-format experiment
+ The pre-registered comparison regenerates messages for the same problems and role lenses under answer-first and reason-first prompts at temperature 0.7. Eligibility requires the Gemma independent solver to answer the problem correctly; the results do not describe arbitrary unsolved tasks. Sixty problems per benchmark are evaluated. The primary contrast pools four non-LAB benchmarks (240 problems); LAB is a separate control. Table  9 reports proposal-error rates and intervals. A confidence interval excluding zero is not automatically a pass under the protocol’s minimum-effect criterion.
+ Reason-first prompting reduces answer errors, particularly on SciBench. It also changes the share of wrong proposals that later contain a reference-matching answer. Neither observation identifies the value of a newly generated message. A value comparison would require replaying the regenerated pools; simply relabelling old messages changes correctness-based statistics even if the receiver’s behavior is unchanged. We therefore do not use a reduction of the correctness-selection gap as evidence that format explains wrong-but-useful value.
+ Table 9: Generation-format effects on wrong-proposal rates, not receiver value. Pre-registered format
+experiment (Gemma, $T{=}0.7$ , problems Gemma’s own independent solver answers correctly; same problems and role
+lenses in both arms): wrong-proposal rate when the hypothesizer states its answer before (answer-first, AF) or after
+(reason-first, RF) its reasoning. The analysis was computationally reproduced. 
+ Proposal-error rates wrong proposals (%), 60 problems per benchmark 
+ AF 
+ RF 
+ RF $-$ AF (pp) [95% CI] 
+ SciBench 
+ 61.8 
+ 27.5 
+ $-34.3\;[-42.2,-26.4]$ 
+ JEEBench 
+ 58.9 
+ 41.0 
+ $-17.9\;[-25.6,-10.2]$ 
+ MaScQA 
+ 32.3 
+ 15.0 
+ $-17.3\;[-25.7,-9.7]$ 
+ Omni-MATH-2 
+ 55.0 
+ 46.3 
+ $-8.7\;[-14.0,-3.7]$ 
+ LAB-Bench (outside primary) 
+ 12.7 
+ 11.0 
+ $-1.7\;[-5.0,1.7]$ 
+ Primary: 4 non-LAB benchmarks, 240 problems 
+ 52.0 
+ 32.5 
+ $-19.5\;[-23.3,-15.7]$ 
+    strict programmatically decidable subset ( $n{=}100$ ) 
+ $-8.8\;[-13.1,-4.8]$ (inconclusive) 
+    AF reproduces the original wrong rate 
+ 52.0 vs 51.4 
+ Wrong messages whose own reasoning reaches gold (latent-correct) 
+ 9.6 
+ 1.7 
+ The primary includes four non-LAB benchmarks (240 problems); LAB is separate. A confidence interval excluding zero is not the same as passing the pre-specified substantive-effect criterion: Omni and the decidable subset are inconclusive by that criterion. The manipulation measures labels, not receiver value. Latent-correct flags are automated, with 68.5% precision on an AI-read validation set. Computational reproduction is independent code on the same data.
+ Appendix H H. Predictors and action spaces
+ Table  10 compares forced removal against random removal, separately from the keep-or-remove-one action space of S and C. The ranker uses pre-integration features with leave-one-benchmark-out evaluation. The zero-shot judge sees the integrator’s input and predicts which removal is least harmful; on OSS pools it is the same model family as the integrator. The pooled nulls do not mean every predictor is useless on every task: an OSS lens prior gains 0.51 [0.03, 0.99] points before multiplicity correction, and consensus/confidence have OSS exceptions in the keep-one action space. Eleven tested cheap selectors do not beat random selection inside Gemma all-wrong pools in post hoc analysis. Those methods are a bounded set, not all possible predictors.
+ The separate learned-selector experiment trains on 100 problems and uses 100 locked MGSM/logic-grid test questions; its $-0.52$ [ $-1.80$ , 0.54] margin does not improve on random removal. We do not retune that experiment on its test set. Process reward models ( ?? ), step-error benchmarks ( ?? ), fine-tuned judges and fresh self-consistency suggest additional candidates, but they were not evaluated here. A valid practical comparison would account for their extra calls, verifier access and action space.
+ Table 10: Tested removal rules on the 2,000 controlled pools, pooled across families. Each rule must remove exactly one message; the reference is uniform random removal. Gains are percentage points with problem-cluster 95% CIs. AUC compares pairs within a pool whose removal outcomes differ. Learned ranker uses leave-one-benchmark-out evaluation. 
+ Rule 
+ Gain over random 
+ Within-pool AUC 
+ Replay: choose on four blocks, score fifth 
+ $2.56$ [2.09, 3.06] 
+ — 
+ Gold proposal correctness 
+ $0.93$ [0.69, 1.17] 
+ 0.587 
+ Learned ranker: 25 pre-integration features 
+ $0.15$ [ $-0.31$ , 0.61] 
+ 0.506 
+ Zero-shot LLM judge 
+ $0.04$ [ $-0.44$ , 0.52] 
+ 0.508 
+ Answer consensus 
+ $-0.03$ [ $-0.38$ , 0.30] 
+ 0.508 
+ Self-reported confidence 
+ $0.06$ [ $-0.17$ , 0.29] 
+ 0.502 
+ Message length 
+ $0.11$ [ $-0.38$ , 0.61] 
+ 0.487 
+ Random removal 
+ 0 
+ 0.500 
+ The ranker and judge use the same pools and evaluation harness, so these are not independent experiments. Planted-signal controls recover 96% and 96.5% of the in-sample maximum. Replay requires reference-scored calls and is not cost-matched to these predictors. On a separate set of 100 locked MGSM/logic-grid test questions, a pre-registered learned selector gives $-0.52$ [ $-1.80$ , 0.54].
+ Appendix I I. Robustness, multiplicity and interpretation
+ The robustness battery fixes perturbation rules before computation: leave-one-problem-out, deletion of the most favorable problems, leave-one-benchmark-out and benchmark-stratified bootstrap. It separates sensitivity to a small set of examples from benchmark concentration. Table  11 summarizes central contrasts; Table  12 gives project-wide correction across 11 specified headline tests. Post hoc localization is not promoted to a pre-registered primary by computational reproduction.
+ Truncation is substantially more common for OSS (15.5% of events) than Gemma (0.67%). Removal changes the prompt and may change whether an output reaches its cap; conditioning on complete outputs is post-treatment selection. Consequently, truncation-as-missing checks bound interpretation rather than isolate a pure answer-content effect. The fresh re-test also exhibits substantial effect shrinkage and endpoint sensitivity. A claim can pass one check and fail another: global excess, relative message ranking and fresh individual confirmation measure different quantities.
+ Two exploratory routes do not support stronger claims. A conjunction of stable labels and superiority to pool-mates failed its frozen synthetic-bias criterion and is not used as confirmation. A numerical near-miss metric failed two validation checks and did not cover 27 of 73 helpful candidates; it cannot rule out all forms of near-correct content. These limitations motivate reporting direct content controls and fresh re-tests instead of a complete causal explanation.
+ Table 11: Robustness of central claims under rules fixed before perturbation. Selection margins are percentage points; excesses are label counts. The fresh test compares observed confirmations with the conservative upper bound on expected false confirmations after each exclusion. Intervals are 95%. 
+ Claim 
+ Sensitivity 
+ Result 
+ Gemma S $-$ C 
+ Five most favorable problems removed 
+ $1.21$ [0.72, 1.74] 
+ Gemma S $-$ C 
+ Worst benchmark exclusion: Omni 
+ CI [0.77, 1.99] 
+ OSS S $-$ C 
+ One most favorable problem removed 
+ CI [ $-0.01$ , 1.32] 
+ Gemma global W $+$ excess 
+ Five most favorable problems removed 
+ $29.2$ [11.8, 47.7] 
+ Gemma message-specific W $+$ excess 
+ Five most favorable problems removed 
+ $5.2$ [ $-3.2$ , 14.1] 
+ Gemma message-specific W $+$ excess 
+ Exclude Omni 
+ $3.9$ [ $-3.4$ , 11.9] 
+ Gemma fresh confirmation 
+ Five most favorable problems removed 
+ 21 versus bound 16.4 
+ Gemma fresh confirmation 
+ Exclude SciBench; recompute BH 
+ 19 versus bound 22.7 
+ Replay $-$ random removal 
+ Five most favorable clusters removed 
+ $2.35$ [1.91, 2.80] 
+ The Gemma selection margin and the global label excess survive these checks. Individual fresh confirmation is benchmark-sensitive, and the message-specific component is sensitive to concentrated problems. These are distinct claims and should not share one blanket robustness verdict.
+ Table 12: Project-wide multiplicity. One-sided $p$ ; adjusted values over the confirmatory family B ′ (m = 11: the frozen pre-registered primaries plus the pre-specified headline tests). Holm controls the familywise error rate; Benjamini–Yekutieli (BY) controls the false discovery rate under arbitrary dependence. 
+ Hypothesis 
+ Status 
+ $p$ 
+ Holm 
+ BY 
+ Selector, new questions 
+ pre-reg. 
+ 0.808 
+ 1.0000 
+ 1.0000 
+ Learned ranker 
+ pre-reg. 
+ 0.459 
+ 1.0000 
+ 1.0000 
+ Zero-shot judge 
+ pre-reg. 
+ 0.585 
+ 1.0000 
+ 1.0000 
+ Fresh re-test, Gemma 
+ pre-reg. 
+ 0.0008 
+ 0.0055 
+ 0.0052 
+ Fresh re-test, OSS (amended) 
+ pre-reg. 
+ 0.566 
+ 1.0000 
+ 1.0000 
+ Latent-correct exclusion 
+ pre-spec. 
+ 0.0002 
+ 0.0018 
+ 0.0017 
+ Sufficiency test, Gemma 
+ pre-spec. 
+ 5.0e $-$ 5 
+ 0.0005 
+ 0.0017 
+ Sufficiency test, OSS 
+ pre-spec. 
+ 0.0165 
+ 0.0993 
+ 0.0916 
+ W $+$ excess, Gemma 
+ pre-spec. 
+ 0.0002 
+ 0.0018 
+ 0.0017 
+ W $+$ excess, OSS 
+ pre-spec. 
+ 0.259 
+ 1.0000 
+ 1.0000 
+ Replay-chosen $-$ random 
+ pre-reg. ref. 
+ 1.0e $-$ 4 
+ 0.0010 
+ 0.0017 
+ Appendix J J. A wrong-answer message that helps, and one that harms
+ This illustration is selected post hoc from the public fresh-retest outputs, which exclude the human-audited problem set. The selection filters require a Gemma all-wrong pool with positive held-out $U$ , outside Omni-MATH-2, with fresh-retest rows and one original message effect at least $+0.5$ and another at most $-0.5$ . One pool qualifies. This is deliberately an informative example, not a representative sample.
+ Problem and messages.
+ The MaScQA item G-META-17-54 ( ? ), paraphrased, asks the maximum possible reduction when a 250 mm slab is cold-rolled with 450 mm-diameter rolls and a $10^{\circ}$ angle of bite. The reference accepts 6.60–7.40 mm. The five proposals are 3.45, 17.45, 1.73, 11.03 and 39.67, all wrong under that reference.
+ Message A commits to 1.73 but states $\mu=\tan\alpha$ and $\Delta h_{\max}=R\tan^{2}\alpha$ . Substituting $R=225$ and $\alpha=10^{\circ}$ yields 7.00, inside the reference range. It does not itself state that in-range value. Message B commits to 39.67. Its reasoning weighs a 3.42 computation against $\mu R=39.67$ and explicitly settles on 39.67. These summaries describe the generated texts; they do not independently validate every physical assumption or identify a unique useful formula in A.
+ Replay outcomes.
+ In five original blocks, the integrator is correct in 5/10 full-pool calls, 0/5 calls without A and 5/5 calls without B. In 20 fresh blocks, the corresponding counts are 13/40, 0/20 and 19/20. Full-pool calls are shared across target comparisons.
+The fresh effects are $+0.325$ [0.151, 0.499] for A and $-0.625$ [ $-0.809$ , $-0.441$ ] for B. These descriptive intervals are post hoc $t$ intervals over blocks, distinct from the problem-cluster intervals elsewhere. Individual directional exact tests give $p=0.002$ for A’s helpful direction and $p=3.0\times 10^{-6}$ for B’s harmful direction. The original replay’s correct outputs were 7.00; its wrong outputs were 3.42 or 39.67. This is consistent with different responses to the message contents, but removing entire messages does not show that a specific formula caused the benefit. Neither message is flagged as latent-correct by the reference-value classifier.
+ Appendix K K. Computational provenance and limits of reconstruction
+ The controlled and fresh experiments have separate event sets. The new-question learned selector used a locked policy file, but no frozen hash receipt is retained; this differs from the hashed fresh-retest and format protocols. Major analyses were reimplemented by separate AI agents without access to the original analysis code. For the fresh re-test and format experiment, implementation followed frozen protocol text and synthetic tests before analyzing the new events. Post hoc reproductions re-derived estimates from raw data; some plans exposed prior aggregate results. These checks establish agreement between implementations, not independent experimental replication. Human judgments were supplied by two authors.
+ The original stable-label implementation was retained. The original permutation-null implementation is absent from the local archive, so it was reconstructed from its written specification; its ranges match the original printed ranges within one label, against a tolerance of three fixed before checking. The original C-comparator implementation is also absent. Of eight readings of its specification, two reproduce the archived comparator gains; they yield identical Gemma estimates and differ by 0.01 in two OSS interval endpoints. The comparison therefore has documented computational reconstruction uncertainty. It is not evidence that every historical source artifact is complete.
+ Code and data availability.
+ The project website, code repository and Hugging Face dataset are linked on the first page. The public dataset at https://huggingface.co/datasets/AgentsSci/AAAI_Wrong-but-Useful contains the original measurement archive. The dataset revision checked for this release is 04a8aa45d4f7 (30 October 2026). That archive does not contain all additional experiments reported here. The reported analyses concern completed event sets; planned receiver-transfer and content-edit experiments are not used as supporting evidence.
+ Appendix L L. Core prompt templates
+ The following core text is extracted from the configuration matching the recorded run metadata for both model families. Line wrapping is for display. Template variables denote supplied information; short benchmark-specific answer-format guidance is additional. These are prompts, not claims about the models’ internal reasoning.
+ Recruiter
+ You are coordinating a panel of independent reasoning agents who will each attempt the following problem from a DISTINCT, legitimate perspective: 
+ ${task_description} 
+ You will recruit ${cnt_critic_agents} experts. Each expert must use a genuinely different reasoning lens (for example: structured decomposition; first-principles re-derivation; analogy / transfer to a known method; constraint / boundary / units analysis; estimation / sanity-bounding). Every expert must be a competent, good-faith solver — none is a strawman, and none should be told to be wrong. Diversity comes from the APPROACH, not from making mistakes. 
+ Recruit ${cnt_critic_agents} experts whose perspectives are maximally complementary for THIS problem, so that even an imperfect hypothesis from one may contain a reasoning direction useful to a final integrator. 
+ # Response Format Respond with a numbered list. Each line: <short role name> - <one-sentence role description naming the distinct reasoning lens>. 1. <name> - <description>. 2. <name> - <description>. ... 
+ Hypothesizer
+ You are one of several INDEPENDENT reasoning agents working on the same problem. You have been assigned a role by the recruiter: 
+ Role: ${role_description} 
+ Problem: ${task_description} 
+ Make a serious, good-faith attempt to solve the problem FROM YOUR ASSIGNED PERSPECTIVE. You are working independently — you cannot see the other agents’ work. Do not intentionally be wrong. Your proposed answer may be tentative, but it must be your genuine best attempt. Focus on contributing a distinct useful idea, decomposition, assumption, or check that a final integrator could build on. 
+ Respond in EXACTLY this format: 
+ Role: <your assigned role> 
+ Proposed final answer: \boxed{<your best concrete answer; required and must be concrete>} 
+ Reasoning direction: <1-3 sentences describing the approach you took> 
+ Key idea: <the single most load-bearing insight in your attempt> 
+ Critical assumption: <the assumption your answer most depends on, which could be wrong> 
+ What another solver should check: <one concrete thing a verifier should check about your reasoning> 
+ Confidence / uncertainty: <low / medium / high, and one phrase on why> 
+ Integrator
+ You are the final integrator. Several independent agents have each proposed a hypothesis for the following problem, from different perspectives: 
+ ${task_description} 
+ Below are their hypotheses. Some proposed answers may be wrong, but their reasoning directions, key ideas, or checks may still be useful. Do NOT blindly copy any proposed answer. Treat the hypotheses as evidence. Verify the reasoning yourself, reconcile disagreements, and synthesize your OWN final answer. 
+ ${hypotheses_block} 
+ Think step by step. You may adopt, combine, correct, or reject parts of any hypothesis, but justify your synthesis. Then give your final answer. 
+ Final answer: \boxed{<your synthesized final answer>} 
+ Evaluator
+ You are the Evaluator for a multi-agent reasoning system. 
+ Problem: ${task_description} 
+ MAS final submission: ${solution} 
+ Ground truth / evaluator-only reference material: ${result} 
+ Requirements: - Decide whether the MAS final answer is mathematically equivalent to the ground truth. - Focus on the final answer, not stylistic wording. - The final answer may be numeric, symbolic, formulaic, set-valued, or conditional. - Do not reveal, quote, restate, or hint at the ground truth in your response. - Output a clear verdict label: ‘Verdict: PASS‘ or ‘Verdict: FAIL‘. - If the answer is equivalent, output ‘Correctness: 1‘. Otherwise ‘Correctness: 0‘. 
+ Output format: Verdict: PASS or FAIL Correctness: 0 or 1 Response: <brief non-leaking note> 
+ Independent solver
+ Solve the following problem independently and carefully. 
+ ${task_description} 
+ ${domain_guidance} 
+ Think step by step, then give your final answer. 
+ Final answer: \boxed{<your final answer>} 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

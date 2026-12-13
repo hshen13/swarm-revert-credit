@@ -1,0 +1,67 @@
+% DERIVATION v9 -- shared preamble.  Chapters use ONLY the packages, environments and macros defined here.
+\documentclass[UTF8,a4paper,11pt,oneside,fontset=fandol]{ctexbook}
+\usepackage[a4paper,left=2.7cm,right=2.7cm,top=2.7cm,bottom=2.7cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs,longtable,array,enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+
+\ctexset{chapter={name={第,章},number=\arabic{chapter}},section={format=\Large\bfseries}}
+\setlength{\parskip}{0.35em}
+% long inline formulas and identifiers: let lines stretch and let formulas break at relations and operators
+\tolerance=1800
+\emergencystretch=3.2em
+\relpenalty=200
+\binoppenalty=400
+\setlist{itemsep=0.15em,topsep=0.3em}
+\allowdisplaybreaks
+
+% ---------- theorem-like environments (numbered inside the chapter, one shared counter) ----------
+\theoremstyle{plain}
+\newtheorem{theorem}{定理}[chapter]
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{assumption}[theorem]{假设}
+\newtheorem{fact}[theorem]{事实}        % a measured fact, always with its source (测量 A..)
+\newtheorem{example}[theorem]{例}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{备注}
+
+% ---------- boxes ----------
+\newtcolorbox{essence}{enhanced,breakable,colback=blue!3,colframe=blue!40!black,title=本章要点,fonttitle=\bfseries}
+\newtcolorbox{datacheck}{enhanced,breakable,colback=green!3,colframe=green!35!black,title=数据核对,fonttitle=\bfseries}
+\newtcolorbox{prediction}{enhanced,breakable,colback=orange!4,colframe=orange!60!black,title=模型预测（不是实验结果）,fonttitle=\bfseries}
+\newtcolorbox{openitem}{enhanced,breakable,colback=red!3,colframe=red!45!black,title=还没有核对,fonttitle=\bfseries}
+\newtcolorbox{algobox}[1]{enhanced,breakable,colback=black!2,colframe=black!60,title={#1},fonttitle=\bfseries}
+
+% ---------- macros ----------
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Corr}{\operatorname{Corr}}
+\newcommand{\odds}{\operatorname{odds}}
+\newcommand{\Rsq}{R^{2}}
+\newcommand{\ind}[1]{\mathbf{1}\{#1\}}
+\newcommand{\needed}{\mathcal{N}}          % set of roles whose piece the final step needs
+\newcommand{\gold}{a^{\star}}               % gold final answer
+\newcommand{\pol}{\pi_{\theta}}             % shared policy
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\Bern}{\operatorname{Bern}}
+\newcommand{\BetaD}{\operatorname{Beta}}
+\newcommand{\Bin}{\operatorname{Bin}}
+\newcommand{\icc}{\rho}                     % intraclass correlation between rollouts of one task
+\newcommand{\score}{\nabla_{\theta}\log\pol} % score function
+\newcommand{\obs}{\mathcal{O}}              % everything observable in training
+\newcommand{\Zset}{\mathcal{Z}}             % set of right outputs
+\newcommand{\meas}[1]{（测量~#1）}          % pointer to a measurement section in the appendix
+\newcommand{\chk}[1]{（核对~#1）}           % pointer to a section of check_v11
+\newcommand{\qwen}{Qwen3.5-9B}
+\newcommand{\gemma}{Gemma-4-12B}
+
+\lstset{basicstyle=\ttfamily\fontsize{5.6}{6.6}\selectfont,breaklines=true,breakatwhitespace=false,columns=fullflexible,
+        keepspaces=true,frame=single,framesep=2pt,xleftmargin=2pt,xrightmargin=2pt}

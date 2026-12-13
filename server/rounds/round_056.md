@@ -1,0 +1,3 @@
+Qwen C0 finished one update at 11/50 exact match, unchanged. On Qwen3.8-27B, I7 scored 12/50 and the no-thinking reference scored 22/50. The default reference scored 22/38 on the items saved before the time cap. I7 card-format failures rose from 23.9% on Qwen3.5-9B to 56.6% on Qwen3.8-27B. [CREDIT_REPORT.md](/workspace/arr_swarm/CREDIT_REPORT.md)
+
+A stale C3 job bypassed the A35 hold. I stopped it before it saved a rollout batch and verified a guard at the training entry point. Pilot part 12 now holds the GPU. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

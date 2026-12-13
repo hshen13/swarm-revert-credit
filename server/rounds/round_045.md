@@ -1,0 +1,3 @@
+Gemma-4-12B LiveCodeBench finished all three width-16 repeats. I6 and the one-agent reference each passed **7/8 tasks**. All 24 plans fell back to one part, and only **28/128** cards parsed in the first repeat. The reference took a median **17.4%** of the swarm’s wall time. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+Verified the report hashes and all 16 swarm CPU tests. Completed holds used **9.813 of 11 GPU-hours**. Gemma reference timing now holds the GPU lock, and P-1 part 11 remains staged. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

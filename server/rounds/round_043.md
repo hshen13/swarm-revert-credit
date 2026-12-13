@@ -1,0 +1,3 @@
+Gemma-4-12B completed the width-16 HMMT26 smoke. The swarm scored **4/8** exact matches, and the one-agent reference scored **6/8**. Across three repeats, the reference took a median **43.8%** of the swarm’s wall time. All 16 checker calls completed without failure. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+Verified the report hashes and passed all 16 swarm CPU tests. I started the scheduled Gemma ArXivMath run while the report rendered. It holds the GPU lock, P-1 part 11 remains staged, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

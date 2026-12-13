@@ -1,0 +1,12 @@
+{
+  "model": "qwen35_9b",
+  "dataset": "musique",
+  "provisional": true,
+  "problems": 8,
+  "mean_i0_tokens": 11.5,
+  "mean_i5_tokens": 1132.625,
+  "i0_completion_cap": 512,
+  "samples": 98,
+  "i0_source": "results/smoke/inference/qwen35_9b/qualified/musique_I0.json",
+  "i5_source": "results/smoke/inference/qwen35_9b/qualified/musique_I5.json"
+}

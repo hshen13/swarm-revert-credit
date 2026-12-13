@@ -1,0 +1,3 @@
+Amendment 21 B completed all ten held-out cells. The sealed predictions had R² = −0.271 across 50 contrasts, below the registered 0.60 threshold. B3 passed. B1, B2, B4, and B5 failed.
+
+Updated the [training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) and verified its input and script hashes. All five focused CPU tests passed. Measurement C is running in a detached GPU job, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

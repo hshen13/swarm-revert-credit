@@ -1,0 +1,3 @@
+SHARP seed 2 scored 39.0% exact match on H300 and 36.0% on dev50 after four updates and 3.177 training GPU-hours. Its H300 exact woken-holder share was 4.2%, meeting this seed’s Z6 thresholds. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1327)
+
+SHARP seed 3 is collecting rollouts for its first update in the detached GPU chain. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

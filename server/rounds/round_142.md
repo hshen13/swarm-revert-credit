@@ -1,0 +1,3 @@
+Amendment 24 BL-CCPO completed all eight updates and 64 optimizer steps. At update 8 it scored 19/50 exact matches on development, up 4 percentage points from D0′ (paired 95% CI −8 to +16). Relay fill was 5/34. CCPO passed U1–U4 and F1, and missed the F5 threshold with positive holder-exact credit in 6 of 8 updates. [Baseline report](/workspace/arr_swarm/BASELINES_REPORT.md) · [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md)
+
+Both reports reproduced from the saved manifest and all recorded hashes matched. BL-SHARP has four updates saved and is running in the detached chain. BL-MaxRL follows. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+Applied A44 and verified all 67 CPU tests. [TRAIN_A13_REPORT.md](/workspace/arr_swarm/TRAIN_A13_REPORT.md) records the initial critic calibrations. [PILOT_REPORT.md](/workspace/arr_swarm/PILOT_REPORT.md) records Qwen APPS I2 at 1.4% exact match with 25.6% of responses cut.
+
+Repaired the detached handoff for Qwen D0. Pilot part 20 is active, with D0 staged after A6 and A4′. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,104 @@
+\chapter*{总览：问题、一页答案、记号}
+\addcontentsline{toc}{chapter}{总览：问题、一页答案、记号}
+\label{ch:overview}
+\markboth{总览}{总览}
+
+\section*{问题}
+
+一群共用一套权重的 agent 在一张显卡上并发地分工做一道题（多跳问答、数学题、编程题），只有最终答案有标注。强化学习应该怎么做：优化什么目标，每条输出记多少功劳，用什么规则更新，rubric 放在哪一项，并发和 KV cache 改变其中哪几处，与最新论文里的做法差在哪里。
+
+起点是一条从运行记录里量出来的式子。现在的结构里，每个 reader 读一份证据，往黑板上发卡片，回答者读黑板作答，
+\begin{equation}\label{eq:start}
+\text{答对率} \;=\; \text{最后一跳的事实上板的概率}\;\times\;\text{回答者选中它的概率},\qquad J = p_H\cdot s .
+\end{equation}
+六组运行记录里五组精确满足它（事实~\ref{fact:onefactor}）。现在的结构里只有一个角色的输出决定结果；凡是假设“答对概率是各步连乘”的记功公式，在这个结构上量出来都不对（第~\ref{ch:difference}~章）。本稿每用一个假设，都先在已有记录上核对。
+
+\section*{一页答案}
+
+\paragraph{对象。}一道题需要若干角色各做对一块。角色 $h$ 做对的概率是 $p_h$，各块都对时最后一步合成成功的概率是 $s$，最后一步真正用到的角色集合是 $\needed$：
+\begin{equation}\label{eq:essence}
+J = s\prod_{h\in\needed} p_h,\qquad
+\nabla_\theta\log J = \nabla_\theta\log s+\sum_{h\in\needed}\frac{\nabla_\theta p_h}{p_h}.
+\end{equation}
+目标按角色拆成一个和，权重是 $1/p_h$（定理~\ref{thm:logj}）。这条式子对一道题精确成立。对一批题，按角色的更新上升的是 $L=\sum_{h}\log p_h$，它等于 $\log J$ 的角色部分，只在各角色的成功率在题与题之间不相关时成立（命题~\ref{prop:logj:tasks}）。
+
+\paragraph{现有做法。}GRPO 一类用“这次的团队结果减同题几次的平均”当每条输出的功劳。它有两个上限：团队结果里关于“角色 $h$ 做对没有”的信息量至多是 $\odds(J)/\odds(p_h)$（定理~\ref{thm:ceiling}）；同题重复采样高度相关，组基线能用的方差只有 $1-\icc$，实测 $\icc$ 是 $0.53$ 到 $0.69$（定理~\ref{thm:within}、事实~\ref{fact:icc}）。
+
+\paragraph{改的一处。}每条输出的功劳，从团队结果换成“这条输出对自己的角色做对了”的后验概率。成功后验按角色分解（定理~\ref{thm:posterior}），各角色的正样本可以来自不同的 rollout。更新是按角色归一的加权似然，它是 $L$ 的一个下界的上升步（定理~\ref{thm:em}，算法~\ref{alg:update}）。
+
+\paragraph{后验的证据。}
+\begin{enumerate}
+\item 能由标准答案和证据算出正确输出的，直接构造成监督目标（第~\ref{ch:construct}~章）。
+\item 不能构造但能验证的，从标准答案倒推。验证信号经过一条擦除信道，通过率是后面各角色成功率的连乘（定理~\ref{thm:erasure}）；跨 rollout 拼接能提高通过率，幅度按组内相关修正（定理~\ref{thm:frailty}）。
+\item 验证不到的，用 rubric 当评论家：用已验证的样本校准成概率，训练时记功，运行时当发卡门槛（定理~\ref{thm:critic}、命题~\ref{prop:threshold}）。
+\end{enumerate}
+
+\paragraph{并发和 KV cache 改变的三处。}
+\begin{enumerate}
+\item 时间。按拟合的模型，一波的解码时间是 $W\max_i\ell_i+\omega\sum_i\ell_i$；用 $D_i=W(\ell_i-m_{-i})^{+}+\omega\ell_i$ 当功劳，能无偏地估计本波时间的梯度，按 token 数罚只对应第二项（命题~\ref{prop:timecredit}）。被丢弃的波里的输出，对角色记功是有效样本（命题~\ref{prop:discard}）。
+\item 回放。一次更新的时间 $71\%$ 花在回放，回放的 token $93\%$ 是提示。全部序列排成前缀树后只剩 $1/3.51$，梯度不变（定理~\ref{thm:tree}）；适配器只作用在输出位置时，反传只经过输出 token（命题~\ref{prop:gate}）。
+\item 每题采几次。方差最小的 $G^\star=\sqrt{(V/A)(c_0/c_1)}$，$c_0$ 是同题各次共用前缀的代价；回放不共享前缀时 $G^\star=1$（命题~\ref{prop:G}）。
+\end{enumerate}
+
+\paragraph{接力情形。}现在的结构里起作用的只有最后一跳，它的目标在多数题上可以由标准答案构造，那是监督训练。正确输出造不出来、只能验证或打分的情形，出现在后一跳读前一跳之后。那时，只要后面的 agent 只读卡片上被检查过的内容，一条输出的动作价值就只取决于它发出的内容，梯度不需要在 agent 之间分功劳（定理~\ref{thm:relay}）；上了板的输出的系数是 $\Delta^{+}c_i-\Delta^{-}(1-c_i)$，做对的价值乘做对的概率，减去发错的代价。中间一块做对没有，只有链验证是确定的，其余要由校准过的评论家给出；从一个情形自己采样，只有它时对时错才出信号（命题~\ref{prop:signal}）。
+
+\paragraph{速度。}现在一波要 $1.5$ 到 $1.6$ 秒，只跑一波的题也只是单个 agent 的 $2.2$ 到 $3.8$ 倍；时间的六成多花在跑满四波却几乎都答错的运行上。接力每多一跳多一波，所以每波的代价必须先降下来：卡片不抄引文、后面的波只预填充新卡片、没有新卡片就停，算下来每题约 $1.2$ 到 $1.4$ 秒，是单个 agent 的 $6.5$ 到 $7$ 倍（均值）、$4$ 倍（中位数）；再往下卡在每次提交 $0.2$ 到 $0.3$ 秒的固定延迟上（第~\ref{ch:speed}~章，算术）。训练能动的是第一波后就结束的比例和最长的那条输出。
+
+\paragraph{基线。}最新论文里的做法分三类：团队结果、局部信号、反事实差分。第一类里不带价值网络的五种，在每道题上的期望更新都是 $\nabla J_x$ 乘一个标量（命题~\ref{prop:bl:weights}）；第二类上升的是信号自己的通过率（命题~\ref{prop:bl:local}）；第三类在 $J=p_Hs$ 的结构上给不出靠前各角色需要的信号（第~\ref{ch:baselines}~章）。
+
+\paragraph{状态。}本稿的更新规则没有被执行过。在现有的卡片格式（答案片段加引文，没有键字段）下，它能落到实处的只有最后一个角色；第一步是换卡片格式并测量（第~\ref{ch:predictions}~章）。局限见第~\ref{ch:related}~章末。
+
+\section*{哪些是量出来的，哪些是推出来的，哪些只是预测}
+
+\begin{center}
+\begin{tabular}{p{0.20\textwidth}p{0.72\textwidth}}
+\toprule
+量出来的 & 第~\ref{ch:data}~章的全部事实，脚本输出在附录~\ref{app:meas} \\
+推出来并核对的 & 各定理和命题；核对脚本共 $35$ 节，输出在附录~\ref{app:checks} \\
+只是预测 & 第~\ref{ch:predictions}~章的十五条；各章橙色框里的算术 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{记号}
+
+\begin{center}
+\begin{longtable}{p{0.16\textwidth}p{0.76\textwidth}}
+\toprule
+记号 & 含义 \\
+\midrule
+\endhead
+$x$，$\gold$ & 一道题；它的标准最终答案 \\
+$H$ & 这道题需要的块数（多跳问答里是跳数），$h=1,\dots,H$ \\
+$K$，$G$，$M$ & 一次 rollout 里的 agent 数（宽度）；同一道题的 rollout 次数；一次更新的题数 \\
+$W_{\max}$ & 一次运行最多几波 \\
+$\pol$ & 所有 agent 共用的策略（一个适配器） \\
+$o_i$，$a_i$，$\ell_i$ & 第 $i$ 条输出的观测（题目、自己的证据、当时的黑板）；输出的文本；它的 token 数 \\
+$B$ & 黑板：通过机检的卡片的集合 \\
+$Y$，$J$ & 团队结果（答对为 $1$）；$J=\E[Y]$ \\
+$t_h$，$p_h$ & 角色 $h$ 这一块是否做对；$p_h=\Prob(t_h=1)$ \\
+$J_x$，$p_{h,x}$，$\lambda$ & 单独一道题上的答对率和角色 $h$ 的成功率；把 $p_{h,x}$ 看成随题而变的随机量时写作 $\lambda$ \\
+$\needed$，$s$ & 最后一步真正用到的角色集合；各块都对时最后一步合成成功的概率 \\
+$L$ & $\sum_{h\in\needed}\log p_h$ \\
+$\Zset_h$ & 角色 $h$ 的正确输出的集合 \\
+$\icc$ & 同一道题的两次 rollout 之间的组内相关系数 \\
+$Q_h$ & 角色 $h$ 的输出能被验证的概率 \\
+$\phi$，$c(\phi)$，$c^{\star}$ & rubric 的可机检特征；评论家，即 $\Prob(t=1\mid\phi)$ 的估计；运行时的发卡门槛 \\
+$c_i$，$u_i$，$\xi_i$ & 第 $i$ 条输出的功劳（做对的后验概率）；角色内归一后的权重；它在一步更新里的系数 \\
+$\kappa_h$，$\tilde S_h$ & 构造目标与采样输出的配比；为角色 $h$ 构造出的输出 \\
+$\obs$ & 训练时能观察到的全部信息 \\
+$W$，$\omega$ & 一波里最长输出每多一步的时间；每多写一个 token 的时间 \\
+$z_i$，$U_i$ & 第 $i$ 条输出发出的被检查过的内容；它的动作价值 $\E[Y\mid\text{此前的历史},a_i]$ \\
+$\Delta^{+}$，$\Delta^{-}$ & 一张做对的卡片比不发多出的答对概率；一张错卡比不发少掉的答对概率 \\
+$q_h$，$\beta_h$ & 引导情形和盲写时第 $h$ 块写对的概率 \\
+$D_i$，$m_{-i}$，$\eta_T$ & 第 $i$ 条输出对本波时间的边际贡献；同一波其余输出的最长长度；时间的价格 \\
+$B_c$ & 前缀缓存的块长（token） \\
+$c_0$，$c_1$ & 每道题只付一次的代价；每次 rollout 各付一次的代价 \\
+$A$，$V$ & 各题真梯度之间的方差；同一道题内采样的方差 \\
+$\odds(u)$ & $u/(1-u)$ \\
+$\Rsq(\text{信号})$ & $\Var(\E[t_h\mid\text{信号}])/\Var(t_h)$ \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+“测量 A$n$”指附录~\ref{app:meas} 里的第 $n$ 组只读测量，“核对 S$n$”指附录~\ref{app:checks} 里核对脚本的第 $n$ 节。模型写全名 \qwen{} 和 \gemma{}。

@@ -1,0 +1,121 @@
+{
+  "items": [
+    "musique:4hop1__842143_153080_33897_81096",
+    "musique:2hop__557411_652060",
+    "musique:2hop__62823_654855",
+    "musique:3hop1__715607_792411_51423",
+    "musique:2hop__563476_61845",
+    "musique:2hop__175175_347233",
+    "musique:2hop__133116_533882",
+    "musique:3hop1__624901_42197_18397",
+    "musique:2hop__423045_570226",
+    "musique:4hop1__842143_153080_159767_81096",
+    "musique:2hop__27650_27619",
+    "musique:2hop__135993_160249",
+    "musique:4hop2__103790_14670_8987_8529",
+    "musique:4hop1__89632_32392_823060_610794",
+    "musique:2hop__132909_33564",
+    "musique:2hop__478978_124498",
+    "musique:3hop1__268450_503371_21711",
+    "musique:2hop__57638_88526",
+    "musique:2hop__77233_33207",
+    "musique:2hop__753715_51329",
+    "musique:2hop__96411_47902",
+    "musique:3hop1__239036_15840_36014",
+    "musique:3hop2__782397_223623_162182",
+    "musique:4hop1__525129_315334_131926_87157",
+    "musique:2hop__72487_510545",
+    "musique:3hop1__408237_400692_51423",
+    "musique:3hop1__103662_443779_52195",
+    "musique:3hop1__847684_339990_54675",
+    "musique:2hop__785711_63853",
+    "musique:3hop1__768500_730460_70315",
+    "musique:2hop__141456_6455",
+    "musique:2hop__448615_127908",
+    "musique:2hop__61143_165532",
+    "musique:2hop__47712_25719",
+    "musique:3hop1__68802_89752_49923",
+    "musique:2hop__464479_70131",
+    "musique:2hop__245835_762148",
+    "musique:4hop1__525129_315334_131926_89261",
+    "musique:2hop__58168_1783",
+    "musique:3hop1__516535_834494_34053",
+    "musique:4hop1__342858_131850_33897_81096",
+    "musique:2hop__445963_6063",
+    "musique:3hop1__128554_39743_24526",
+    "musique:3hop1__652852_2053_5289",
+    "musique:4hop3__316459_41402_146223_13584",
+    "musique:3hop1__106042_64399_52278",
+    "musique:3hop2__125104_90098_10557",
+    "musique:3hop1__637555_339990_15538",
+    "musique:2hop__65202_712629",
+    "musique:3hop1__127821_157828_239539"
+  ],
+  "prompts": {
+    "system": "Solve the task by following the instructions for your assigned role.",
+    "reader": "Report one fact from your share that is needed to answer the question given the board. Copy one complete sentence verbatim from your share, and choose a short answer span inside it. If you have nothing new to add, write NONE. Otherwise write only two lines:\nANSWER: <short span>\nQUOTE: \"<one sentence copied from the share>\"",
+    "answerer": "Use the board to answer the question. Write only ANSWER: <shortest answer span> if the board has enough information, or MORE if you need more information.",
+    "final": "Use the board to answer the question. Write only ANSWER: <shortest answer span>.",
+    "reference_default_suffix": "\nDo the parts one by one, then answer the task. "
+  },
+  "reference_settings": {
+    "gemma4_26b": {
+      "no_thinking_cap": 2048,
+      "cap_provisional": true,
+      "default_cap": 2560,
+      "long_thinking_cap": 8192,
+      "cap_source": {
+        "path": "plan/smoke_caps/gemma4_12b/musique.json",
+        "sha256": "d1a58a55997cb7fb2007c8fc12e47c7a7327d093ebe980a83188eab8b820360a"
+      },
+      "default_source": {
+        "path": "results/smoke_v2/protocol/gemma4_12b/musique/b16/repeat0.json",
+        "sha256": "22dbe51f5c36c44b2a71a183269d1f49a672bbe87115697f629a797b5d4cc842"
+      },
+      "default_settings_model": "gemma4_12b"
+    },
+    "qwen38": {
+      "no_thinking_cap": 512,
+      "cap_provisional": false,
+      "default_cap": 1024,
+      "long_thinking_cap": 8192,
+      "cap_source": {
+        "path": "results/pilot/seed/qwen35_9b/musique/I0.json",
+        "sha256": "c0d1364378bc7f3eedfcbe98e1bd94913c8d719c1651c560a83609da0573f1aa"
+      },
+      "default_source": {
+        "path": "results/smoke_v2/protocol/qwen35_9b/musique/b16/repeat0.json",
+        "sha256": "c7bcebb5e54b40217833549705013aad9d92abe7949ec5fda9deb21e58c43028"
+      },
+      "default_settings_model": "qwen35_9b"
+    },
+    "gemma4_31b": {
+      "no_thinking_cap": 2048,
+      "cap_provisional": true,
+      "default_cap": 2560,
+      "long_thinking_cap": 8192,
+      "cap_source": {
+        "path": "plan/smoke_caps/gemma4_12b/musique.json",
+        "sha256": "d1a58a55997cb7fb2007c8fc12e47c7a7327d093ebe980a83188eab8b820360a"
+      },
+      "default_source": {
+        "path": "results/smoke_v2/protocol/gemma4_12b/musique/b16/repeat0.json",
+        "sha256": "22dbe51f5c36c44b2a71a183269d1f49a672bbe87115697f629a797b5d4cc842"
+      },
+      "default_settings_model": "gemma4_12b"
+    }
+  },
+  "stage_a": {
+    "path": "plan/smoke_v4pp.json",
+    "sha256": "ccc6376e02435678c1cdd2db25a905357a63f07a04d7f7a26cd76efd381a651f"
+  },
+  "reference_protocol": {
+    "path": "plan/smoke_v3.json",
+    "sha256": "e3cec8ea417edbea9b71a8cb493d6472f6aeea35e7f2610318006070064c2e46"
+  },
+  "runtime": "I8‴",
+  "amendment": {
+    "path": "amend/AMENDMENT_13_relay_direction.md",
+    "sha256": "c46c933d74ea24f88228d230be0b324e120a84e8cf8aa54631167485ff2a01b3"
+  }
+}

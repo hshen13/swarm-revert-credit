@@ -1,0 +1,12 @@
+{
+  "model": "qwen35_9b",
+  "dataset": "musique",
+  "provisional": false,
+  "problems": 200,
+  "mean_i0_tokens": 11.375,
+  "mean_i5_tokens": 1172.91,
+  "i0_completion_cap": 512,
+  "samples": 103,
+  "i0_source": "results/pilot/seed/qwen35_9b/musique/I0.json",
+  "i5_source": "results/pilot/seed/qwen35_9b/musique/I5_a.json"
+}

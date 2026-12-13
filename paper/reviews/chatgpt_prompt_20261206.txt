@@ -1,0 +1,21 @@
+You are reviewing the attached ACL Rolling Review submission (14 pages: an 8-page long paper, Limitations, references and an appendix). Act as a strict area chair who has read reviews from three expert reviewers: (R1) multi-agent LLM systems and efficient inference, (R2) reinforcement learning for language models and credit assignment, (R3) statistics and experimental design, plus (R4) a reference and novelty checker. Calibrate to the ACL/EMNLP main conference, where about one in four papers is accepted. Do not pad with praise. Read the whole PDF, appendix included, before writing.
+
+Produce the review in this order.
+
+1. Summary of what the paper claims, in five sentences or fewer.
+
+2. Scores on the ARR scale: Soundness (1-5), Excitement (1-5), Overall assessment (1-5, with the ARR meaning of the score you give), Reproducibility (1-5) and your Confidence (1-5).
+
+3. Claim-by-evidence audit. Go through every claim in the abstract, introduction, contributions and conclusion. For each, give the page, the claim, the evidence the paper offers (table, figure, appendix section, number of questions and runs), and a verdict: supported / partly supported / not supported / overstated. Check that every number in the abstract and introduction matches the tables and the appendix exactly; list every mismatch.
+
+4. Soundness of the experiments (R1, R3). Address at least: whether the reimplemented baselines are faithful and fairly tuned (equal optimizer steps, the compute cap, the runs that stopped early or ran out of memory); what information revert credit uses that the baselines do not (for example gold-answer aliases in the score, one extra prefill per card) and whether the comparison accounts for it; the size of the 50-question development set, the paired bootstrap, and whether any difference is over-read; the use of gold hop labels for analysis only; one base model and one task family; how the timing numbers were measured; and whether the sealed predictions are real tests or could have been fitted after the fact.
+
+5. Theory (R2). For each proposition (unbiasedness under closed reads, the signal-to-noise bound for centered outcome credit, the aliasing condition) and for the cumulative log-odds law used in the predictions: are the assumptions stated, is the proof correct, is the result non-trivial, and does the paper measure the quantity it predicts? Point out any step that is wrong, circular, or only a restatement of the definitions. Say how badly the closed-reads assumption is violated in practice and what that does to the claims.
+
+6. References and novelty (R4). Check every entry in the bibliography: does the paper exist with these authors, title, venue and year? List any that you cannot confirm. Then search the web for prior work that already does what each contribution claims (for example counterfactual or leave-one-out credit for multi-agent LLM training, difference rewards and COMA-style baselines, credit that reruns or rescores the team without an agent, training multi-agent LLM systems that share one model on one GPU). For each contribution give: already done / partly done / not found, with the two or three closest papers (title, venue, year, link) and what differs.
+
+7. Clarity and writing. Name the places where a reader would get lost, terms used before they are defined, figures and tables that do not support their captions, and sentences that read as machine-generated or padded.
+
+8. Action list, ranked. Split into (a) must fix for acceptance, (b) should fix, (c) minor. For each item give the location (page, section, table or figure), the problem, and a concrete fix. Mark each item as "text only" or "needs new experiments". For every new experiment, say whether it fits in about 48 GPU-hours on one 80 GB GPU with the paper's 9B base model, and which outcome would change your score.
+
+Be specific: cite page numbers, equation numbers, table numbers and the exact sentence when you criticize something.

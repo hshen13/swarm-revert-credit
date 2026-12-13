@@ -1,0 +1,3 @@
+Implemented Amendment 13’s relay runtime, backward credit, and I8″ timing control. All 65 CPU tests passed. The legacy verified chain was empty on all 50 saved Qwen O update‑4 rollouts.
+
+Qwen D0 is staged after pilot part 20 and A6. Stage D training has yet to start. Open protocol decisions are recorded as Q28–Q30 in [QUESTIONS.md](/workspace/arr_swarm/QUESTIONS.md). [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

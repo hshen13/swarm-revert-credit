@@ -1,0 +1,1 @@
+Round 113 confirmed that variance collection is closed and Stage 2B remains on hold under A49. No GPU work was eligible or launched. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

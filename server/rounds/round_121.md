@@ -1,0 +1,3 @@
+Implemented A60 for Arm L. Alias scoring now runs in a fresh eager vLLM process with prefix caching disabled. The training-side fallback requires agreement within 0.001 nats on 20 boards scored with the same adapter.
+
+All 85 focused CPU tests passed. GPU verification is pending. Arm L is staged after the active BL-MAGRPO run and appears beside BL-MaxRL in the [baseline report](/workspace/arr_swarm/BASELINES_REPORT.md). [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

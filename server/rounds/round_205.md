@@ -1,0 +1,1 @@
+A68 timing is complete and recorded in both reports. A49 holds Stage 2B because the required P-1 screens and P-5 R2 cost projections are incomplete. No GPU work is eligible. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,83 @@
+READOUT D0/a {
+ "A last on board after wave 1": 8,
+ "B   holder wrote NONE": 7,
+ "B   holder wrote other": 11,
+ "B   holder wrote right": 2,
+ "B filled by end": 2,
+ "B holder in wave-2 frontier": 20,
+ "B holder not in frontier (prev hop not on board)": 18,
+ "B holder not in frontier (prev hop on board)": 4,
+ "B missing after wave 1": 42,
+ "B prev hop on board (another reader)": 16,
+ "F first-hop holder wave 1: NONE": 12,
+ "F first-hop holder wave 1: other": 16,
+ "F first-hop holder wave 1: right": 22,
+ "F first-hop value on board after wave 1": 23,
+ "tasks": 50
+}
+READOUT D0/b {
+ "A last on board after wave 1": 21,
+ "B   holder wrote NONE": 1,
+ "B   holder wrote other": 11,
+ "B   holder wrote right": 6,
+ "B filled by end": 5,
+ "B holder in wave-2 frontier": 18,
+ "B holder not in frontier (prev hop not on board)": 9,
+ "B holder not in frontier (prev hop on board)": 2,
+ "B missing after wave 1": 29,
+ "B prev hop on board (another reader)": 12,
+ "F first-hop holder wave 1: NONE": 4,
+ "F first-hop holder wave 1: other": 17,
+ "F first-hop holder wave 1: right": 29,
+ "F first-hop value on board after wave 1": 29,
+ "tasks": 50
+}
+READOUT O/evaluation_4/ungated {
+ "A last on board after wave 1": 18,
+ "B   holder wrote NONE": 2,
+ "B   holder wrote other": 9,
+ "B   holder wrote right": 3,
+ "B filled by end": 3,
+ "B holder in wave-2 frontier": 14,
+ "B holder not in frontier (prev hop not on board)": 18,
+ "B missing after wave 1": 32,
+ "B prev hop on board (another reader)": 6,
+ "F first-hop holder wave 1: NONE": 21,
+ "F first-hop holder wave 1: other": 10,
+ "F first-hop holder wave 1: right": 19,
+ "F first-hop value on board after wave 1": 18,
+ "tasks": 50
+}
+READOUT OA/evaluation_4/ungated {
+ "A last on board after wave 1": 19,
+ "B   holder wrote NONE": 3,
+ "B   holder wrote other": 7,
+ "B   holder wrote right": 3,
+ "B filled by end": 4,
+ "B holder in wave-2 frontier": 13,
+ "B holder not in frontier (prev hop not on board)": 18,
+ "B missing after wave 1": 31,
+ "B prev hop on board (another reader)": 6,
+ "F first-hop holder wave 1: NONE": 20,
+ "F first-hop holder wave 1: other": 10,
+ "F first-hop holder wave 1: right": 20,
+ "F first-hop value on board after wave 1": 18,
+ "tasks": 50
+}
+READOUT GT/evaluation_4/ungated {
+ "A last on board after wave 1": 9,
+ "B   holder wrote NONE": 2,
+ "B   holder wrote other": 15,
+ "B   holder wrote right": 3,
+ "B filled by end": 4,
+ "B holder in wave-2 frontier": 20,
+ "B holder not in frontier (prev hop not on board)": 15,
+ "B holder not in frontier (prev hop on board)": 6,
+ "B missing after wave 1": 41,
+ "B prev hop on board (another reader)": 17,
+ "F first-hop holder wave 1: NONE": 10,
+ "F first-hop holder wave 1: other": 18,
+ "F first-hop holder wave 1: right": 22,
+ "F first-hop value on board after wave 1": 24,
+ "tasks": 50
+}

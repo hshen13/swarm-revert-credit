@@ -1,0 +1,60 @@
+% Section 4: the rule that is trained (arm S of Amendment 22). Source: amend_drafts/AMENDMENT_22_sync_removal_credit_training.md
+% section 2; hyperparameters from plan/train_v4pp.json (learning rate 2e-5, clip 0.2) and swarm/policy.py (LoRA r 16, alpha 32).
+Revert credit is computed by the runtime. The router's wake records give the consequences of each card
+(Proposition~\ref{prop:revert}), and its acceptance rule, through the synchronized score of Equation~\ref{eq:ssync},
+gives the value of a board. Every reader and answerer output of a rollout receives a credit computed from that rollout
+alone.
+
+\subsection{Credit for readers and the answerer}
+For every card $m$ posted in a rollout, the router's wake records give the cone $\cone(m)$ of
+Section~\ref{sec:setting}; removing it yields a board on which $m$ was never posted. The credit of $m$ is the resulting change in synchronized score,
+\begin{equation}\label{eq:revert}
+A_m=\ssync(B)-\ssync\bigl(B\setminus\cone(m)\bigr).
+\end{equation}
+A card written by a reader that a card outside the cone also woke therefore stays on the reverted board, since that
+card alone would have woken the reader. Every other reader output, a \texttt{NONE} or a rejected value, gets $A=0$: it changed nothing on the
+board, and Proposition~\ref{prop:revert} gives it zero credit without approximation. A card therefore earns credit by
+what its value lets the answerer conclude, directly or through the holders it wakes. A card that only distracts the
+answerer earns a negative credit, and a card that repeats information the board already holds earns little.
+
+The answerer is trained with the same score. Its final call receives
+\begin{equation}\label{eq:answerer}
+A=\mathbf{1}\bigl[\hat a\in\mathcal{A}(B)\bigr]-\ssync(B),
+\end{equation}
+where $\hat a$ is the parsed answer. The first term rewards an answer that is an alias and stands on the board as a card
+value, and $\ssync(B)$, the answerer's own probability of such an answer, is its baseline. Earlier answerer calls
+that asked for another wave get $A=0$.
+
+\subsection{Computing the score}
+$\ssync$ needs no sampling. For a board, the answerer prompt is rebuilt and each alias in $\mathcal{A}(B)$ is
+teacher-forced after \texttt{ANSWER:}, with the adapter that generated the rollout and no gradient. A rollout with $n$
+posted cards needs $n+1$ such prefills, all sharing the question prefix, and no new rollouts. Because the score is a
+probability, a card that raises the answerer's probability of the right answer from 0.6 to 0.9 earns 0.3 even when both
+boards would have been answered correctly; an outcome-based credit would give that card nothing.
+
+\subsection{Training on one GPU}
+Each update samples 16 training tasks with 4 rollouts each. The loss is the clipped token-ratio objective of
+PPO~\citep{arx170706347} with $\epsilon=0.2$ against the adapter that generated the rollouts, summed over completion
+tokens, weighted by the credit and divided by the 64 rollouts. Two passes over four minibatches split by task give 8
+AdamW steps per update. We use a learning rate of $2\times10^{-5}$, gradient clipping at 1.0, LoRA rank 16 with
+$\alpha=32$, and no KL term. Algorithm~\ref{alg:update} summarizes one update.
+
+\begin{figure}[t]
+\small
+\hrule\vspace{0.4em}
+\refstepcounter{algo}\label{alg:update}\textbf{Algorithm \thealgo}\quad One update with revert credit
+\vspace{0.3em}\hrule
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Run 4 rollouts on each of 16 tasks with the current adapter.
+\item Score each final board with $\ssync$.
+\item For each posted card $m$, remove $\cone(m)$, score the reverted board, and set $A_m$ by
+Equation~\ref{eq:revert}. Set $A=0$ for every other reader output.
+\item Credit the final answerer call by Equation~\ref{eq:answerer}.
+\item Take 8 clipped policy-gradient steps with AdamW.
+\end{enumerate}
+\hrule
+\end{figure}
+
+Revert credit uses no critic, no rubric judge, no role labels and no counterfactual rollouts. It uses the same
+annotation as an EM reward, the gold answer and its aliases, but returns the answerer's probability of an alias on the
+board instead of a sampled 0/1 outcome; the hop annotations of the dataset never enter training.

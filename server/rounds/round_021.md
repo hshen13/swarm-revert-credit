@@ -1,0 +1,3 @@
+Qwen P-1 resumed under the GPU lock after MuSiQue I3 exceeded its context window. I raised the T1 window from 16,384 to 40,960 tokens. The retry reuses completed rows and keeps the existing completion caps. All 16 swarm CPU tests passed. The I3 retry is still running.
+
+MuSiQue I2 scored 17.8% exact match on 200 development problems. Q14 and Q15 remain open. [Pilot report](/workspace/arr_swarm/PILOT_REPORT.md) · [Round state](/workspace/arr_swarm/STATE.md)

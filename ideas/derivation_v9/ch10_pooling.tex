@@ -1,0 +1,165 @@
+\chapter{同题多次采样：拼接与相关性修正}\label{ch:pooling}
+
+\begin{essence}
+把同一道题 $G$ 次 rollout 的输出并起来再倒推验证，通过率里的每个因子从 $p_j$ 变成 $\E[1-(1-\lambda_j)^G]$，不超过独立时的 $1-(1-p_j)^G$。
+最后一步能由机器执行时，跨 rollout 重组给出三值信号，$\Rsq\le A=\prod_{j\ne h}\Prob(C_j=1)$。
+\end{essence}
+
+\section{把几次 rollout 的黑板并起来}
+
+设同一道题有 $G$ 次 rollout，第 $g$ 次里角色 $j$ 的输出记作 $a_j^{(g)}$，它是否做对记作 $t_j^{(g)}$。并起来的黑板是这 $GH$ 条输出的全体。倒推验证的定义不变（定义~\ref{ch09:def:verify}），集合 $\mathcal{V}_h$ 从并起来的黑板里取。记 $C_j=\ind{\text{存在 } g \text{ 使 } t_j^{(g)}=1}$，称为角色 $j$ 被覆盖；记 $E_h^{(G)}=\prod_{j>h}C_j$。
+
+\begin{lemma}[并起来的黑板上的验证状态]\label{ch10:lem:status}
+在假设~\ref{ch09:assume:links} 下，对并起来的黑板，
+\[
+\mathcal{V}_h=\begin{cases}\{a_h^{(g)}:\ t_h^{(g)}=1\}, & E_h^{(G)}=1,\\ \emptyset, & E_h^{(G)}=0.\end{cases}
+\]
+因此第 $g$ 次里角色 $h$ 的输出的验证状态是 $\big(E_h^{(G)},\,t_h^{(g)}E_h^{(G)}\big)$ 的一一函数。
+\end{lemma}
+
+\begin{proof}
+从 $h=H$ 往前归纳。$\mathcal{V}_H$ 是角色 $H$ 的输出里值等于 $\gold$ 的那些，即做对的那些，而 $E_H^{(G)}=1$。设结论对 $h+1$ 成立。$\mathcal{V}_{h+1}$ 非空当且仅当 $E_{h+1}^{(G)}=1$ 且角色 $h+1$ 至少有一条做对的输出，即 $C_{h+1}E_{h+1}^{(G)}=E_h^{(G)}=1$。非空时它的每个元素都是角色 $h+1$ 的做对的输出，键都是 $v_h^{\star}$，所以 $\mathcal{V}_h$ 是角色 $h$ 的输出里值等于 $v_h^{\star}$ 的那些，即做对的那些。为空时 $\mathcal{V}_h$ 也为空。
+\end{proof}
+
+验证链可以在不同的 rollout 之间跳。两跳的题，第一次里第一个角色对、第二个错，第二次相反：两次都没有做对整道题，并起来以后两个角色各有一条被验证为对的输出。
+
+\begin{theorem}[独立 rollout 的拼接]\label{thm:pool}
+设 $G$ 次 rollout 相互独立，每次之内各角色独立，$t_j^{(g)}\sim\Bern(p_j)$，并且假设~\ref{ch09:assume:links} 成立。则对并起来的黑板，角色 $h$ 的任一条输出的验证信号是一条擦除信道，通过率为
+\[
+Q_h^{(G)}=\prod_{j>h}\big(1-(1-p_j)^G\big),
+\]
+该信号对 $t_h^{(g)}$ 的 $\Rsq$ 等于 $Q_h^{(G)}$。$G=1$ 时回到定理~\ref{thm:erasure}。
+\end{theorem}
+
+\begin{proof}
+由引理~\ref{ch10:lem:status}，信号是 $\big(E_h^{(G)},t_h^{(g)}E_h^{(G)}\big)$。$E_h^{(G)}$ 只依赖角色 $j>h$ 的输出，与 $t_h^{(g)}$ 独立。$\Prob(C_j=1)=1-(1-p_j)^G$，各角色独立，所以 $\Prob(E_h^{(G)}=1)=\prod_{j>h}\big(1-(1-p_j)^G\big)$。其余与定理~\ref{thm:erasure} 的证明相同，把 $E_h$ 换成 $E_h^{(G)}$。
+\end{proof}
+
+\section{同一道题的 rollout 并不独立}
+
+同一道题的各次 rollout 用同一种证据划分、同一段提示，不同的只有采样的随机数。一个 reader 能不能在自己那份证据里找到要的那句话，主要由题和证据决定（事实~\ref{fact:icc}、事实~\ref{fact:pool}）。
+
+\begin{assumption}[可交换的 rollout]\label{ch10:assume:exch}
+对每道题、每个角色 $j$，有一个落在 $[0,1]$ 里的随机变量 $\lambda_j$，表示这道题上这个角色的成功概率，$\E\lambda_j=p_j$。给定 $(\lambda_1,\dots,\lambda_H)$ 时，全部 $t_j^{(g)}$ 相互独立，$t_j^{(g)}\sim\Bern(\lambda_j)$。不同角色的 $\lambda_j$ 相互独立。
+\end{assumption}
+
+$\lambda_j$ 恒等于 $p_j$ 时是独立的情形；$\lambda_j$ 只取 $0$ 和 $1$ 时，同一道题的各次结果完全相同。
+
+\begin{theorem}[按相关性修正的拼接]\label{thm:frailty}
+在假设~\ref{ch10:assume:exch} 和假设~\ref{ch09:assume:links} 下，对并起来的黑板，角色 $h$ 的任一条输出的验证信号是擦除信道，通过率为
+\[
+Q_h^{(G)}=\prod_{j>h}\E\big[1-(1-\lambda_j)^G\big],
+\]
+并且
+\begin{enumerate}
+\item $Q_h^{(G)}\le\prod_{j>h}\big(1-(1-p_j)^G\big)$；$G\ge2$ 且每个 $p_j>0$（$j>h$）时，取等当且仅当每个 $\lambda_j$（$j>h$）几乎必然是常数；
+\item $Q_h^{(G)}$ 随 $G$ 单调不减，$G\to\infty$ 时趋于 $\prod_{j>h}\Prob(\lambda_j>0)$；
+\item 若 $\lambda_j\sim\BetaD(\alpha,\beta)$，则
+\[
+\E\big[1-(1-\lambda_j)^G\big]=1-\prod_{i=0}^{G-1}\frac{\beta+i}{\alpha+\beta+i}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+由引理~\ref{ch10:lem:status}，信号仍是 $\big(E_h^{(G)},t_h^{(g)}E_h^{(G)}\big)$。各角色的 $\lambda_j$ 独立，给定全部 $\lambda$ 时各 $t$ 独立，所以 $(\lambda_h,t_h^{(\cdot)})$ 与 $(\lambda_j,t_j^{(\cdot)})_{j>h}$ 独立，$E_h^{(G)}$ 与 $t_h^{(g)}$ 独立，信号是擦除信道。给定 $\lambda_j$，角色 $j$ 在 $G$ 次里都没做对的概率是 $(1-\lambda_j)^G$，所以 $\Prob(C_j=1)=\E[1-(1-\lambda_j)^G]$；不同角色的 $C_j$ 独立，通过率是这些因子的乘积。
+
+第 1 条。$u\mapsto(1-u)^G$ 在 $[0,1]$ 上凸，由 Jensen 不等式 $\E(1-\lambda_j)^G\ge(1-p_j)^G$。各因子都在 $[0,1]$ 内，逐个放大后乘积不减。$G\ge2$ 时函数严格凸，单个因子取等当且仅当 $\lambda_j$ 几乎必然是常数；每个 $p_j>0$ 时独立情形的各因子都为正，乘积取等就要求每个因子取等。
+
+第 2 条。$(1-\lambda_j)^G$ 随 $G$ 不增，极限是 $\ind{\lambda_j=0}$，由有界收敛定理 $\E(1-\lambda_j)^G\to\Prob(\lambda_j=0)$。
+
+第 3 条是命题~\ref{prop:betabin} 里 $\E[(1-\lambda)^G]$ 的式子。
+\end{proof}
+
+\begin{corollary}[两次 rollout 的覆盖率只由均值和组内相关决定]\label{ch10:cor:two}
+设角色 $j$ 的组内相关系数为 $\icc_j$，即 $\Var(\lambda_j)=\icc_j\,p_j(1-p_j)$。则对任何分布的 $\lambda_j$，
+\[
+\E\big[1-(1-\lambda_j)^2\big]=1-(1-p_j)^2-\icc_j\,p_j(1-p_j).
+\]
+\end{corollary}
+
+\begin{proof}
+$\E(1-\lambda_j)^2=(1-p_j)^2+\Var(\lambda_j)$。
+\end{proof}
+
+所以用均值和组内相关拟合出来的任何分布，在 $G=2$ 时的覆盖率都与数据一致；检验分布的形状要看 $G\ge3$。
+
+\begin{remark}[Beta 分布下的衰减速度]\label{ch10:rem:decay}
+第 3 条里没被覆盖的比例是 $\Gamma(\alpha+\beta)\Gamma(\beta+G)/\big(\Gamma(\beta)\Gamma(\alpha+\beta+G)\big)$，$G$ 大时按 $G^{-\alpha}$ 衰减；独立时是按 $(1-p_j)^G$ 指数衰减。$\alpha$ 小时把 $G$ 翻倍，没覆盖的比例只乘以 $2^{-\alpha}$。
+\end{remark}
+
+\begin{datacheck}
+用均值和组内相关两个矩做 Beta-二项拟合 \chk{S2}：最后一跳 $\BetaD(0.238,\,0.296)$，较前的跳 $\BetaD(0.260,\,0.200)$。定理~\ref{thm:frailty} 在 $G=4$ 给出 $0.604$ 和 $0.705$，实测和独立时的值见事实~\ref{fact:pool}。这是同一批数据上的拟合优度，不是样本外的检验（实测值的标准误约 $0.09$）；四次里上板次数的分布上，最后一跳的 $k=1$ 和 $k=2$ 两格拟合是 $3.7$ 和 $3.0$，测量是 $0$ 和 $6$ \meas{A10}。
+\end{datacheck}
+
+角色 $H-1$ 的输出在四次并起来的黑板上能被验证的概率因此至多约 $0.56$，再往前每一跳乘一个约 $0.71$ 的因子；链接损失（第~\ref{ch:erasure}~章）还没有计入。
+
+\begin{datacheck}
+“不同角色的因子相乘”在这批记录上不成立。按批次的跳数构成（两跳 $23$ 道、三跳 $8$ 道、四跳 $1$ 道）把各跳的覆盖率连乘，$G=1,2,4$ 时得到 $0.219$、$0.305$、$0.366$（手算，没有进核对脚本）；量到的“每一跳的事实都在并起来的黑板上”的比例是 $0.195$、$0.260$、$0.281$ \meas{A10}。开发题上方向相反（事实~\ref{fact:indephops}）。
+\end{datacheck}
+
+多采一次的增量见命题~\ref{prop:explore}，每题采几次见命题~\ref{prop:G}，换证据划分见第~\ref{ch:explore}~章。
+
+\paragraph{现有卡片格式下实际验证到多少。}定理~\ref{thm:frailty} 给的是理想链接下的通过率。用现有的链接规则（第~\ref{ch09:sec:data}~节）把四次 rollout 的卡片并起来验证，带标注事实的卡片多验证了 $5$ 张，不带的多验证了 $17$ 张（事实~\ref{fact:verify}）。新增验证里误判占多数，所以拼接要和带键字段的卡片格式一起用。
+
+\section{最后一步能由机器执行时：重组}
+
+设最后一步是机器可以执行的已知函数 $F$，把 $H$ 个角色的值映到最终答案，例如把几个中间量代入一段程序，或者把几个函数链接起来跑测试。并起来的黑板上每个角色有 $G$ 条输出。一个重组是一组下标 $(g_1,\dots,g_H)\in\{1,\dots,G\}^H$，它成功是指
+\[
+F\big(v(a_1^{(g_1)}),\dots,v(a_H^{(g_H)})\big)=\gold .
+\]
+
+\begin{assumption}[合成步骤是严格的与]\label{ch10:assume:and}
+每个角色有唯一的正确的值 $v_h^{\star}$，并且 $F(v_1,\dots,v_H)=\gold$ 当且仅当每个 $v_h=v_h^{\star}$。
+\end{assumption}
+
+\begin{proposition}[重组]\label{prop:recombine}
+在假设~\ref{ch10:assume:and} 下，设各角色独立（各次 rollout 独立，或假设~\ref{ch10:assume:exch}）：
+\begin{enumerate}
+\item 至少有一个重组成功，当且仅当每个角色都被覆盖。各次 rollout 独立、各角色独立时这个概率是 $\prod_{h=1}^{H}\big(1-(1-p_h)^G\big)$；在假设~\ref{ch10:assume:exch} 下是 $\prod_{h=1}^{H}\E[1-(1-\lambda_h)^G]$。它不小于“$G$ 次原始 rollout 里至少一次整条成功”的概率。
+\item 固定角色 $h$ 的一条输出 $a_h^{(g)}$，记 $p=p_h$，
+\[
+A=\prod_{j\ne h}\Prob(C_j=1),\qquad U=1-pA-(1-p)A\varrho ,
+\]
+其中 $\varrho$ 是这条输出做错时，角色 $h$ 的另外 $G-1$ 条输出里至少有一条做对的概率。这条输出出现在某个成功的重组里（验证为对），当且仅当 $t_h^{(g)}=1$ 且其余每个角色都被覆盖，概率是 $pA$。存在成功的重组而它不在任何一个里（验证为错），当且仅当 $t_h^{(g)}=0$、其余每个角色都被覆盖、并且角色 $h$ 在别的 rollout 里做对过，概率是 $(1-p)A\varrho$。其余情形没有任何成功的重组（未知），概率是 $U$。于是
+ \begin{itemize}
+ \item 只留“验证为对”一个比特时，$\Rsq=\odds(pA)/\odds(p)$；
+ \item 三值信号的 $\Rsq=A\big[(1-p)+\varrho\,p\big]+\dfrac{p(1-p)A^2(1-\varrho)^2}{U}$；
+ \item 三值信号的 $\Rsq$ 不超过 $A$；$0<p<1$、$A>0$ 时，等于 $A$ 当且仅当 $\varrho=1$ 或 $A=1$。$G=1$ 时 $\varrho=0$，两种信号的 $\Rsq$ 相同。
+ \end{itemize}
+ 各次 rollout 独立时 $\Prob(C_j=1)=1-(1-p_j)^G$，$\varrho=1-(1-p)^{G-1}$；在假设~\ref{ch10:assume:exch} 下 $\Prob(C_j=1)=\E[1-(1-\lambda_j)^G]$，$\varrho=1-\E[(1-\lambda_h)^G]/\E[1-\lambda_h]$。
+\item 穷举需要执行 $F$ 至多 $G^H$ 次。若 $F$ 是一条链，即第~\ref{ch:erasure}~章的设定，倒推验证只需要 $GH$ 次相等性判断。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+第 1 条。重组 $(g_1,\dots,g_H)$ 成功当且仅当对每个 $h$ 有 $t_h^{(g_h)}=1$；这样的下标组存在当且仅当每个 $C_h=1$。各角色的 $C_h$ 独立，概率相乘。若某一次原始 rollout 整条成功，则每个角色都被覆盖，所以前一个事件的概率不超过后一个。
+
+第 2 条。记 $E'_h=\prod_{j\ne h}C_j$，它只依赖其他角色，与角色 $h$ 的全部输出独立，$\Prob(E'_h=1)=A$。$a_h^{(g)}$ 在某个成功的重组里当且仅当 $t_h^{(g)}=1$ 且 $E'_h=1$：必要性由成功的定义，充分性是对每个 $j\ne h$ 取一个做对的下标、再取 $g_h=g$。概率是 $pA$。由第 1 条，存在成功的重组当且仅当 $E'_h=1$ 且 $C_h=1$，所以这条输出做错而仍有成功的重组的概率是 $(1-p)A\varrho$。假设~\ref{ch10:assume:exch} 下 $\varrho=1-\Prob(\text{角色 }h\text{ 的 }G\text{ 条全错})/\Prob(t_h^{(g)}=0)=1-\E[(1-\lambda_h)^G]/\E[1-\lambda_h]$，独立时就是 $1-(1-p)^{G-1}$。
+
+“验证为对”这个比特是 $t_h^{(g)}E'_h$，命题~\ref{prop:binary} 的计算把 $Q_h$ 换成 $A$ 后适用，得 $\Rsq=\odds(pA)/\odds(p)$。对三值信号，三种结果下 $t_h^{(g)}$ 的条件期望是 $1$、$0$ 和 $p(1-A)/U$，后者来自 $\Prob(t_h^{(g)}=1,\text{未知})=p(1-A)$。于是
+\[
+\Var\big(\E[t_h^{(g)}\mid\text{信号}]\big)=pA(1-p)^2+(1-p)A\varrho\,p^2+U\Big(\frac{p(1-A)}{U}-p\Big)^2 .
+\]
+由 $U=(1-A)+(1-p)A(1-\varrho)$，有 $p(1-A)/U-p=-p(1-p)A(1-\varrho)/U$，最后一项等于 $p^2(1-p)^2A^2(1-\varrho)^2/U$。除以 $p(1-p)$ 得所述的式子。再算
+\[
+A-\Rsq=Ap(1-\varrho)\Big[1-\frac{(1-p)A(1-\varrho)}{U}\Big]=\frac{Ap(1-\varrho)(1-A)}{U}\ \ge0 ,
+\]
+$0<p<1$、$A>0$ 时取等当且仅当 $\varrho=1$ 或 $A=1$。
+
+第 3 条。下标组共 $G^H$ 个，每个执行一次 $F$。对链，第 $H$ 层把 $G$ 条输出的值各与 $\gold$ 比较一次；第 $h<H$ 层由引理~\ref{ch10:lem:status}，$\mathcal{V}_{h+1}$ 非空时其中的键只有一个值 $v_h^{\star}$，每条输出比较一次。共 $H$ 层，每层 $G$ 次。
+\end{proof}
+
+第 2 条的两个闭式与精确枚举一致 \chk{S17}：七组 $(H,G,p)$ 上最大绝对差 $1.2\times10^{-15}$。$H=3$、$G=4$、各角色 $p=0.5$ 时，一个比特的 $\Rsq$ 是 $0.7840$，三值信号是 $0.8411$，$A=0.8789$。
+
+\begin{remark}[与链的差别，以及实际执行次数]
+这个信号不是擦除信道：$E'_h=1$ 而角色 $h$ 没有一条做对的输出时，也没有成功的重组，这条输出是错的却判不出来。沿链倒推时判定只看后面的角色（$\prod_{j>h}$），判对和判错同时得到；一般的合成步骤判对要等其余所有角色都被覆盖（$\prod_{j\ne h}$），判错还要等本角色在别的 rollout 里做对过。链上显式的键把前面的角色从连乘里拿掉。值相同的输出只需要执行一次，执行次数至多是各角色不同的值的个数的乘积；每个 reader 每道题四次里平均只有 $2.22$ 种不同的结果（事实~\ref{fact:icc}）。
+\end{remark}
+
+\begin{openitem}
+\begin{itemize}
+\item 四次的数据分不清 $\lambda_j$ 是恰好为 $0$ 还是接近 $0$；若有一部分恰好为 $0$，覆盖率的极限低于 $1$。
+\item 假设~\ref{ch10:assume:and} 没有在任何任务上核对过：等价写法需要归一化，两块都错却合成出标准答案的情形被忽略了。
+\item 数学题上最后一步是否允许调用程序执行还没有决定，命题~\ref{prop:recombine} 在那里能不能用取决于它。
+\end{itemize}
+\end{openitem}

@@ -1,0 +1,24 @@
+\chapter{补充推导}\label{app:proofs}
+
+正文引用而没有写出代数的只有一处，其余证明都在各章里。
+
+\section{第一个角色的两种估计量}
+
+记号同命题~\ref{prop:snr}：$g^{\mathrm{out}}=(Y-J)(t_h-p_h)$，$g^{\mathrm{ver}}=E_h\,(t_h-p_h)^{2}$，$p=p_h$，$Q=Q_h$。
+
+\begin{lemma}[第一个角色，最后一步不出错]\label{lem:appa:first}
+设 $h=1$，$s=1$。则两个估计量的均值相同，都是 $J(1-p)$，并且
+\[
+\Var\bigl(g^{\mathrm{ver}}\bigr)-\Var\bigl(g^{\mathrm{out}}\bigr)=-(1-p)\,J\,(2-3p)\,(p-J).
+\]
+$Q<1$ 时 $p>J$，所以倒推验证的估计量方差更小当且仅当 $p<2/3$。
+\end{lemma}
+
+\begin{proof}
+$h=1$，$s=1$ 时 $J=pQ$，命题~\ref{prop:snr} 的两个均值都是 $J(1-p)$，方差之差等于二阶矩之差。把 $Qp=J$ 代入命题的二阶矩：
+\begin{align*}
+\E\bigl(g^{\mathrm{ver}}\bigr)^{2}-\E\bigl(g^{\mathrm{out}}\bigr)^{2}
+&=J(1-p)\bigl[1-3p(1-p)\bigr]-J(1-p)\bigl[(1-p)-J(2-3p)\bigr]\\
+&=J(1-p)\bigl[-p(2-3p)+J(2-3p)\bigr].
+\end{align*}
+\end{proof}

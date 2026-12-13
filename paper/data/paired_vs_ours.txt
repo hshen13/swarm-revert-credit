@@ -1,0 +1,8 @@
+OURS vs MAGRPO8 EM: n=50 diff +0.160 [+0.020, +0.300] | OURS only right 11, MAGRPO8 only right 3
+OURS vs MAGRPO8 F1: n=50 diff +0.154 [+0.034, +0.276]
+OURS vs CCPO EM: n=50 diff +0.120 [-0.040, +0.280] | OURS only right 11, CCPO only right 5
+OURS vs CCPO F1: n=50 diff +0.092 [-0.054, +0.239]
+OURS vs SHARP4 EM: n=50 diff +0.100 [-0.040, +0.240] | OURS only right 9, SHARP4 only right 4
+OURS vs SHARP4 F1: n=50 diff +0.046 [-0.081, +0.167]
+OURS vs MAPPO EM: n=50 diff +0.220 [+0.060, +0.380] | OURS only right 15, MAPPO only right 4
+OURS vs MAPPO F1: n=50 diff +0.193 [+0.055, +0.333]

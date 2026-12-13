@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+source /workspace/arr_sd_shared/env.sh
+root=/workspace/arr_swarm
+cd "$root"
+export PYTHONPATH="$root/code" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+export XDG_CACHE_HOME="$root/code/.cache" VLLM_CACHE_ROOT="$root/code/.cache/vllm"
+export TRITON_CACHE_DIR="$root/code/.cache/triton" TORCHINDUCTOR_CACHE_DIR="$root/code/.cache/inductor"
+export TMPDIR="$root/code/.cache/tmp" VLLM_WORKER_MULTIPROC_METHOD=spawn HF_HUB_OFFLINE=1
+export VLLM_USE_FLASHINFER_SAMPLER=0 HF_HUB_DISABLE_XET=1
+python="$root/code/.venv/bin/python"
+cpu() { CUDA_VISIBLE_DEVICES='' "$python" -B "$@"; }
+
+[[ -s results/a26/E5a/summary.json && $(cat queue/a26_e5a.exit) == 0 ]]
+[[ -s amend/A26_TRAINING_PREDICTIONS.md.REGISTERED_AT ]]
+(cd amend && sha256sum -c AMENDMENT_26_expected_consequence_credit.md.sha256 A26_TRAINING_PREDICTIONS.md.sha256)
+if cpu -m swarm.ours_a26_train completed; then exit 0; fi
+bash queue/a26_e5a.sh ready || exit 75
+remaining=$(cpu -m swarm.ours_a26_train remaining)
+(( remaining > 30 )) || exit 125
+(( remaining <= 7180 )) || remaining=7180
+export SWARM_A22_LINK_SECONDS=$remaining
+repo=$(cpu -m swarm.ours_v4_stage_a cached-model-spec qwen35_9b --value-only)
+[[ -n "$repo" ]]
+mkdir -p "$TMPDIR"
+bash queue/a26_e5a.sh ready || exit 75
+MAX_TRIES=1 bash /workspace/arr_sd_shared/fetch_then_run.sh "$repo" \
+    timeout -k 15s "${remaining}s" "$python" -u -B -m swarm.ours_a26_train cell

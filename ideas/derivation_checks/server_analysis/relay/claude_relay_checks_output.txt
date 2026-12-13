@@ -1,0 +1,168 @@
+===== S: claude_relay_stats.py
+{
+ "dev50 static": {
+  "counts": {
+   "hops=4": 8,
+   "shares with final alias: 1": 42,
+   "first title in question": 27,
+   "first key in question": 40,
+   "link k->k+1 contains": 77,
+   "links": 83,
+   "all links contain": 45,
+   "items": 50,
+   "hops=2": 25,
+   "shares with final alias: 3": 5,
+   "hops=3": 17,
+   "shares with final alias: 2": 3
+  },
+  "qshares": {
+   "mean": 0.76,
+   "median": 1.0,
+   "max": 4,
+   "n": 50
+  },
+  "match_shares": {
+   "mean": 2.6626506024096384,
+   "median": 2,
+   "max": 8,
+   "n": 83
+  },
+  "spurious_matches": {
+   "mean": 1.7228915662650603,
+   "median": 1,
+   "max": 7,
+   "n": 83
+  }
+ },
+ "train pool static": {
+  "counts": {
+   "no annotation": 128
+  }
+ },
+ "O4 dev rollouts": {
+  "counts": {
+   "tasks": 50,
+   "missing last hop after wave 1": 31,
+   "  last holder matched at wave 2": 24,
+   "  previous hop value on board": 21,
+   "  previous hop value on board and last holder matched": 18,
+   "  last holder wave-1 posted": 26,
+   "  last holder ran later": 31,
+   "  waves run": 70,
+   "  last holder wave-1 value_equals_key": 4,
+   "last hop on board after wave 1": 19,
+   "  last holder wave-1 sentence_not_located": 1
+  },
+  "matched readers after wave 1": {
+   "mean": 5.9,
+   "median": 5.5,
+   "max": 15
+  }
+ },
+ "U0 dev rollouts": {
+  "counts": {
+   "tasks": 50,
+   "missing last hop after wave 1": 43,
+   "  last holder matched at wave 2": 22,
+   "  previous hop value on board": 20,
+   "  previous hop value on board and last holder matched": 12,
+   "  last holder wave-1 posted": 14,
+   "  last holder ran later": 42,
+   "  waves run": 117,
+   "  last holder wave-1 value_equals_key": 5,
+   "  last holder wave-1 sentence_not_located": 21,
+   "last hop on board after wave 1": 7,
+   "  last holder wave-1 none": 3
+  },
+  "matched readers after wave 1": {
+   "mean": 3.22,
+   "median": 2.0,
+   "max": 14
+  }
+ }
+}
+===== S: claude_chain_dir.py
+O4 {
+ "backward none-role readers": 219,
+ "backward none-role readers holding a gold paragraph": 9,
+ "backward verified: first": 9,
+ "backward verified: last": 19,
+ "backward verified: middle": 5,
+ "backward verified: no gold fact": 28,
+ "registered chain length sum": 0,
+ "registered verified: last": 19,
+ "registered verified: middle": 1,
+ "registered verified: no gold fact": 10,
+ "tasks": 50,
+ "tasks registered chain nonempty": 0,
+ "tasks with alias card": 20
+}
+U0 {
+ "backward none-role readers": 85,
+ "backward none-role readers holding a gold paragraph": 3,
+ "backward verified: first": 3,
+ "backward verified: last": 5,
+ "backward verified: no gold fact": 10,
+ "registered chain length sum": 0,
+ "registered verified: last": 5,
+ "registered verified: no gold fact": 6,
+ "tasks": 50,
+ "tasks registered chain nonempty": 0,
+ "tasks with alias card": 8
+}
+===== S: claude_title_link.py
+{"gold links": 83, "link in text": 77, "link in title": 41, "title in prev answer": 19}
+O4 {"text: bridge-credited first": 9, "text: bridge-credited middle": 4, "text: bridge-credited no gold fact": 22, "title: bridge-credited first": 6, "title: bridge-credited middle": 2, "title: bridge-credited no gold fact": 3}
+U0 {"text: bridge-credited first": 3, "text: bridge-credited no gold fact": 5, "title: bridge-credited first": 3, "title: bridge-credited no gold fact": 1}
+===== S: claude_stop.py
+O4 {
+ "wave 2 last-hop off board asked": 27,
+ "wave 2 last-hop off board stopped": 18,
+ "wave 2 last-hop off board stopped EM": 1.0,
+ "wave 2 last-hop off board stopped forced": 0,
+ "wave 2 last-hop on board asked": 23,
+ "wave 2 last-hop on board stopped": 20,
+ "wave 2 last-hop on board stopped EM": 13.0,
+ "wave 2 last-hop on board stopped forced": 0,
+ "wave 3 last-hop off board asked": 8,
+ "wave 3 last-hop off board stopped": 8,
+ "wave 3 last-hop off board stopped EM": 1.0,
+ "wave 3 last-hop off board stopped forced": 8,
+ "wave 3 last-hop on board asked": 4,
+ "wave 3 last-hop on board stopped": 3,
+ "wave 3 last-hop on board stopped EM": 2.0,
+ "wave 3 last-hop on board stopped forced": 2,
+ "wave 4 last-hop on board asked": 1,
+ "wave 4 last-hop on board stopped": 0,
+ "wave 4 last-hop on board stopped forced": 0,
+ "wave 5 last-hop on board asked": 1,
+ "wave 5 last-hop on board stopped": 1,
+ "wave 5 last-hop on board stopped EM": 0.0,
+ "wave 5 last-hop on board stopped forced": 1
+}
+U0 {
+ "wave 2 last-hop off board asked": 43,
+ "wave 2 last-hop off board stopped": 20,
+ "wave 2 last-hop off board stopped EM": 1.0,
+ "wave 2 last-hop off board stopped forced": 1,
+ "wave 2 last-hop on board asked": 7,
+ "wave 2 last-hop on board stopped": 5,
+ "wave 2 last-hop on board stopped EM": 4.0,
+ "wave 2 last-hop on board stopped forced": 0,
+ "wave 3 last-hop off board asked": 22,
+ "wave 3 last-hop off board stopped": 15,
+ "wave 3 last-hop off board stopped EM": 1.0,
+ "wave 3 last-hop off board stopped forced": 11,
+ "wave 3 last-hop on board asked": 3,
+ "wave 3 last-hop on board stopped": 3,
+ "wave 3 last-hop on board stopped EM": 3.0,
+ "wave 3 last-hop on board stopped forced": 2,
+ "wave 4 last-hop off board asked": 7,
+ "wave 4 last-hop off board stopped": 5,
+ "wave 4 last-hop off board stopped EM": 0.0,
+ "wave 4 last-hop off board stopped forced": 4,
+ "wave 5 last-hop off board asked": 2,
+ "wave 5 last-hop off board stopped": 2,
+ "wave 5 last-hop off board stopped EM": 1.0,
+ "wave 5 last-hop off board stopped forced": 2
+}

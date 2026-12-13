@@ -1,0 +1,5 @@
+At width 16, Qwen I8 scored 9/50 exact match in 1.86 seconds per task on average. Gemma scored 0/50. Across both widths, Qwen parsed 86.5% of reader outputs and failed the 90% training gate. Gemma passed at 96.5%. A4 yielded zero matched pairs, leaving Gemma’s runtime-gate threshold unmeasured. [I8 smoke report](/workspace/arr_swarm/SMOKE_V4_REPORT.md) · [Q23–Q24](/workspace/arr_swarm/QUESTIONS.md#q23--amendment-11-stage-c-qwen-parse-gate)
+
+All 24 CPU tests passed. A redundant Qwen model load added 79 GPU-lock seconds and preserved all 128 saved rollouts. The pilot report includes the new APPS rows. [Pilot report](/workspace/arr_swarm/PILOT_REPORT.md)
+
+Gemma A5 is running. The detached chain runs Stage B replay next, skips Qwen Stage C under the parse gate, and resumes pilot part 20. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,82 @@
+../results/train_a22/qwen35_9b/S
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.432  sentence 0.122  other 0.412  NONE 0.034  | tasks with constant EM 13/16  EM 25/64
+  u3: holder outputs 144  exact 0.535  sentence 0.083  other 0.306  NONE 0.076  | tasks with constant EM 10/16  EM 27/64
+  u4: holder outputs 140  exact 0.557  sentence 0.129  other 0.314  NONE 0.000  | tasks with constant EM 12/16  EM 35/64
+  u5: holder outputs 144  exact 0.639  sentence 0.000  other 0.306  NONE 0.056  | tasks with constant EM 15/16  EM 37/64
+  u6: holder outputs 136  exact 0.574  sentence 0.007  other 0.368  NONE 0.051  | tasks with constant EM 10/16  EM 25/64
+  u7: holder outputs 136  exact 0.596  sentence 0.059  other 0.287  NONE 0.059  | tasks with constant EM 11/16  EM 30/64
+  u8: holder outputs 156  exact 0.340  sentence 0.000  other 0.660  NONE 0.000  | tasks with constant EM 14/16  EM 23/64
+../results/train_a22/qwen35_9b/BL-MAGRPO-8
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.284  sentence 0.216  other 0.446  NONE 0.054  | tasks with constant EM 9/16  EM 29/64
+  u3: holder outputs 144  exact 0.375  sentence 0.160  other 0.347  NONE 0.118  | tasks with constant EM 13/16  EM 26/64
+  u4: holder outputs 140  exact 0.357  sentence 0.271  other 0.350  NONE 0.021  | tasks with constant EM 10/16  EM 22/64
+  u5: holder outputs 144  exact 0.340  sentence 0.181  other 0.389  NONE 0.090  | tasks with constant EM 7/16  EM 23/64
+  u6: holder outputs 136  exact 0.279  sentence 0.140  other 0.507  NONE 0.074  | tasks with constant EM 12/16  EM 17/64
+  u7: holder outputs 136  exact 0.375  sentence 0.169  other 0.404  NONE 0.051  | tasks with constant EM 11/16  EM 33/64
+  u8: holder outputs 156  exact 0.288  sentence 0.147  other 0.519  NONE 0.045  | tasks with constant EM 12/16  EM 20/64
+../results/train_a24/qwen35_9b/BL-CCPO
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.392  sentence 0.155  other 0.385  NONE 0.068  | tasks with constant EM 10/16  EM 21/64
+  u3: holder outputs 144  exact 0.451  sentence 0.097  other 0.333  NONE 0.118  | tasks with constant EM 11/16  EM 29/64
+  u4: holder outputs 140  exact 0.493  sentence 0.136  other 0.343  NONE 0.029  | tasks with constant EM 12/16  EM 33/64
+  u5: holder outputs 144  exact 0.486  sentence 0.042  other 0.382  NONE 0.090  | tasks with constant EM 12/16  EM 37/64
+  u6: holder outputs 136  exact 0.360  sentence 0.096  other 0.426  NONE 0.118  | tasks with constant EM 12/16  EM 14/64
+  u7: holder outputs 136  exact 0.449  sentence 0.088  other 0.360  NONE 0.103  | tasks with constant EM 10/16  EM 32/64
+  u8: holder outputs 156  exact 0.346  sentence 0.103  other 0.481  NONE 0.071  | tasks with constant EM 14/16  EM 23/64
+../results/train_a24/qwen35_9b/BL-SHARP
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.365  sentence 0.162  other 0.405  NONE 0.068  | tasks with constant EM 10/16  EM 26/64
+  u3: holder outputs 144  exact 0.458  sentence 0.153  other 0.319  NONE 0.069  | tasks with constant EM 9/16  EM 29/64
+  u4: holder outputs 140  exact 0.421  sentence 0.221  other 0.336  NONE 0.021  | tasks with constant EM 11/16  EM 25/64
+  u5: holder outputs 144  exact 0.514  sentence 0.069  other 0.375  NONE 0.042  | tasks with constant EM 9/16  EM 36/64
+  u6: holder outputs 136  exact 0.434  sentence 0.066  other 0.478  NONE 0.022  | tasks with constant EM 11/16  EM 19/64
+../results/train_a24/qwen35_9b/BL-MaxRL
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.304  sentence 0.209  other 0.426  NONE 0.061  | tasks with constant EM 8/16  EM 27/64
+  u3: holder outputs 144  exact 0.403  sentence 0.125  other 0.361  NONE 0.111  | tasks with constant EM 12/16  EM 26/64
+  u4: holder outputs 140  exact 0.371  sentence 0.243  other 0.357  NONE 0.029  | tasks with constant EM 10/16  EM 25/64
+  u5: holder outputs 144  exact 0.347  sentence 0.167  other 0.410  NONE 0.076  | tasks with constant EM 9/16  EM 25/64
+  u6: holder outputs 136  exact 0.316  sentence 0.103  other 0.515  NONE 0.066  | tasks with constant EM 12/16  EM 14/64
+  u7: holder outputs 136  exact 0.397  sentence 0.140  other 0.390  NONE 0.074  | tasks with constant EM 11/16  EM 32/64
+  u8: holder outputs 156  exact 0.295  sentence 0.141  other 0.526  NONE 0.038  | tasks with constant EM 13/16  EM 18/64
+../results/train_a24/qwen35_9b/BL-DrMAS-r2
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.250  sentence 0.223  other 0.318  NONE 0.209  | tasks with constant EM 10/16  EM 21/64
+  u3: holder outputs 144  exact 0.340  sentence 0.139  other 0.299  NONE 0.222  | tasks with constant EM 12/16  EM 25/64
+  u4: holder outputs 140  exact 0.314  sentence 0.257  other 0.307  NONE 0.121  | tasks with constant EM 11/16  EM 24/64
+  u5: holder outputs 144  exact 0.292  sentence 0.174  other 0.354  NONE 0.181  | tasks with constant EM 7/16  EM 25/64
+  u6: holder outputs 136  exact 0.257  sentence 0.103  other 0.456  NONE 0.184  | tasks with constant EM 12/16  EM 16/64
+  u7: holder outputs 136  exact 0.316  sentence 0.140  other 0.338  NONE 0.206  | tasks with constant EM 10/16  EM 27/64
+  u8: holder outputs 156  exact 0.276  sentence 0.147  other 0.378  NONE 0.199  | tasks with constant EM 12/16  EM 16/64
+../results/train_a24/qwen35_9b/BL-MAPPO
+  u1: holder outputs 147  exact 0.327  sentence 0.143  other 0.381  NONE 0.150  | tasks with constant EM 64/64  EM 23/64
+  u2: holder outputs 147  exact 0.367  sentence 0.143  other 0.299  NONE 0.190  | tasks with constant EM 64/64  EM 23/64
+  u3: holder outputs 147  exact 0.313  sentence 0.156  other 0.333  NONE 0.197  | tasks with constant EM 64/64  EM 21/64
+  u4: holder outputs 147  exact 0.279  sentence 0.224  other 0.340  NONE 0.156  | tasks with constant EM 64/64  EM 23/64
+  u5: holder outputs 143  exact 0.266  sentence 0.147  other 0.455  NONE 0.133  | tasks with constant EM 64/64  EM 21/64
+  u6: holder outputs 143  exact 0.287  sentence 0.126  other 0.434  NONE 0.154  | tasks with constant EM 64/64  EM 25/64
+  u7: holder outputs 143  exact 0.322  sentence 0.133  other 0.406  NONE 0.140  | tasks with constant EM 64/64  EM 23/64
+  u8: holder outputs 143  exact 0.266  sentence 0.161  other 0.427  NONE 0.147  | tasks with constant EM 64/64  EM 22/64
+../results/train_a24/qwen35_9b/BL-COSAC
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.365  sentence 0.176  other 0.392  NONE 0.068  | tasks with constant EM 10/16  EM 22/64
+  u3: holder outputs 144  exact 0.396  sentence 0.097  other 0.347  NONE 0.160  | tasks with constant EM 14/16  EM 24/64
+  u4: holder outputs 140  exact 0.407  sentence 0.171  other 0.343  NONE 0.079  | tasks with constant EM 12/16  EM 27/64
+../results/train_a24/qwen35_9b/BL-ATGRPO-8
+  u1: holder outputs 147  exact 0.320  sentence 0.136  other 0.388  NONE 0.156  | tasks with constant EM 64/64  EM 24/64
+  u2: holder outputs 147  exact 0.367  sentence 0.136  other 0.313  NONE 0.184  | tasks with constant EM 64/64  EM 25/64
+  u3: holder outputs 147  exact 0.327  sentence 0.122  other 0.327  NONE 0.224  | tasks with constant EM 64/64  EM 23/64
+  u4: holder outputs 147  exact 0.306  sentence 0.177  other 0.347  NONE 0.170  | tasks with constant EM 64/64  EM 32/64
+  u5: holder outputs 143  exact 0.350  sentence 0.105  other 0.392  NONE 0.154  | tasks with constant EM 64/64  EM 24/64
+  u6: holder outputs 143  exact 0.357  sentence 0.098  other 0.399  NONE 0.147  | tasks with constant EM 64/64  EM 31/64
+../results/train_a24/qwen35_9b/BL-LEAD-8
+  u1: holder outputs 156  exact 0.340  sentence 0.141  other 0.301  NONE 0.218  | tasks with constant EM 12/16  EM 25/64
+  u2: holder outputs 148  exact 0.304  sentence 0.236  other 0.419  NONE 0.041  | tasks with constant EM 9/16  EM 26/64
+  u3: holder outputs 144  exact 0.389  sentence 0.160  other 0.340  NONE 0.111  | tasks with constant EM 13/16  EM 25/64
+  u4: holder outputs 140  exact 0.321  sentence 0.279  other 0.343  NONE 0.057  | tasks with constant EM 9/16  EM 22/64
+  u5: holder outputs 144  exact 0.319  sentence 0.188  other 0.354  NONE 0.139  | tasks with constant EM 7/16  EM 25/64
+  u6: holder outputs 136  exact 0.265  sentence 0.125  other 0.478  NONE 0.132  | tasks with constant EM 12/16  EM 15/64
+  u7: holder outputs 136  exact 0.338  sentence 0.140  other 0.382  NONE 0.140  | tasks with constant EM 11/16  EM 32/64
+  u8: holder outputs 156  exact 0.276  sentence 0.186  other 0.468  NONE 0.071  | tasks with constant EM 14/16  EM 21/64

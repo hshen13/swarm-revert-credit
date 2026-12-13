@@ -1,0 +1,63 @@
+% Section 2: the swarm, its notation, and what the logged runs show.
+\paragraph{Structure.} A task is a question $x$ with evidence paragraphs and a gold final answer $a^\star$. The paragraphs
+are dealt into $K$ shares, one per reader. All readers use one policy $\pi_\theta$, a base model with one LoRA adapter.
+The run proceeds in waves. In wave $w$ every reader sees the question, its own share and the board as it stood when the
+wave began, and writes one card or \texttt{NONE}. A machine check, with no model call, decides which cards are posted.
+From the second wave on, a frozen answerer reads the board in the same batch and either answers or asks for another
+wave; after $W_{\max}=4$ waves it must answer. The outcome $Y\in\{0,1\}$ is exact match with $a^\star$.
+
+Because the outputs of a wave are sampled together, they are independent given the history $\mathcal{H}_w$ at the start
+of the wave:
+\begin{equation}\label{eq:wave}
+\Pr(a_1,\dots,a_b\mid\mathcal{H}_w)=\prod_{i=1}^{b}\pi_\theta(a_i\mid o_i).
+\end{equation}
+So any function of $\mathcal{H}_w$ and of the other outputs of the same wave is a valid baseline for output $i$
+(Appendix~\ref{app:proofs}). In a sequential multi-agent system this is not true, because a later agent reads the
+earlier one.
+
+\paragraph{Roles and the success rate.} A task needs $H$ pieces, here the hops of a multi-hop question. Let $t_h$ indicate
+that the piece of role $h$ reaches the board, $p_h=\Pr(t_h=1)$, and let $s$ be the chance that the answerer is right when
+every needed piece is there. If roles succeed independently within a task,
+\begin{equation}\label{eq:product}
+J_x=s_x\prod_{h\in\mathcal{N}}p_{h,x},\qquad
+\nabla_\theta\log J_x=\nabla_\theta\log s_x+\sum_{h\in\mathcal{N}}\frac{\nabla_\theta p_{h,x}}{p_{h,x}},
+\end{equation}
+where $\mathcal{N}$ is the set of roles the answer actually uses. The objective splits into one term per role with
+weight $1/p_h$: the weakest role counts most.
+
+\paragraph{What the logged runs show.} Table~\ref{tab:facts} summarises the untrained swarm on fifty development questions
+of MuSiQue~\citep{arx210800573}. Three facts
+fix the rest of the paper.
+\begin{enumerate}
+\item \emph{One card decides.} Only the last hop is in $\mathcal{N}$: the success rate equals the chance that the
+last-hop card is on the board times the chance that the answerer picks it, $J=p_H\cdot s$, with no measurable effect of
+the earlier hops.
+\item \emph{That card is written blind.} It is first posted in the first wave, before any card is visible, in
+\pending{15 of 18} and \pending{20 of 20} tasks. Readers almost never write after reading an earlier card.
+\item \emph{The team outcome carries little signal.} Four rollouts of one training task agree with each other
+(intraclass correlation \pending{0.65} for the last-hop card, \pending{0.53} for the outcome); \pending{22 of 32} groups of
+four have identical outcomes and give a group baseline nothing to compare.
+\end{enumerate}
+The first two facts mean that in this structure the only target that matters can be built from the gold answer, and
+no reinforcement learning is needed for it. Reinforcement learning has a job only when a later reader writes after
+reading an earlier card. Section~\ref{sec:method} builds that structure and derives the update for it.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+ & Qwen3.5-9B & Gemma-4-12B \\
+\midrule
+EM, one agent (default) & \pending{0.46} & \pending{0.52} \\
+EM, swarm, $K=16$ & \pending{0.22} & \pending{0.24} \\
+last-hop card on board, $p_H$ & \pending{0.36} & \pending{0.40} \\
+EM given it is on board, $s$ & \pending{0.61} & \pending{0.60} \\
+EM given it is not & \pending{0.00} & \pending{0.00} \\
+first posted in wave 1 & \pending{15/18} & \pending{20/20} \\
+groups with identical outcomes & \pending{22/32} & -- \\
+\bottomrule
+\end{tabular}
+\caption{The untrained swarm in the quoted-card structure on fifty development questions. The success rate is the
+product of two rates, and the card that matters is written before any other card can be read.}
+\label{tab:facts}
+\end{table}

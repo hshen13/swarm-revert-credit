@@ -1,0 +1,3 @@
+Staged Amendment 26 E5a. All 32 targeted CPU tests passed, and a dry run checked the credit calculation across all 512 saved rollouts. E5a is waiting for the reproduction job to release the shared GPU. [STATE.md](/workspace/arr_swarm/STATE.md)
+
+The CPU check found 284 of 512 rollouts below the registered 0.001 credit threshold. Exactly 274 had zero credit. The threshold count falls outside Y1’s registered baseline tolerance.

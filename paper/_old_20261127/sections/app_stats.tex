@@ -1,0 +1,111 @@
+% sections/app_stats.tex  (Appendix G)
+% STUB. Procedures are fixed by the design (sections 6, 11 and 12) and ARR_PIPELINE.md 4.1 rule 6; values are filled
+% from the analysis code and prereg/. FILL = an item that comes from the code, prereg/ or a result JSON.
+
+\section{Statistics}
+\label{app:stats}
+
+\subsection{Intervals}
+\label{app:stats-intervals}
+Every interval is a \CILevel{} percentile interval from a cluster bootstrap over problems with \BootN{} resamples.
+All samples, posts and continuations of a problem stay together in a resample.
+Comparisons between two arms use the paired difference on the same resamples, and one resampling plan with a fixed
+generator seed serves every arm of a base and task.
+% FILL G.1.1  the generator seed and the script that draws the plan.
+% FILL G.1.2  how training seeds enter: resample problems inside each seed, then average over seeds.
+% FILL G.1.3  the interval of the relative gain: the ratio is computed inside each resample.
+% DECISION for the author: the best baseline is the maximum over several arms. Selecting it inside each resample
+%   keeps the interval honest about that selection; selecting it once on the point estimates does not.
+\pending{generator seed; treatment of training seeds; interval of the relative gain}
+
+\subsection{Multiple Comparisons}
+\label{app:stats-holm}
+Comparisons of \ours{} against several baselines on one base and task form one family, corrected with the Holm
+procedure.
+% FILL G.2.1  the families: which named baselines enter, per base and task.
+% FILL G.2.2  the test behind each p-value (paired bootstrap or sign-flip) and the handling of ties.
+\pending{families and tests}
+
+\subsection{Comparison Groups}
+\label{app:stats-groups}
+A comparison group holds posts written from one identical prompt.
+With empty private suffixes, the group of a post is its round.
+When private suffixes differ, as in the first round of split-evidence question answering, the group is formed over the
+$G$ episodes of the problem at the same agent slot.
+A group with fewer than two posts uses a running mean per round and agent slot as its baseline.
+% FILL G.3.1  which rounds of which tasks use each grouping, under the chosen evidence placement.
+% FILL G.3.2  the running mean: window and initialization.
+% FILL G.3.3  group sizes after the board filter, and the count of groups that fall back to the running mean.
+\pending{grouping per task and round; running-mean settings; fallback counts}
+
+\subsection{Noise Floor of the Fork Path}
+\label{app:stats-noise}
+A continuation that re-feeds a prefix can differ from one that resumes the live cached states \citep{arx260615621}.
+The check repeats the branch that keeps a post twice with the same seeds and once with new seeds.
+It reports the share of final answers that differ and the distribution of a contribution computed as the branch minus
+its own repeat.
+Every contribution estimate in the paper is read against this floor.
+% FILL G.4.1  number of posts in the check, per base and task.
+% FILL G.4.2  share of differing answers with the same seeds and with new seeds.
+% FILL G.4.3  distribution of the self-difference, and the threshold used when a contribution is called zero.
+\pending{size of the check; disagreement shares; self-difference distribution}
+
+\subsection{Out-of-Reach Sets}
+\label{app:stats-reach}
+% FILL G.5.1  size of the out-of-reach set per base and test set, with the sample count m that defines it.
+% FILL G.5.2  the time stamp or hash that fixes each set before any trained model is scored.
+% FILL G.5.3  interval of the solved share: bootstrap over the problems of the set.
+\pending{set sizes; registration of the sets; intervals}
+
+\subsection{Seeds}
+\label{app:stats-seeds}
+Training uses \SeedsMain{} seeds on Qwen3.5-9B and \SeedsOther{} seed on the other bases.
+Every generated sample has its own sampling seed, and one fixed seed defines the split of each task.
+% FILL G.6.0  the split seed (\SplitSeed in design.tex). It reads like a date, so print it in a table of seeds or
+%             point to the code; the house rule keeps year-like numbers out of the prose.
+% FILL G.6.1  the training seeds; what a seed controls (adapter initialization, problem order, sampling).
+% FILL G.6.2  mean and standard deviation over seeds for every arm with several seeds.
+\pending{seed values and per-seed results}
+
+\subsection{Speed and Cost Measurements}
+\label{app:stats-speed}
+The five engine configurations add one mechanism at a time.
+$E_0$ sends one request at a time with the prefix cache off, and $E_1$ sends a round as one concurrent batch.
+The prefix cache is on in $E_2$, under the private-first layout of the baseline, and $E_3$ adds the shared-first
+layout.
+In $E_4$ the judge calls and continuations are also batched on shared prefixes.
+Each speed value is the mean of \SpeedRepeats{} repeats on the same problems.
+The cost of a training arm is measured over \CostEpisodes{} episodes and \CostUpdates{} updates; for methods whose
+papers give each agent its own weights, the memory of $N$ sets of weights is also computed.
+% Ablation factors that left the main text for space (design section 7, 11.1 and 12): N (\AblNGrid), R (\AblRGrid),
+% board length (\SpeedLGrid), post cap (\PostCapGrid); judge (base or Qwen3.8-27B); rho_cf (\AblCfGrid); K (\AblKGrid);
+% reward terms (outcome alone, calibrated score alone, both, measured contribution used directly); which calls are
+% trained (shared adapter, orchestrator alone, one adapter per role); scope of advantage normalization (round, global,
+% per role with role suffixes); posts trained on (all, or the \TopAdvShare{} with the largest advantages); update
+% interval (\UpdateGrid{} episodes); communication (Blackboard against Isolated Blackboard); evidence placement.
+% The author's Appendix E table lists them with results.
+% FILL G.7.1  what the clock includes (prefill, generation, judge calls, continuations) and excludes (model load).
+% FILL G.7.2  warm-up before timing; the state of the prefix cache at the start of a repeat.
+% FILL G.7.3  how the hardware constants F and B of Section 3.6 are measured, and the values of P, l, d, W and kappa
+%             for each base (for the mixture-of-experts base: weights of the routed experts and full weights).
+% FILL G.7.4  spread over repeats; cached prompt tokens per request under each engine configuration.
+% FILL G.7.5  the cost table of the training arms: how GPU time is split into generation, judging, reruns, training
+%             and adapter reloads, and how a post with a learning signal is counted.
+\pending{clock definition; warm-up; measured constants per base; spread over repeats; cost accounting}
+
+\subsection{Decision Rules Fixed Before the Runs}
+\label{app:stats-rules}
+The post cap of a task is the smallest of \PostCapGrid{} tokens for which fewer than \PostCutMax{} of the posts of
+Qwen3.5-9B are cut on development problems, and it is the same for all bases and engine configurations.
+The learning rate is chosen from $\LRGrid$ by the development accuracy of the team-reward arm on Qwen3.5-9B and
+question answering.
+The comparison of engine configurations uses $N=\SpeedN$ agents on \SpeedProblems{} questions.
+% The pre-registered criteria live in prereg/ and are reported in Appendix A. This subsection points there and lists
+% the rules that the statistics implement. The author decides how the registered thresholds are worded.
+% FILL G.8.1  rubric selection rule (reference-free candidates, cost cap, bits per post, tie to the cheaper rubric).
+% FILL G.8.2  evidence placement rule (tolerance of \PlacementTol{} points on development accuracy).
+% FILL G.8.3  task admission rule (accuracy of the base between \SeedLow{} and \SeedHigh{}) and the fallback task.
+% FILL G.8.4  post cap rule and the sample count m of the token-matched vote.
+% FILL G.8.5  the registered criteria for speed, quality and rubric selection, copied from the locked plan.
+% FILL G.8.6  amendments 01 and 02 and any later one, each with version, time stamp and reason.
+\pending{registered rules and amendments, from the locked plan}

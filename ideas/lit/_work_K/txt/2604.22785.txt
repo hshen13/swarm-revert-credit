@@ -1,0 +1,2309 @@
+ 
+ Marginal-Contribution Policy Gradients under Filtered Feedback for Multi-Agent LLMs 
+ Skip to main content 
+ Report GitHub Issue
+ × 
+ Title: 
+ Content selection saved. Describe the issue below:
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Contents 
+ Reading mode 
+ Colour theme 
+ Abstract 
+ 1 Introduction 
+ 2 Related Work 
+ Credit under shared rewards. 
+ Baselines and variance. 
+ Multi-agent LLM systems. 
+ 3 Mechanisms, Filtered Feedback, and Classical Failures 
+ Notation. 
+ Training signals and allocation rules. 
+ 3.1 Routed Systems 
+ Example: two routed agents. 
+ 4 Marginal Contribution 
+ Evaluation rules. 
+ 5 Valid Training Signals 
+ Variance. 
+ 6 Learning Marginal Contributions 
+ 6.1 Learning Removal Contributions under Routing 
+ Dropping the propensity correction of the baseline. 
+ 7 Experiments 
+ Setup. 
+ 7.1 Gradient noise of each signal 
+ The removal estimate is noisy where the decomposition says. 
+ Removing that division gives a signal quieter than shared reward. 
+ Limits. 
+ 7.2 Training 
+ Three agents. 
+ Nine agents: design. 
+ Nine agents: results. 
+ Exact checks. 
+ 8 Conclusion 
+ References 
+ A Safety and Alignment 
+ B Optimal Allocation of Counterfactual Evaluations 
+ C Proofs of Main Results 
+ C.1 Proof of Proposition  
+ C.2 Proof of Theorem 
+ C.3 Proof of Proposition  
+ C.4 Proof of Proposition  
+ C.5 Proof of Lemma  
+ C.6 Proof of Corollary  
+ C.7 Proof of Proposition  
+ C.8 Proof of Lemma  
+ C.9 Proof of Proposition  
+ C.10 Proof of Corollary  
+ C.11 Proof of Corollary  
+ C.12 Proof of Corollary  
+ C.13 Proof of Theorems  and  
+ D Refinements of Theorem  
+ E Doubly Robust Routing Details 
+ F Signals that Use All Completions of a Prompt 
+ Setting. 
+ Proof of Corollary  . 
+ The noise of DR against the noise of the hybrid signal. 
+ G Implementation Details 
+ Agents and prompts. 
+ Router and outcome model. 
+ Actor update. 
+ Evaluation. 
+ Seeds and pairing. 
+ Gradient-noise measurement. 
+ Length calibration. 
+ Confirmation cells. 
+ Score of the sampling distribution. 
+ Training in the plain update. 
+ Second dataset. 
+ Theorem  on logged slates. 
+ Compute. 
+ H Toy Routed System 
+ Learning curves. 
+ I Additional Experimental Results 
+ J Nine-Agent Teams 
+ Registration. 
+ Team. 
+ Router and signals. 
+ Update and outcome. 
+ Learning rates and the test. 
+ Results of the test. 
+ Best rate for each signal. 
+ Noise before and during training. 
+ Other routers and parameter groups. 
+ Checks and cost. 
+ License: CC BY 4.0
+arXiv:2604.22785v3 [cs.LG] 14 Nov 2026
+ Marginal-Contribution Policy Gradients under Filtered Feedback for Multi-Agent LLMs
+ Elai Ben-Gal
+ Affiliation:  Department of Mathematics
+ Affiliation:  Stanford University
+ Email:  bengal@stanford.edu 
+ Yunjin Tong
+ Affiliation:  Graduate School of Business
+ Affiliation:  Stanford University
+ Email:  yjtong@stanford.edu 
+ Abstract
+ We develop a unified treatment of credit assignment for RL training in multi-agent LLM systems. In these systems, several agents produce outputs, a mechanism such as a router deploys one, and only that output is rewarded. How should each agent learn from this one reward? Giving every agent the shared reward follows the right gradient but is noisy, because each agent’s update carries every other agent’s luck. We prove that rewarding only the selected agent (winner-take-all) is biased: it maximizes the agent’s own expected reward from being selected, and the bias equals the reward it takes from its competitors. Between the two lie contribution signals, which subtract from the reward a baseline that ignores the agent’s own output. We prove that once agents interact, an agent’s contribution must depend on which other agents are present; that contribution signals keep the system’s gradient, so they can help only by lowering noise; and that their noise splits into three terms, which determine when one beats shared reward. We show how to learn contributions from ordinary training data and, under routing, how to estimate them without extra generation. On GSM8K with Llama-3.2-3B agents, measured gradient noise matches these predictions and shows how to fix a noisy estimator. In pre-registered training with nine agents, a contribution signal learns faster than shared reward ( $p=7.5\cdot 10^{-5}$ ) and tolerates twice the learning rate.
+ 1 Introduction
+ Many LLM systems are multi-agent: several agents generate outputs, and a mechanism selects, combines, or filters them into one deployed answer. In routed systems, agents compete: each proposes a candidate and a router deploys one. In collaborative systems, agents hold roles, such as planner, solver, and critic, and build the output together. Section  3 models both with one object: a planner–solver–critic pipeline is a chain of layers with one agent each, and a router pool is one layer of parallel agents. Such systems are used because diverse or specialized models together can answer better or more cheaply than one model ( 1 , 2 , 3 ) ; once a system is deployed, each agent should be trained for its part in it, from the reward the system receives. Only the deployed output is rewarded, so under reinforcement learning each agent’s policy gradient sees filtered feedback : a reward on the system’s output, not on the agent’s own action.
+ Two simple training rules are common. Shared reward gives every agent the deployed reward $G$ . It follows the system gradient, but it is noisy: agent $i$ ’s update also carries the variation caused by every other agent and by the mechanism. Winner-take-all gives $G$ only to the agent whose candidate was deployed. It is biased: it performs exact gradient ascent on the agent’s own expected reward from being selected, not on system performance, and the bias equals the return the agent displaces from its competitors (Theorem  1 ).
+ Between these two rules lies a family of contribution signals : subtract from $G$ a baseline that does not depend on the agent’s own output. Every such signal has the same expected gradient as shared reward (Lemma  1 ), so its only purpose is lower variance. Using one well requires three answers: what it means for an agent to contribute ( attribution ), which contributions filtered feedback can identify ( identification ), and when a contribution signal beats shared reward ( variance ). Our contributions are:
+ 1. 
+ Two failures. The reward’s distribution alone cannot identify contribution (Proposition  1 ). Winner-take-all ascends private utility, with bias equal to the displaced competitor return (Theorem  1 ).
+ 2. 
+ Attribution. Once agents interact, no single number per agent can split every group’s value (Proposition  2 ). Requiring contributions to add up along every order of adding agents makes them unique for a given valuation (Proposition  3 ); the valuation, retention or removal, is a modeling choice.
+ 3. 
+ Variance. Every retention contribution, and the leave-one-out removal contribution, is a valid training signal (Corollaries  1 and  2 ). For every signal of the form reward minus a baseline that does not read the agent’s own output, the gradient variance is an irreducible term plus a baseline-mismatch term plus a noise term (Proposition  4 ).
+ 4. 
+ Identification. At the population level, masked regression identifies retention contributions from training data (Lemma  2 ). Under routing, propensity weighting identifies removal contributions without extra generation, and the estimate stays gradient-correct (Corollaries  3 and  4 ). Theorem  2 (Appendix  B ) allocates exact counterfactual evaluations when error levels are known.
+ 5. 
+ Experiments. On routed GSM8K, measured gradient noise follows the decomposition, which locates why the removal estimate is noisy and gives a quieter signal (Corollary  5 ). With nine agents, a removal signal learns faster than shared reward and tolerates larger learning rates; with three, training separates no signal (Section  7 ).
+ Roadmap. Section  3 defines the system and its two failures; Section  4 takes the value of each group of agents and returns each agent’s contribution; Section  5 says which contributions are valid training signals and how noisy each is; Section  6 learns contributions from logged training data; Section  7 tests the predictions.
+ 2 Related Work
+ Credit under shared rewards.
+ That a system-level reward need not reveal individual contribution, and that allocating it to agents can misalign private incentives, are classical observations ( 4 , 5 , 6 ) . Multi-agent RL uses counterfactual signals, such as COMA, difference rewards, and action-dependent baselines, that remove teammate variation while preserving the team policy gradient ( 7 , 8 , 9 ) ; Lemma  1 is the corresponding condition here. Cooperative game theory attributes value through marginal contributions and scalar summaries such as the Shapley value ( 10 , 11 , 12 ) . We show that once agents interact, contribution must depend on which other agents are present; the Shapley value is one average of these contributions.
+ Baselines and variance.
+ For a single policy, the variance-optimal baseline weights the reward by the squared score norm ( 13 , 14 ) ; Proposition  4 (ii) states it for baselines that may read other agents’ outputs, as do factorized and optimal multi-agent baselines ( 8 , 15 ) ; whether such a baseline lowers variance in practice is empirical ( 16 ) . The hybrid signal ( 21 ) adds a Q-Prop-type control variate ( 17 , 18 ) to a model-based difference reward ( 19 , 20 ) . RLOO and GRPO use the other samples of the same prompt as the baseline ( 21 , 22 , 23 ) ; without GRPO’s standardization ( 24 ) this is our shared-reward signal.
+ Multi-agent LLM systems.
+ Debate, mixture-of-agents, and learned routers combine LLMs at inference time ( 1 , 2 , 3 ) . Recent training methods obtain counterfactual credit through fixed-context replay, agent-removal rollouts, shared-prefix comparisons, or router–expert signals ( 25 , 26 , 27 , 28 ) . We address what precedes any estimator: which counterfactual is valid for training, which one the feedback identifies ( 29 ) , and when a valid signal lowers variance.
+ 3 Mechanisms, Filtered Feedback, and Classical Failures
+ The theory applies to any system of differentiable stochastic policies composed by a mechanism and trained by policy gradients. LLMs make it necessary: their action spaces are too large to marginalize, and their counterfactual rollouts are expensive.
+ Notation.
+ Random variables and population-level scalars are uppercase; realizations and
+deterministic functions are lowercase; estimators carry a hat; mechanism randomness $\xi$ is the exception.
+ A system consists of agents arranged in layers $\ell\in\{1,\ldots,L\}$ , a mechanism $M$ that maps their actions to one deployed output, and a scalar reward on that output. The mechanism thus produces filtered feedback : the reward attaches to the deployed output, and what it reveals about any agent’s action is determined by $M$ . At layer $\ell$ , the agents $N_{\ell}=\{1,\dots,K_{\ell}\}$ 
+observe the history $H_{\ell}$ , which contains the prompt and all outputs of
+earlier layers, and act conditionally independently: agent $i$ samples
+ $A_{\ell}^{(i)}\sim\pi_{\theta_{i}}(\cdot\mid H_{\ell})$ , so that
+ $\mathbb{P}_{\theta}\left(A_{\ell}^{(N_{\ell})}=a^{(N_{\ell})}\mid H_{\ell}=h\right)=\prod_{i\in N_{\ell}}\pi_{\theta_{i}}\left(a^{(i)}\mid h\right).$ 
+ (1) 
+ The factorization holds within a layer only. Across layers, agents interact through the history: a planner–solver–critic pipeline is a chain of singleton layers, and a routing or voting pool is one layer of parallel agents that do not see one another. Parallel solvers followed by an editor are two layers.
+ $H_{1}$ 
+ $\pi_{\theta_{2}}$ 
+ $\pi_{\theta_{1}}$ $\vdots$ 
+ $\pi_{\theta_{K_{1}}}$ 
+ $H_{2}$ 
+ $A_{1}^{(1)}$ 
+ $A_{1}^{(K_{1})}$ 
+ $\pi_{\theta_{1}}$ 
+ $\pi_{\theta_{2}}$ $\vdots$ 
+ $\pi_{\theta_{K_{2}}}$ 
+ $H_{3}$ 
+ $\cdots$ 
+ $M$ 
+ $\xi$ $Y$ 
+ $G$ 
+ $X_{i}$ 
+ layer $1$ 
+ layer $2$ 
+ Figure 1: Agents act in layers, conditionally independently given the
+history $H_{\ell}$ ; the mechanism $M$ deploys one output $Y$ , which alone
+is rewarded. Each agent receives a training signal $X_{i}$ (dashed): $X_{i}=G$ under shared reward, $X_{i}=\alpha_{i}G$ under an allocation rule. 
+ Let $A=(A_{\ell}^{(N_{\ell})})_{\ell=1}^{L}$ collect all actions. The mechanism deploys
+ $Y=M(H_{1},A,\xi)$ ,
+where $H_{1}$ is the prompt and $\xi$ is mechanism randomness, and the system receives the bounded reward $G=r(H_{1},Y)$ , with objective
+ $J_{\mathrm{sys}}(\theta)=\mathbb{E}_{\theta}[G]$ .
+For $i\in N_{\ell}$ , the score is
+ $\Psi_{i}=\nabla_{\theta_{i}}\log\pi_{\theta_{i}}(A_{\ell}^{(i)}\mid H_{\ell})$ . Throughout, each policy is differentiable, $\mathbb{E}\left\lVert\Psi_{i}\right\rVert^{2}<\infty$ , and gradients may be interchanged with expectations. All gradient identities are on-policy, and all proofs are in the appendix.
+ Training signals and allocation rules.
+ A training rule returns to each agent $i$ a scalar training signal $X_{i}$ , and agent $i$ updates along $\Psi_{i}X_{i}$ . We call $X_{i}$ gradient-correct if $\mathbb{E}[\Psi_{i}X_{i}]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ . Shared reward sets $X_{i}=G$ for every agent; it is gradient-correct by the score-function identity. An allocation rule instead splits the reward into shares $X_{i}=\alpha_{i}G$ , with $\alpha_{i}(H_{1},A,\xi)\in[0,1]$ and $\sum_{i}\alpha_{i}=1$ , and defines agent $i$ ’s private utility $U_{i}(\theta)=\mathbb{E}_{\theta}[\alpha_{i}G]$ , so that $J_{\mathrm{sys}}=\sum_{i}U_{i}$ . We use allocation rules only to analyze winner-take-all (Section  3.1 ); training signals need not sum to $G$ across agents.
+ We first ask what the reward alone reveals. The quantity ( 2 ) below measures how much agent 1’s realized action moves the expected reward; any notion of contribution must separate an agent that determines the reward from one that never affects it.
+ Proposition 1 (The reward’s law does not identify contribution) . 
+ There exist two systems with identical agent policies and identical deployed-reward distributions such that 
+ $\mathbb{E}[G\mid H,A^{(1)}]-\mathbb{E}[G\mid H]$ 
+ (2) 
+ is nonconstant in one and vanishes almost surely in the other. Thus the reward distribution alone does not identify this contribution quantity. The construction embeds in any system with at least two agents, in the same or different layers. 
+ The proposition concerns the law of $G$ alone: data pairing each reward with the agents’ actions identify ( 2 ) (Lemma  2 ).
+ 3.1 Routed Systems
+ A routed system has a single layer of parallel agents $N=\{1,\dots,K\}$ . Given their actions $A^{(1:K)}$ , the mechanism draws $I\sim p(\cdot\mid H,A^{(1:K)})$ and deploys $Y=A^{(I)}$ . We consider softmax routing with uniform exploration,
+ $p_{j}=(1-\epsilon)\,\frac{e^{s(H,A^{(j)})/\tau}}{\sum_{k=1}^{K}e^{s(H,A^{(k)})/\tau}}+\frac{\epsilon}{K},$ 
+ (3) 
+ where $s$ scores each candidate, $\tau>0$ is a temperature, and
+ $\epsilon\in[0,1]$ mixes in uniform exploration. With
+ $R^{(j)}:=r(H,A^{(j)})$ , the deployed reward is
+ $G=R^{(I)}$ .
+ Winner-take-all is the allocation rule
+ $\alpha_{i}=\mathbf{1}_{\{I=i\}}$ : it trains only the selected agent, and $U_{i}=\mathbb{E}[\mathbf{1}_{\{I=i\}}G]$ . Define the competitors’ expected return and its conditional means
+ $D_{i}:=\sum_{j\neq i}p_{j}R^{(j)},\qquad d_{i}(H,A^{(i)}):=\mathbb{E}[D_{i}\mid H,A^{(i)}],\qquad\bar{d}_{i}(H):=\mathbb{E}\left[D_{i}\mid H\right],$ 
+ so that $d_{i}-\bar{d}_{i}$ measures how much agent $i$ ’s output moves its competitors’ return. Raising its own selection probability necessarily lowers theirs.
+ Example: two routed agents.
+ Fix a prompt and two answers with rewards $R^{(1)},R^{(2)}\in\{0,1\}$ ; the router deploys agent 1’s answer with probability $0.8$ and agent 2’s with $0.2$ . Shared reward pays each agent $G$ , with mean $0.8R^{(1)}+0.2R^{(2)}$ ; winner-take-all pays agent 1 only when it is deployed, $0.8R^{(1)}$ on average. Agent 1’s removal contribution is the drop in expected reward when agent 1 is removed and agent 2 is deployed for sure; the return it displaces is what agent 2 loses, $0.8R^{(2)}$ :
+ $(R^{(1)},R^{(2)})$ 
+ shared reward (mean) 
+ winner-take-all pays agent 1 
+ agent 1’s contribution 
+ displaced return 
+ $(1,1)$ 
+ 1.0 
+ 0.8 
+ 0 
+ 0.8 
+ $(1,0)$ 
+ 0.8 
+ 0.8 
+ 0.8 
+ 0 
+ $(0,1)$ 
+ 0.2 
+ 0 
+ $-0.8$ 
+ 0.8 
+ In every row winner-take-all pays agent 1 its contribution plus the return it displaces. When both answers are correct, agent 1 adds nothing, yet winner-take-all pays it $0.8$ : it pays for being selected, not for contributing. Theorem  1 is the gradient form of this identity.
+ Theorem 1 (Winner-take-all bias is displaced return) . 
+ Fix $i$ and suppose the router depends on $\theta_{i}$ only through the
+candidates. Then 
+ $\mathbb{E}\left[\mathbf{1}_{\{I=i\}}\Psi_{i}G\right]=\nabla_{\theta_{i}}U_{i},$ 
+ (4) 
+ so the winner-take-all update performs exact gradient ascent on private
+utility, and its bias for the system gradient,
+ $b_{i}:=\mathbb{E}[\mathbf{1}_{\{I=i\}}\Psi_{i}G]-\nabla_{\theta_{i}}J_{\mathrm{sys}}$ , satisfies 
+ $b_{i}=-\nabla_{\theta_{i}}\sum_{j\neq i}U_{j}=-\mathbb{E}\left[\Psi_{i}\left(d_{i}(H,A^{(i)})-\bar{d}_{i}(H)\right)\right].$ 
+ (5) 
+ In particular, $b_{i}=0$ if and only if $d_{i}(H,A^{(i)})-\bar{d}_{i}(H)$ is $L^{2}$ -orthogonal to every coordinate of $\Psi_{i}$ . Two score-free conditions also suffice. The bias vanishes if agent $i$ ’s output carries no information about the displaced return, $\mathbb{E}[D_{i}\mid H,A^{(i)}]=\mathbb{E}[D_{i}\mid H]$ . Under ( 1 ), it also vanishes if the router is candidate-blind for agent $i$ : no $p_{j}$ , $j\neq i$ , changes as $A^{(i)}$ varies with $(H,A^{(-i)})$ fixed. 
+ A router that ignores the candidates has $b_{i}=0$ ; one that rates them displaces return.
+ 4 Marginal Contribution
+ We now ask what a contribution is. Rather than propose a formula, we state the properties a contribution must have and let them determine it. From here on we fix one layer and drop its index: $N=\{1,\dots,K\}$ are its agents, $H$ is its history, $A^{(S)}$ collects the outputs of the agents in $S\subseteq N$ , and $G$ is still the terminal reward, after all later layers. Consider a set function $v:2^{N}\to\mathbb{R}$ that assigns a value to each group; $v(S)$ includes value that exists only through interactions inside $S$ . An evaluation rule, defined below, makes $v$ concrete.
+ Suppose first that each agent $i$ has one number $\Delta_{i}$ , whatever other agents are present. We require totality : $\sum_{i\in S}\Delta_{i}=v(S)$ for every $S\subseteq N$ , so every group’s value splits into its members’ contributions. Totality forces $v(\varnothing)=0$ and $\Delta_{i}=v(\{i\})$ , and it implies nullity : an agent with $v(S\cup\{i\})=v(S)$ for every $S$ gets $\Delta_{i}=0$ .
+ Proposition 2 (Scalar credit exists only without interaction) . 
+ For any $v:2^{N}\to\mathbb{R}$ with $v(\varnothing)=0$ , the following are equivalent:
+(i) scalars $\{\Delta_{i}\}_{i\in N}$ satisfying totality exist;
+(ii) agents never interact: for all distinct $i,j\in N$ and $S\subseteq N\setminus\{i,j\}$ , 
+ $v(S\cup\{i,j\})-v(S\cup\{i\})=v(S\cup\{j\})-v(S);$ 
+ (6) 
+ (iii) $v$ is additive: $v(S)=\sum_{i\in S}v(\{i\})$ for every $S\subseteq N$ .
+Then the scalars are unique: $\Delta_{i}=v(\{i\})$ . 
+ One number per agent therefore cannot account for interaction (Remark  1 gives a two-agent example). We let an agent’s contribution depend on its background : $\Delta_{i\mid S}$ is agent $i$ ’s contribution when the agents in $S\subseteq N\setminus\{i\}$ are already present. A group can be built by adding its members in any order. Ordered totality requires that along every order the contributions add up to the group’s value: for every $S=\{i_{1},\dots,i_{m}\}$ and every ordering of its members,
+ $\sum_{t=1}^{m}\Delta_{i_{t}\mid\{i_{1},\dots,i_{t-1}\}}=v(S)$ .
+ Proposition 3 (Set-conditioned contribution is unique) . 
+ For any $v:2^{N}\to\mathbb{R}$ with $v(\varnothing)=0$ , ordered totality
+determines the contributions uniquely: 
+ $\Delta_{i\mid S}=v(S\cup\{i\})-v(S)\qquad\text{for every }i\in N,\ S\subseteq N\setminus\{i\},$ 
+ and conversely these value differences satisfy ordered totality for every
+such $v$ . 
+ We call $\{\Delta_{i\mid S}:i\in N,\ S\subseteq N\setminus\{i\}\}$ the contribution field . Its variation across backgrounds is how interaction appears, and it collapses to one number per agent exactly when $v$ is additive. Uniqueness holds for a given $v$ ; which valuation to use is a modeling choice, made below. Proposition  2 limits representing every group’s value by fixed numbers, not training signals: the Shapley value averages $\Delta_{i\mid S}$ over uniformly random orders ( 10 ) , its weights sum to one, and it is therefore gradient-correct whenever every entry it averages is (Corollary  1 ).
+ Evaluation rules.
+ An evaluation rule $\rho$ specifies a counterfactual experiment that, given $H$ and the realized outputs $A^{(S)}$ of a background $S$ , produces a terminal reward $G^{\rho}_{S}$ , possibly using fresh randomness. Let $q^{\rho}(S):=\mathbb{E}[G^{\rho}_{S}\mid H,A^{(S)}]$ and
+ $v^{\rho}(S):=q^{\rho}(S)-q^{\rho}(\varnothing),\qquad\Delta^{\rho}_{i\mid S}:=v^{\rho}(S\cup\{i\})-v^{\rho}(S)=q^{\rho}(S\cup\{i\})-q^{\rho}(S);$ 
+ (7) 
+ the centering gives $v^{\rho}(\varnothing)=0$ and cancels from every contribution. Under the retention rule, omitted agents are averaged under their current policies:
+ $q^{\mathrm{ret}}(S):=\mathbb{E}\left[G\mid H,A^{(S)}\right],$ 
+ (8) 
+ so agent $i$ ’s contribution at the empty background is ( 2 ). Under the removal rule, omitted agents are deleted and the reduced system is run with the outputs in $S$ held fixed, giving $q^{\mathrm{rem}}(S)$ whenever the reduced system is well defined. Retention is defined for every system, including pipelines that stop working when an intermediate agent is deleted. Removal is defined when the reduced system still runs, as for a router over the remaining candidates. Every retention entry is a valid training signal, while under removal only the leave-one-out entry $\Delta^{\mathrm{rem}}_{i\mid N\setminus\{i\}}$ is guaranteed to be (Section  5 ).
+ In the example of Section  3.1 , removal gives the contributions in its table, $\Delta^{\mathrm{rem}}_{1}=0.8(R^{(1)}-R^{(2)})$ ; retention keeps agent 2’s answer and redraws agent 1’s, so $\Delta^{\mathrm{ret}}_{1\mid\{2\}}$ compares agent 1’s answer with its average.
+ 5 Valid Training Signals
+ Which entries of the contribution field are gradient-correct training signals? The answer rests on one lemma: which changes to the reward leave an agent’s expected policy gradient unchanged.
+ Lemma 1 (Baseline invariance) . 
+ Fix $i\in N$ and let a baseline $B_{i}$ be any square-integrable random variable
+satisfying 
+ $\mathbb{E}[B_{i}\mid H,A^{(i)}]=\mathbb{E}\left[B_{i}\mid H\right].$ 
+ (9) 
+ Then 
+ $\mathbb{E}\left[\Psi_{i}\left(G-B_{i}\right)\right]=\nabla_{\theta_{i}}J_{\mathrm{sys}}.$ 
+ (10) 
+ The baseline may also depend on a randomly sampled variable $S$ , provided $S\perp A^{(i)}\mid H$ and
+ $\mathbb{E}[B_{i}(S)\mid H,A^{(i)},S]=\mathbb{E}\left[B_{i}(S)\mid H,S\right];$ 
+for example, $S$ may be a randomly sampled background. 
+ Not every entry of a contribution field is gradient-correct. Under removal, both endpoints of an entry evaluate systems with agents deleted, and their difference need not recover the factual gradient; the exception is the leave-one-out entry, whose upper endpoint is the factual system (Corollary  2 ).
+ Corollary 1 (Every entry of the retention field is a valid signal) . 
+ Under the retention rule, for every
+ $S\subseteq N\setminus\{i\}$ , fixed or drawn conditionally
+independently of $A^{(i)}$ given $H$ , 
+ $\mathbb{E}\left[\Psi_{i}\,\Delta^{\mathrm{ret}}_{i\mid S}\right]=\mathbb{E}\left[\Psi_{i}\left(G-q^{\mathrm{ret}}(S)\right)\right]=\nabla_{\theta_{i}}J_{\mathrm{sys}}.$ 
+ (11) 
+ Moreover, $\mathbb{E}[G-q^{\mathrm{ret}}(S)\mid H,A^{(S\cup\{i\})}]=\Delta^{\mathrm{ret}}_{i\mid S}$ , so the residual $G-q^{\mathrm{ret}}(S)$ is unbiased for the contribution.
+ Variance.
+ Since every valid signal has the same expected gradient, a contribution signal can help only by lowering variance. In words, part (iii) below says that the gradient noise of any signal of the form reward minus a baseline plus zero-mean noise has three parts: a floor that no such signal removes, the distance of its baseline from the best one, and the noise its estimate adds. Part (i) concerns the reward’s variance; parts (ii)–(iii) concern the gradient’s, which training uses. Write $\omega_{i}:=\left\lVert\Psi_{i}\right\rVert^{2}$ and $\bar{\omega}_{i}:=\mathbb{E}[\omega_{i}\mid H]$ , and for $T\subseteq N\setminus\{i\}$ let
+ $B^{\star}_{T}:=\mathbb{E}[\omega_{i}G\mid H,A^{(T)}]/\bar{\omega}_{i}$ 
+on $\{\bar{\omega}_{i}>0\}$ (and $0$ elsewhere): the expected reward given $A^{(T)}$ , weighted by the squared score norm ( 13 ) .
+ Proposition 4 (Reward variance and gradient variance) . 
+ Fix $i\in N$ . 
+ (i) 
+ For nested backgrounds $S\subseteq T\subseteq N$ ,
+ $\mathbb{E}[\mathrm{Var}(G\mid H,A^{(T)})]\leq\mathbb{E}[\mathrm{Var}(G\mid H,A^{(S)})]$ . 
+ (ii) 
+ Best baseline. Let $T\subseteq N\setminus\{i\}$ . For every bounded baseline $B$ that is a function of $(H,A^{(T)})$ , 
+ $\operatorname{tr}\operatorname{Cov}\left(\Psi_{i}(G-B)\right)=\operatorname{tr}\operatorname{Cov}\left(\Psi_{i}(G-B^{\star}_{T})\right)+\mathbb{E}\left[\bar{\omega}_{i}\left(B-B^{\star}_{T}\right)^{2}\right].$ 
+ (12) 
+ Hence $B^{\star}_{T}$ is the best such baseline, the best attainable variance does not increase as $T$ grows, and the retention baseline $q^{\mathrm{ret}}(T)$ is best if and only if $\operatorname{Cov}(\omega_{i},G\mid H,A^{(T)})=0$ almost surely on $\{\bar{\omega}_{i}>0\}$ . 
+ (iii) 
+ Three-term decomposition. Let $\bar{g}:=\mathbb{E}[G\mid H,A^{(N)}]$ , and let $X$ be a signal with $\mathbb{E}[X^{2}]<\infty$ , $\mathbb{E}[\omega_{i}X^{2}]<\infty$ , and $\mathbb{E}[X\mid H,A^{(N)}]=\bar{g}-\beta$ , where $\beta$ is a function of $(H,A^{(N\setminus\{i\})})$ . Write $\zeta:=X-(\bar{g}-\beta)$ and $B^{\star}:=B^{\star}_{N\setminus\{i\}}$ . Then $X$ is gradient-correct and 
+ $\operatorname{tr}\operatorname{Cov}\left(\Psi_{i}X\right)=\underbrace{\operatorname{tr}\operatorname{Cov}\left(\Psi_{i}(\bar{g}-B^{\star})\right)}_{\text{irreducible}}+\underbrace{\mathbb{E}\left[\bar{\omega}_{i}(\beta-B^{\star})^{2}\right]}_{\text{baseline mismatch}}+\underbrace{\mathbb{E}\left[\omega_{i}\zeta^{2}\right]}_{\text{noise}}.$ 
+ (13) 
+ Part (i) alone does not imply lower gradient variance: the score norm $\omega_{i}$ can correlate with the reward, and then the retention baseline is not the best one (part (ii)). Signals in the class of part (iii) share the first term and differ only in $\beta$ and $\zeta$ ; signals outside it, such as an exact contribution $\Delta^{\mathrm{ret}}_{i\mid S}$ , can have lower variance but require exact conditional means. Shared reward has $\beta=0$ and noise $\nu:=G-\bar{g}$ , the variation added by the mechanism and later layers once this layer’s outputs are fixed. In the example of Section  3.1 , exact removal has $\beta=R^{(2)}$ , what agent 2 earns alone, and shared reward’s noise $\nu$ : the two differ only in how far $\beta$ is from $B^{\star}$ . For the single-rollout score-function update, a signal of this form has lower gradient variance than shared reward exactly when its mismatch plus noise is below that of shared reward, $\mathbb{E}[\bar{\omega}_{i}(B^{\star})^{2}]+\mathbb{E}[\omega_{i}\nu^{2}]$ . Lower variance matters through the step size: if $J_{\mathrm{sys}}$ is $L$ -smooth, an SGD step $\theta_{i}+\eta u$ along an unbiased update $u$ raises it in expectation whenever $\eta<2\left\lVert\nabla_{\theta_{i}}J_{\mathrm{sys}}\right\rVert^{2}/(L\,\mathbb{E}\left\lVert u\right\rVert^{2})$ ( 30 ) , so a signal with a smaller second moment tolerates a larger learning rate; AdamW divides each coordinate by its root mean square, so its expected step is also larger. Table  1 lists $\beta$ and $\zeta$ for each signal we use.
+ 6 Learning Marginal Contributions
+ Contributions need $q(S)$ for many backgrounds, and evaluating all $2^{K}$ of them is exponentially expensive, so a critic learns them from training data: given $(H,A^{(N)},G)$ , draw a background $S$ independently of $(A^{(N)},G)$ given $H$ , with positive probability on every background to be identified, and fit a critic $\hat{q}_{\phi}(H,m(S),A^{(S)})$ , which sees the mask $m(S)\in\{0,1\}^{K}$ of $S$ and the outputs in $S$ , by minimizing
+ $\mathcal{L}(\phi)=\mathbb{E}\left[\left(G-\hat{q}_{\phi}\left(H,m(S),A^{(S)}\right)\right)^{2}\right].$ 
+ (14) 
+ Lemma 2 . 
+ Suppose a mask is sampled as detailed above and the critic class contains the
+conditional mean of $G$ given its inputs. Then for every
+ $S\subseteq N$ in its support, any population minimizer of ( 14 ) satisfies 
+ $\hat{q}_{\phi}\!\left(H,m(S),A^{(S)}\right)=\mathbb{E}\left[G\mid H,A^{(S)}\right]$ 
+ (15) 
+ almost surely. 
+ Lemma  2 is a population statement with no finite-sample rate: the critic learns the retention values ( 8 ), we drop the superscript, and $\widehat{\Delta}_{i\mid S}:=G-\hat{q}_{\phi}(S)$ .
+ Proposition 5 (Gradient correctness and attribution error) . 
+ Let $S\subseteq N\setminus\{i\}$ be fixed or drawn conditionally
+independently of $A^{(i)}$ given $H$ , and let
+ $\hat{q}_{\phi}$ be any fixed or cross-fitted square-integrable
+critic that excludes $A^{(i)}$ . Then 
+ $\displaystyle\mathbb{E}\left[\Psi_{i}\,\widehat{\Delta}_{i\mid S}\right]$ 
+ $\displaystyle=\nabla_{\theta_{i}}J_{\mathrm{sys}},$ 
+ (16) 
+ $\displaystyle\mathbb{E}\left[\widehat{\Delta}_{i\mid S}\,\Big|\,H,A^{(S\cup\{i\})}\right]-\Delta_{i\mid S}$ 
+ $\displaystyle=\mathbb{E}\left[G\mid H,A^{(S)}\right]-\hat{q}_{\phi}(S).$ 
+ (17) 
+ Critic accuracy is therefore unnecessary for gradient correctness, and for attribution the critic’s error at $S$ passes through unchanged; the critic difference $\hat{q}_{\phi}(S\cup\{i\})-\hat{q}_{\phi}(S)$ reads $A^{(i)}$ and is not covered.
+ 6.1 Learning Removal Contributions under Routing
+ Under routing, the data contain every candidate, so retention values remain learnable, but only the selected candidate is rewarded. Assume selection does not change a candidate’s expected reward,
+ $\mathbb{E}\left[R^{(j)}\mid H,A^{(1:K)},I=j\right]=\mathbb{E}\left[R^{(j)}\mid H,A^{(j)}\right]=:g_{j}(H,A^{(j)}),$ 
+ (18) 
+ so that, given the outputs, the router’s expected reward is $\bar{g}=\sum_{j}p_{j}g_{j}$ . Let $p_{j}^{-i}$ be the probabilities that rule ( 3 ) assigns when run on the $K-1$ candidates $j\neq i$ (Appendix  E ); for $\epsilon>0$ this differs from renormalizing $p_{j}$ , which would depend on $A^{(i)}$ . The removal contribution
+ $\Delta_{i}^{\mathrm{rem}}:=\sum_{j}p_{j}g_{j}-\sum_{j\neq i}p_{j}^{-i}g_{j}$ 
+is the value of making candidate $i$ available to the router. The reward after removing candidate $i$ does not depend on $A^{(i)}$ , so it is a valid baseline:
+ Corollary 2 (Removal is a valid routing signal) . 
+ Let $G^{-i}_{\mathrm{route}}$ be a draw from the router after candidate $i$ is
+removed, conditional on the realized remaining candidates. Then 
+ $\mathbb{E}\left[\Psi_{i}\left(G-G^{-i}_{\mathrm{route}}\right)\right]=\nabla_{\theta_{i}}J_{\mathrm{sys}}.$ 
+ (19) 
+ The identity remains valid if $G^{-i}_{\mathrm{route}}$ is replaced by any
+fixed or cross-fitted square-integrable predictor based only on
+ $H$ and $A^{(-i)}$ . 
+ The second part covers the plug-in removal signal $G-\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}$ , where $\widehat{\mu}_{j}$ is a learned estimate of $g_{j}$ from $(H,A^{(j)})$ : it is gradient-correct but not unbiased for $\Delta^{\mathrm{rem}}_{i}$ . Since $g_{j}$ is observed only when $j$ is selected, a doubly robust (DR) estimator recovers it from the same data:
+ $\widehat{g}_{j}=\widehat{\mu}_{j}+\frac{\mathbf{1}_{\{I=j\}}}{p_{j}}\left(G-\widehat{\mu}_{j}\right),\qquad\widehat{\Delta}_{i}^{\mathrm{rem}}=\sum_{j=1}^{K}p_{j}\widehat{g}_{j}-\sum_{j\neq i}p_{j}^{-i}\widehat{g}_{j}.$ 
+ (20) 
+ The propensity term corrects for candidate $j$ ’s reward being seen only when $j$ is selected ( 29 ) (Appendix  E ).
+ Corollary 3 (The removal contribution is identified from training data) . 
+ Under ( 18 ), suppose
+ $p_{j}\geq p_{\min}>0$ for every candidate and treat $p_{j}$ and $p_{j}^{-i}$ as known.
+Conditional on $H$ and the realized actions,
+ $\widehat{\Delta}_{i}^{\mathrm{rem}}$ is unbiased for
+ $\Delta_{i}^{\mathrm{rem}}$ for any fixed or cross-fitted outcome model
+ $\widehat{\mu}_{j}$ . 
+ Agent $i$ ’s output enters $\widehat{\Delta}_{i}^{\mathrm{rem}}$ through every $p_{j}$ and the selection event, so Corollary  2 does not cover it; it is still gradient-correct:
+ Corollary 4 (The estimated removal signal is gradient-correct) . 
+ In the setting of Corollary  3 , suppose the router and the bounded outcome model are fixed (or cross-fitted) during the update and $\widehat{\Delta}_{i}^{\mathrm{rem}}$ uses the exact factual propensities, without flooring or clipping. Then
+ $\mathbb{E}[\Psi_{i}\widehat{\Delta}_{i}^{\mathrm{rem}}]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ , and Proposition  4 (iii) applies with $\beta=\sum_{j\neq i}p_{j}^{-i}g_{j}$ , the baseline of exact removal. 
+ Given all outputs, the mean of $\widehat{\Delta}_{i}^{\mathrm{rem}}$ is $\bar{g}-\sum_{j\neq i}p_{j}^{-i}g_{j}$ : DR keeps the baseline of exact removal but replaces the router noise $\nu$ by its own estimation noise, which vanishes as $\widehat{\mu}\to g$ when rewards are functions of prompt and candidate, as on GSM8K.
+ Dropping the propensity correction of the baseline.
+ In ( 20 ) the correction $\mathbf{1}_{\{I=j\}}(G-\widehat{\mu}_{j})/p_{j}$ enters the factual sum with weight $p_{j}$ , where the propensity cancels and leaves a control variate for the router’s draw ( 17 , 18 ) , and the removal baseline with weight $p_{j}^{-i}$ , where the ratio $p_{j}^{-i}/p_{j}$ remains. Attribution needs the second; gradient-correctness does not. The hybrid signal keeps only the first, with an outcome model $\widehat{\mu}_{j}^{-i}$ in the baseline that does not read agent $i$ ’s output ( 8 , 9 ) :
+ $X_{i}^{\mathrm{H}}=G-\widehat{\mu}_{I}+\sum_{j=1}^{K}p_{j}\widehat{\mu}_{j}-\sum_{j\neq i}p_{j}^{-i}\,\widehat{\mu}_{j}^{-i}.$ 
+ (21) 
+ Corollary 5 (The hybrid signal) . 
+ With router and outcome models fixed during the update, $\widehat{\mu}_{j}$ bounded functions of $(H,A^{(1:K)})$ , $\widehat{\mu}_{j}^{-i}$ bounded functions of $(H,A^{(-i)})$ (so neither reads $I$ or the observed $G$ ), and the exact $p_{j}$ in ( 21 ), $X_{i}^{\mathrm{H}}$ is gradient-correct, and Proposition  4 (iii) applies with $\beta=\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}^{-i}$ and $\mathbb{E}[\zeta^{2}\mid H,A^{(1:K)}]=\mathrm{Var}(G-\widehat{\mu}_{I}\mid H,A^{(1:K)})$ , without a propensity ratio. 
+ $X_{i}^{\mathrm{H}}$ is not unbiased for $\Delta_{i}^{\mathrm{rem}}$ ; Appendix  F extends the corollary to outcome models that read all $m$ completions and to the centred update.
+ Signal 
+ $X_{i}$ 
+ Gradient-correct 
+ Baseline $\beta$ ; noise $\zeta$ in ( 13 ) 
+ Winner-take-all (W) 
+ $\mathbf{1}_{\{I=i\}}G$ 
+ no (Thm.  1 ) 
+ not covered (biased) 
+ Shared reward (SR) 
+ $G$ 
+ yes 
+ $0$ ; $\nu$ 
+ Shared, prompt baseline 
+ $G-B(H)$ 
+ yes (Lem.  1 ) 
+ $B(H)$ ; $\nu$ 
+ Retention residual 
+ $G-\hat{q}(S)$ 
+ yes (Prop.  5 ) 
+ $\hat{q}(S)$ ; $\nu$ 
+ Critic difference 
+ $\hat{q}(S\cup\{i\})-\hat{q}(S)$ 
+ not guaranteed 
+ – 
+ Retention leave-one-out 
+ $G-q^{\mathrm{ret}}(N\setminus\{i\})$ 
+ yes (Cor.  1 ) 
+ $q^{\mathrm{ret}}(N\setminus\{i\})$ ; $\nu$ 
+ Plug-in removal 
+ $G-\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}^{-i}$ 
+ yes (Cor.  2 ) 
+ $\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}^{-i}$ ; $\nu$ 
+ DR removal (DR, DR-agree) 
+ $\widehat{\Delta}_{i}^{\mathrm{rem}}$ , eq. ( 20 ) 
+ yes (Cor.  4 ) 
+ $\sum_{j\neq i}p_{j}^{-i}g_{j}$ ; $\zeta^{\mathrm{DR}}$ , with $p_{j}^{-i}/p_{j}$ 
+ Hybrid (H) 
+ $X_{i}^{\mathrm{H}}$ , eq. ( 21 ) 
+ yes (Cor.  5 ) 
+ $\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}^{-i}$ ; $\nu-(\widehat{\mu}_{I}-\sum_{j}p_{j}\widehat{\mu}_{j})$ 
+ Best baseline 
+ $G-B^{\star}$ 
+ yes (Prop.  4 ) 
+ $B^{\star}$ ; $\nu$ 
+ Table 1: Training signals for agent $i$ in a routed layer. Gradient-correct signals differ only in $\beta$ and $\zeta$ (Proposition  4 (iii)); $\nu=G-\bar{g}$ is router noise; $\zeta^{\mathrm{DR}}$ : Appendix  F . Abbreviations mark the signals of Section  7 ; DR-agree is DR with the agreement model of Section  7.1 . 
+ 7 Experiments
+ Two findings organize this section. First (Section  7.1 ), an estimate’s own noise can swamp what it removes: DR divides by the router’s picking probabilities, which become small once a learned router is confident, and the hybrid signal H, which drops the division, is quieter than shared reward. Second (Section  7.2 ), a quieter signal pays off in training when shared reward is noisy, as with many agents: with three agents no signal separates; with nine and a uniform router, which bounds DR’s division, the removal estimate learns faster than shared reward and tolerates twice the learning rate. Every prediction below was committed before its data; all are reported, including failures (Appendices  I and  J ).
+ Setup.
+ Each GSM8K problem ( 31 ) is one prompt. We use GSM8K because grading is exact, so every answer can be graded offline as a diagnostic (training sees only the picked one), and untrained agents solve $51$ – $61\%$ of problems, leaving room to learn. An agent is Llama-3.2-3B-Instruct with its own LoRA adapter ( 32 ) , role prompt and temperature (Appendix  G ); Algorithm  1 gives one training step, with $m=4$ .
+ Algorithm 1 One training step in a routed layer. The signal $X$ is a row of Table  1 . 
+ 0: 
+  prompt $H$ ; agents $\pi_{\theta_{i}}$ , one LoRA adapter each; router $p$ and outcome model $\widehat{\mu}$ , fixed in the step
+ 1: 
+  Each agent $i$ writes $m$ answers $A^{(i)}_{s}\sim\pi_{\theta_{i}}(\cdot\mid H)$ , with scores $\Psi_{i,s}$ ; slate $s$ holds answer $s$ of every agent.
+ 2: 
+  On each slate $s$ the router draws $I_{s}\sim p_{s}$ by ( 3 ) and deploys answer $A^{(I_{s})}_{s}$ .
+ 3: 
+  Only deployed answers are graded: $G_{s}=1$ if the final number is correct, else $0$ .
+ 4: 
+  Each agent $i$ gets a signal $X_{i,s}$ per slate from $G_{s},I_{s},p_{s}$ (and, for DR and H, from $\widehat{\mu}$ and $p^{-i}_{s}$ ).
+ 5: 
+  Centre each signal by the mean of its other $m-1$ : $u_{i}=\frac{1}{m}\sum_{s}\Psi_{i,s}\bigl(X_{i,s}-\frac{1}{m-1}\sum_{t\neq s}X_{i,t}\bigr)$ ( 26 ).
+ 6: 
+  Each agent takes one AdamW ascent step along $u_{i}$ on its own adapter; no standardization, no clipping.
+ 7.1 Gradient noise of each signal
+ We report $\kappa(X)$ : the mean squared update of an agent under signal $X$ divided by that under shared reward, on identical rollouts and exact over the router’s random picks; $\kappa<1$ means quieter than shared reward. After the hybrid signal below was designed on separate data and the predictions were committed, we measured 18 new cells: three new policies, early (update $25$ ) and after training (update $150$ ), on three prompt lists (Table  3 ).
+ The removal estimate is noisy where the decomposition says.
+ The DR removal estimate of Section  6.1 , with the router’s learned outcome model, has $\kappa=1.90$ early and $15.4$ after training, while the exact contribution it estimates has $\kappa=0.37$ . Both have the same baseline, so by Proposition  4 (iii) the excess is in the noise term: DR’s baseline divides by the router’s picking probabilities, which become small once the router is confident.
+ Removing that division gives a signal quieter than shared reward.
+ The hybrid signal H ( 21 ) stays gradient-correct without that division (Corollary  5 ), using a training-free outcome model: the share of the prompt’s other answers with the same final number. $\kappa(\mathrm{H})=0.73$ [0.70, 0.76], below $1$ for every policy and checkpoint, and $0.70$ [0.59, 0.84] on the SVAMP dataset ( 33 ) .
+ Limits.
+ The gain is smallest for the agent the router picks most ( $0.93$ after training) and is lost with the router’s learned outcome model ( $1.10$ ). Under GRPO’s standardization the order reverses ( $1.92$ ): the result holds for the update the theory covers. Nine of eleven predictions held. Two failed: agent 1’s score kept a small nonzero mean (C8), and winner-take-all’s bias was not resolved statistically (C9; Appendix Table  13 ).
+ Signal 
+ update 25 
+ update 150 
+ W (biased) 
+ 0.59  [0.56, 0.63] 
+ 0.60  [0.56, 0.64] 
+ H 
+ 0.66   [0.63, 0.70] 
+ 0.80   [0.76, 0.83] 
+ DR 
+ 1.90  [1.75, 2.07] 
+ 15.4  [13.7, 17.4] 
+ DRo ∗ 
+ 0.26  [0.25, 0.27] 
+ 0.48  [0.45, 0.51] 
+ Table 2: Gradient noise relative to shared reward, $\kappa(X)$ ; below $1$ is quieter ( $95\%$ intervals over prompts). ∗ Exact contribution, graded offline; not a usable signal. All signals: Table  9 . 
+ Mean gain 
+ Collapsed 
+ Rate 
+ Teams 
+ SR 
+ W 
+ DR-agree 
+ SR 
+ W 
+ DR-agree 
+ $5\cdot 10^{-6}$ 
+ 5 
+ $+$ 0.003 
+ $+$ 0.021 
+ $+$ 0.046 
+ 0/10 
+ 0/10 
+ 0/10 
+ $10^{-5}$ † 
+ 5 
+ $+$ 0.028 
+ $+$ 0.065 
+ $+$ 0.049 
+ 0/10 
+ 0/10 
+ 0/10 
+ $2\cdot 10^{-5}$ 
+ 5 
+ $-$ 0.117 
+ $+$ 0.024 
+ $+$ 0.083 
+ 4/10 
+ 1/10 
+ 0/10 
+ $4\cdot 10^{-5}$ 
+ 3 
+ $-$ 0.452 
+ $-$ 0.109 
+ $-$ 0.075 
+ 6/6 
+ 3/6 
+ 3/6 
+ $8\cdot 10^{-5}$ 
+ 3 
+ $-$ 0.584 
+ $-$ 0.560 
+ $-$ 0.497 
+ 6/6 
+ 6/6 
+ 5/6 
+ Table 3: Nine-agent teams: mean accuracy gain over the untrained agent, and collapsed copies (gain $<-0.05$ ). Bold: best at that rate. Top three rates: the pre-registered test. † Rate used with three agents. 
+ 7.2 Training
+ Three agents.
+ The hybrid signal’s lower noise did not improve training. Over 7 seeds of $500$ updates, paired across signals, the mean accuracy gains over the untrained agents on the $1{,}319$ test problems were $+$ 0.033 (H), $+$ 0.046 (SR) and $+$ 0.034 (DR). All four training predictions failed (H $-$ DR $=$ $-$ 0.001 [ $-$ 0.063, $+$ 0.060], one-sided $p=0.517$ ; Appendix Table  11 ), and in one H run an agent collapsed. With three agents shared reward is only about $1.4$ times as noisy as H.
+ Nine agents: design.
+ Shared reward gives each agent every other agent’s luck, so its noise grows with team size: before training, the removal estimate’s noise relative to shared reward (role 2) is 0.41 with three agents, 0.15 with six and 0.09 with nine (Appendix Table  18 ). A team has nine agents: three untrained agents of role 1 and three identical copies each of roles 2 and 3. The copies of a role share starting weights, prompts, picked answers and rewards, but each learns from a different signal, assigned at random: SR, W, or DR-agree (the removal estimate with the agreement outcome model). Comparing copies within a team removes the team’s luck. The router picks uniformly at random, which bounds DR-agree’s division ( $p_{j}=1/9$ ) and, by Theorem  1 , makes W unbiased: all three signals have the same expected update and differ only in noise. Under this router DR-agree is also quieter than H (0.09 against 0.54 for role 2 with nine agents), so the test uses DR-agree. 21 teams trained for $500$ updates at five learning rates (Table  3 ). The outcome is greedy test accuracy minus the untrained agent’s; a copy collapses if it ends more than $0.05$ below. Everything was committed before any team ran (Appendix  J ).
+ Nine agents: results.
+ (i) DR-agree learns faster than shared reward , the primary prediction: at the three test rates DR-agree’s copy beat SR’s in 24 of 30 comparisons (exact sign-flip test, $p=7.5\cdot 10^{-5}$ ). (ii) It tolerates larger steps : at $2\cdot 10^{-5}$ SR collapsed in 4 of 10 copies and DR-agree in 0; the best rate is $10^{-5}$ for SR and $2\cdot 10^{-5}$ for DR-agree, as the step-size argument of Section  5 predicts. (iii) Each at its own best rate, DR-agree gains $+$ 0.055 [ $+$ 0.001, $+$ 0.200] more than SR. (iv) DR-agree leads W but is not separated from it : DR-agree’s copy beat W’s in 21 of 30 comparisons ( $p=0.071$ ). The design favours W: the uniform router removes its bias (Theorem  1 ) and makes it three times quieter than SR.
+ Exact checks.
+ In eight small routed systems with exact gradients (Appendix  H ), winner-take-all ends below shared reward in all 8 (Theorem  1 ), and the quieter of two unbiased signals learns faster in 36 of 40 pairs. On the logged rollouts of Section  7.1 , Theorem  2 ’s rule with a costed pilot cuts the error of the corrected removal estimates to 0.24 [0.18, 0.32] of uniform grading at a $25\%$ budget (Appendix  G ).
+ 8 Conclusion
+ We proved that winner-take-all is biased by exactly the return each agent displaces, that contribution must depend on which other agents are present, that every baseline ignoring an agent’s own output keeps the system gradient, and that the resulting gradient variance splits into an irreducible term, a baseline mismatch and noise, which gives the best baseline and decides when a signal beats shared reward. Under routing, removal contributions are identified from logged data without extra generation. The experiments confirm this mechanism: measured noise followed the decomposition, which diagnosed and fixed a noisy estimator, and with nine agents a contribution signal learned faster than shared reward in a pre-registered test and tolerated twice the learning rate without collapsing.
+ Limitations. 
+Experiments cover routing, one model, one training dataset, and the update the theory covers, not GRPO’s standardization. Nine-agent teams do not interact, and there winner-take-all was not beaten. Lemma  2 and Theorem  2 are population and oracle results.
+ AI Use Statement
+ We used generative AI tools for two tasks. First, to write and debug the code for the experiments in Section  7 and the appendices (training, measurement and analysis scripts), following the authors’ specifications. Second, to go over the text of the paper and edit and polish it for clarity and grammar. Code written with AI assistance was checked by unit tests and by independent reimplementations of the training signals and analyses, and every number reported in the paper is generated by script from the stored result files. The authors reviewed all AI-assisted code and text and take full responsibility for the content of the paper, including its claims, proofs and results.
+ References
+ [1] 
+Yilun Du, Shuang Li, Antonio Torralba, Joshua B. Tenenbaum, and Igor Mordatch.
+ Improving factuality and reasoning in language models through
+multiagent debate.
+ In International Conference on Machine Learning (ICML) , 2024.
+ [2] 
+Junlin Wang, Jue Wang, Ben Athiwaratkun, Ce Zhang, and James Zou.
+ Mixture-of-agents enhances large language model capabilities.
+ In International Conference on Learning Representations (ICLR) ,
+2025.
+ [3] 
+Isaac Ong, Amjad Almahairi, Vincent Wu, Wei-Lin Chiang, Tianhao Wu, Joseph E.
+Gonzalez, M. Waleed Kadous, and Ion Stoica.
+ RouteLLM: Learning to route LLMs from preference data.
+ In International Conference on Learning Representations (ICLR) ,
+2025.
+ [4] 
+Armen A. Alchian and Harold Demsetz.
+ Production, information costs, and economic organization.
+ American Economic Review , 62(5):777–795, 1972.
+ [5] 
+Bengt Holmström.
+ Moral hazard in teams.
+ Bell Journal of Economics , 13(2):324–340, 1982.
+ [6] 
+David H. Wolpert and Kagan Tumer.
+ Optimal payoff functions for members of collectives.
+ Advances in Complex Systems , 4(2–3):265–279, 2001.
+ [7] 
+Jakob Foerster, Gregory Farquhar, Triantafyllos Afouras, Nantas Nardelli, and
+Shimon Whiteson.
+ Counterfactual multi-agent policy gradients.
+ In Proceedings of the AAAI Conference on Artificial
+Intelligence , volume 32, 2018.
+ [8] 
+Cathy Wu, Aravind Rajeswaran, Yan Duan, Vikash Kumar, Alexandre M. Bayen, Sham
+Kakade, Igor Mordatch, and Pieter Abbeel.
+ Variance reduction for policy gradient with action-dependent
+factorized baselines.
+ In International Conference on Learning Representations
+(ICLR) , 2018.
+ [9] 
+Jacopo Castellini, Sam Devlin, Frans A. Oliehoek, and Rahul Savani.
+ Difference rewards policy gradients.
+ In Proceedings of the 20th International Conference on
+Autonomous Agents and Multiagent Systems (AAMAS) , pages 1475–1477, 2021.
+ Extended version in Neural Computing and Applications, 2022.
+ [10] 
+Lloyd S. Shapley.
+ A value for $n$ -person games.
+ In Harold W. Kuhn and Albert W. Tucker, editors, Contributions
+to the Theory of Games, Volume II , volume 28 of Annals of Mathematics
+Studies , pages 307–317. Princeton University Press, 1953.
+ [11] 
+Jianhong Wang, Yuan Zhang, Tae-Kyun Kim, and Yunjie Gu.
+ Shapley Q-value: A local reward approach to solve global reward
+games.
+ In Proceedings of the AAAI Conference on Artificial
+Intelligence , volume 34, pages 7285–7292, 2020.
+ [12] 
+Yanming Li, Xuelin Zhang, WenJie Lu, Ziye Tang, Maodong Wu, Haotian Luo,
+Tongtong Wu, Zijie Peng, Hongze Mi, Yibo Feng, Naiqiang Tan, Chao Huang, Lian
+Peng, and Li Shen.
+ Who deserves the reward? SHARP: Shapley credit-based optimization
+for multi-agent system.
+ arXiv preprint arXiv:2602.08335 , 2026.
+ [13] 
+Lex Weaver and Nigel Tao.
+ The optimal reward baseline for gradient-based reinforcement
+learning.
+ In Proceedings of the Seventeenth Conference on Uncertainty in
+Artificial Intelligence (UAI) , pages 538–545, 2001.
+ [14] 
+Evan Greensmith, Peter L. Bartlett, and Jonathan Baxter.
+ Variance reduction techniques for gradient estimates in reinforcement
+learning.
+ Journal of Machine Learning Research , 5:1471–1530, 2004.
+ [15] 
+Jakub Grudzien Kuba, Muning Wen, Linghui Meng, Shangding Gu, Haifeng Zhang,
+David Henry Mguni, Jun Wang, and Yaodong Yang.
+ Settling the variance of multi-agent policy gradients.
+ In Advances in Neural Information Processing Systems ,
+volume 34, 2021.
+ [16] 
+George Tucker, Surya Bhupatiraju, Shixiang Gu, Richard E. Turner, Zoubin
+Ghahramani, and Sergey Levine.
+ The mirage of action-dependent baselines in reinforcement learning.
+ In International Conference on Machine Learning , 2018.
+ [17] 
+Shixiang Gu, Timothy Lillicrap, Zoubin Ghahramani, Richard E. Turner, and
+Sergey Levine.
+ Q-Prop: Sample-efficient policy gradient with an off-policy critic.
+ In International Conference on Learning Representations , 2017.
+ [18] 
+Kamil Ciosek and Shimon Whiteson.
+ Expected policy gradients.
+ In Proceedings of the AAAI Conference on Artificial
+Intelligence , volume 32, 2018.
+ [19] 
+Yu-Xiang Wang, Alekh Agarwal, and Miroslav Dudík.
+ Optimal and adaptive off-policy evaluation in contextual bandits.
+ In International Conference on Machine Learning , 2017.
+ [20] 
+Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, and Miroslav Dudík.
+ Doubly robust off-policy evaluation with shrinkage.
+ In International Conference on Machine Learning , 2020.
+ [21] 
+Wouter Kool, Herke van Hoof, and Max Welling.
+ Buy 4 REINFORCE samples, get a baseline for free!
+ In ICLR Workshop on Deep Reinforcement Learning Meets Structured
+Prediction , 2019.
+ [22] 
+Arash Ahmadian, Chris Cremer, Matthias Gallé, Marzieh Fadaee, Julia
+Kreutzer, Olivier Pietquin, Ahmet Üstün, and Sara Hooker.
+ Back to basics: Revisiting REINFORCE-style optimization for
+learning from human feedback in LLMs.
+ In Proceedings of the 62nd Annual Meeting of the Association for
+Computational Linguistics (ACL) , pages 12248–12267, 2024.
+ [23] 
+Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Xiao Bi, Haowei
+Zhang, Mingchuan Zhang, Y. K. Li, Yang Wu, et al.
+ DeepSeekMath: Pushing the limits of mathematical reasoning in open
+language models.
+ arXiv preprint arXiv:2402.03300 , 2024.
+ [24] 
+Zichen Liu, Changyu Chen, Wenjun Li, Penghui Qi, Tianyu Pang, Chao Du, Wee Sun
+Lee, and Min Lin.
+ Understanding R1-zero-like training: A critical perspective.
+ arXiv preprint arXiv:2503.20783 , 2025.
+ [25] 
+Yanjun Chen, Yirong Sun, Hanlin Wang, Jinghan Wang, Xinming Zhang, Xiaoyu Shen,
+Wenjie Li, and Wei Zhang.
+ Exact is easier: Credit assignment for cooperative LLM agents.
+ arXiv preprint arXiv:2603.06859 , 2026.
+ [26] 
+Zhongyi Li, Wan Tian, Jinju Chen, Huiming Zhang, Yang Liu, Yikun Ban, and
+Fuzhen Zhuang.
+ Counterfactual credit policy optimization for multi-agent
+collaboration.
+ arXiv preprint arXiv:2603.21563 , 2026.
+ [27] 
+Yiqing Liu, Zihao Wang, Hantao Yao, Wu Liu, and Yongdong Zhang.
+ Shared prefixes, better credit: Adaptive routing for multi-agent
+reasoning.
+ arXiv preprint arXiv:2608.02291 , 2026.
+ [28] 
+Peiwen Li, Shiyang Zhang, Yangtian Zhang, Sizhuang He, David van Dijk, and Rex
+Ying.
+ MoRSE: Task-oriented multi-agent system with mixture of
+role-subtask experts.
+ arXiv preprint arXiv:2608.09251 , 2026.
+ [29] 
+Miroslav Dudík, John Langford, and Lihong Li.
+ Doubly robust policy evaluation and learning.
+ In Proceedings of the 28th International Conference on Machine
+Learning (ICML) , pages 1097–1104, 2011.
+ arXiv:1103.4601.
+ [30] 
+Léon Bottou, Frank E. Curtis, and Jorge Nocedal.
+ Optimization methods for large-scale machine learning.
+ SIAM Review , 60(2):223–311, 2018.
+ [31] 
+Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz
+Kaiser, Matthias Plappert, Jerry Tworek, Jacob Hilton, Reiichiro Nakano,
+et al.
+ Training verifiers to solve math word problems.
+ arXiv preprint arXiv:2110.14168 , 2021.
+ [32] 
+Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean
+Wang, Lu Wang, and Weizhu Chen.
+ LoRA: Low-rank adaptation of large language models.
+ In International Conference on Learning Representations
+(ICLR) , 2022.
+ [33] 
+Arkil Patel, Satwik Bhattamishra, and Navin Goyal.
+ Are NLP models really able to solve simple math word problems?
+ In Proceedings of the 2021 Conference of the North American
+Chapter of the Association for Computational Linguistics: Human Language
+Technologies , 2021.
+ [34] 
+Hieu Trung Nguyen, Bao Nguyen, Wenao Ma, Yuzhi Zhao, Ruifeng She, and Viet Anh
+Nguyen.
+ Adaptive rollout allocation for online reinforcement learning with
+verifiable rewards.
+ In International Conference on Learning Representations
+(ICLR) , 2026.
+ arXiv:2602.01601.
+ [35] 
+H. Zou, Q. Wang, Y. Qu, Y. Jiang, L. Cai, Y. Mao, R. Peng, X. Xu, W. Liu,
+K. Yang, S. Yang, and X. Ji.
+ TRACE: A unified rollout budget allocation framework for efficient
+agentic reinforcement learning.
+ arXiv preprint arXiv:2606.11119 , 2026.
+ [36] 
+Jerzy Neyman.
+ On the two different aspects of the representative method: The method
+of stratified sampling and the method of purposive selection.
+ Journal of the Royal Statistical Society , 97(4):558–625, 1934.
+ [37] 
+Thomas J. Rothenberg.
+ Identification in parametric models.
+ Econometrica , 39(3):577–591, 1971.
+ [38] 
+Qwen Team.
+ Qwen2.5 technical report.
+ arXiv preprint arXiv:2412.15115 , 2024.
+ Appendix A Safety and Alignment
+ As AI systems gain increasing capability and power, the authors of this paper are deeply concerned with the
+alignment of modern ML systems to humanity and its goals, as well as the safety concerns which it raises. We believe one crucial part of alignment
+is mechanistic understanding of these systems, which explains their
+behavior and their decisions. This belief is a main motivation for this paper: as ML systems become more agentic, autonomous, and
+decentralized, causally understanding the roles and contributions of
+individual agents is necessary for keeping them safe.
+ Our results sharpen this concern. In multi-agent training, the credit
+signal defines what each agent is trained to want. Under the default
+winner-take-all signal, agents are trained to want selection, not
+system success. This pressure can also favor risky outputs over good safe ones, and none of this need surface in reward metrics. Any gradient-correct signal, including shared reward, removes this incentive mismatch; contribution signals aim to do so with lower variance. We consider gradient correctness a minimal alignment property of any training signal derived from a shared reward.
+ In the future, we plan to investigate the mean-field limit of
+multi-agent systems: whether the displacement
+bias survives the many-agent limit, where each agent’s bias shrinks
+because no single candidate can move the router much while the
+population as a whole may still be trained toward the wrong collective
+behavior, a misalignment invisible agent by agent; and whether the
+exponentially many entries of the contribution field collapse, for
+large populations of agents, to a function of the
+background’s size and its mix of policies.
+ Appendix B Optimal Allocation of Counterfactual Evaluations
+ Work on allocating rollouts in RL with verifiable rewards targets gradient variance [ 34 , 35 ] ; here we allocate exact counterfactual evaluations, which gives the classical square-root rule [ 36 ] .
+ Learned contributions can be wrong. An exact evaluation reruns the counterfactual that defines $\Delta_{i\mid S}$ , at the cost of extra model calls, and returns $Y_{i\mid S}=G^{\rho}_{S\cup\{i\}}-G^{\rho}_{S}$ , with mean $\Delta_{i\mid S}$ , variance $\sigma_{i\mid S}^{2}$ , and cost $c_{i\mid S}>0$ . We run it with probability $p_{i\mid S}$ , indicated by $Z_{i\mid S}\sim\mathrm{Bernoulli}(p_{i\mid S})$ , and write $\eta_{i\mid S}:=\widehat{\Delta}_{i\mid S}-\Delta_{i\mid S}$ for the error of the learned estimate, which is fixed given the data, and $a_{i}:=\|\Psi_{i}\|$ .
+ Theorem 2 (Optimal allocation of counterfactual evaluations (oracle)) . 
+ Condition on the factual batch and the learned estimates, and assume the pairs $(Z_{i\mid S},Y_{i\mid S})$ are independent across contributions, $Z_{i\mid S}\perp Y_{i\mid S}$ , and $p_{i\mid S}>0$ . The correction $\widetilde{\Delta}_{i\mid S}=\widehat{\Delta}_{i\mid S}+\frac{Z_{i\mid S}}{p_{i\mid S}}(Y_{i\mid S}-\widehat{\Delta}_{i\mid S})$ is unbiased for $\Delta_{i\mid S}$ for every $p$ , with mean-squared error $(\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2})/p_{i\mid S}-\eta_{i\mid S}^{2}$ . Restrict to the contributions with $a_{i}^{2}(\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2})>0$ ; the rest are never worth evaluating. Minimizing the gradient-weighted risk $\mathcal{R}(p)=\sum a_{i}^{2}\,\mathbb{E}[(\widetilde{\Delta}_{i\mid S}-\Delta_{i\mid S})^{2}]$ over $0<p_{i\mid S}\leq 1$ under the budget $\sum c_{i\mid S}\,p_{i\mid S}\leq C_{\max}$ gives $p^{\star}_{i\mid S}=1$ everywhere when $C_{\max}\geq\sum c_{i\mid S}$ , and otherwise the unique optimum 
+ $p_{i\mid S}^{\star}=\min\left\{1,\;\lambda\,\frac{a_{i}\sqrt{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}}{\sqrt{c_{i\mid S}}}\right\},\qquad\text{with $\lambda$ set by the budget.}$ 
+ (22) 
+ An entry is evaluated more often when it has more gradient leverage, a larger error or evaluation variance, and a lower cost; the budget affects the variance of the corrected estimate, not its unbiasedness. Appendix  C.13 gives the attained risk and a matching lower bound. Theorem  2 is an oracle result: it assumes $\sigma^{2}_{i\mid S}+\eta^{2}_{i\mid S}$ is known. Given the data this sum equals $\mathbb{E}[(Y_{i\mid S}-\widehat{\Delta}_{i\mid S})^{2}]$ , which a pilot round of uniform exact evaluations can estimate. Appendix  G evaluates the rule with such a pilot, and its cost, on logged slates; training does not use Theorem  2 .
+ Appendix C Proofs of Main Results
+ The proofs keep the layer index $\ell$ that Sections  4 – 6 drop.
+ C.1 Proof of Proposition  1 
+ Proof.
+ Consider two systems with mechanisms $M$ and $M^{\prime}$ . Each has at least two agents $\{1,2\}$ either in the same layer or in separate layers. The agents are identical in both systems. In addition, the systems have an identical constant initial history $H_{1}=h$ , and independent actions 
+ $A^{(1)},A^{(2)}\sim\operatorname{Bernoulli}(1/2).$ 
+ Define the identity reward function in both systems, 
+ $r(h,y):=y\in\{0,1\}.$ 
+ In the first system, $M$ deploys agent $1$ ’s output: 
+ $Y=M(H_{1},A)=A^{(1)},\qquad G=r(H_{1},Y)=A^{(1)}.$ 
+ In the second system, the mechanism deploys agent $2$ ’s output: 
+ $Y^{\prime}=M^{\prime}(H_{1},A)=A^{(2)},\qquad G^{\prime}=r(H_{1},Y^{\prime})=A^{(2)}.$ 
+ Both deployed rewards are distributed as
+ $\operatorname{Bernoulli}(1/2)$ , so 
+ $G\overset{d}{=}G^{\prime}.$ 
+ In the first system, 
+ $\mathbb{E}[G\mid H_{1},A^{(1)}]-\mathbb{E}\left[G\mid H_{1}\right]=A^{(1)}-\frac{1}{2}\in\left\{\pm\frac{1}{2}\right\}.$ 
+ In the second system, conditional independence gives 
+ $\mathbb{E}[G^{\prime}\mid H_{1},A^{(1)}]-\mathbb{E}[G^{\prime}\mid H_{1}]=\mathbb{E}[A^{(2)}\mid H_{1},A^{(1)}]-\frac{1}{2}=0$ 
+ almost surely. 
+ Together, the two systems have identical policies and identical reward laws,
+yet agent $1$ ’s action determines the reward in the first and never affects it
+in the second, as witnessed by ( 2 ). A marginal
+contribution measure must therefore assign them different values, while any
+mapping defined on the deployed-reward law alone receives the same input in both cases, and thus will return the same value. This follows the classical treatment of identification as in
+ [ 37 ] , where identifiability of a quantity from given
+data means the data determines it.
+∎ 
+ C.2 Proof of Theorem 1 
+ Proof.
+ Consider a single routed layer with agents $N=\{1,\ldots,K\}$ . Since
+ $\theta_{i}$ enters the system only through agent $i$ ’s policy, the
+score-function identity gives 
+ $\nabla_{\theta_{i}}U_{i}=\nabla_{\theta_{i}}\mathbb{E}[\mathbf{1}_{\{I=i\}}G]=\mathbb{E}\left[\mathbf{1}_{\{I=i\}}\Psi_{i}G\right].$ 
+ Equivalently for the system 
+ $\nabla_{\theta_{i}}J_{\mathrm{sys}}=\mathbb{E}\left[\Psi_{i}G\right].$ 
+ Using $J_{\mathrm{sys}}=\sum_{j}U_{j}$ , 
+ $b_{i}=\nabla_{\theta_{i}}U_{i}-\nabla_{\theta_{i}}J_{\mathrm{sys}}=-\nabla_{\theta_{i}}\sum_{j\neq i}U_{j}.$ 
+ From the above we get 
+ $b_{i}=-\mathbb{E}\left[\Psi_{i}\mathbf{1}_{\{I\neq i\}}G\right].$ 
+ We now average out the router randomness. Conditional on the realized
+history and candidates $(H,A^{(N)})$ , the router selects candidate
+ $j$ with probability $p_{j}$ , and on the event $\{I=j\}$ the deployed
+reward is $G=R^{(j)}$ . Thus 
+ $\mathbf{1}_{\{I\neq i\}}G=\sum_{j\neq i}\mathbf{1}_{\{I=j\}}R^{(j)},$ 
+ and therefore 
+ $\displaystyle\mathbb{E}\left[\mathbf{1}_{\{I\neq i\}}G\mid H,A^{(N)}\right]$ 
+ $\displaystyle=\sum_{j\neq i}R^{(j)}\mathbb{E}\left[\mathbf{1}_{\{I=j\}}\mid H,A^{(N)}\right]$ 
+ $\displaystyle=\sum_{j\neq i}R^{(j)}\mathbb{P}\left(I=j\mid H,A^{(N)}\right)$ 
+ $\displaystyle=\sum_{j\neq i}p_{j}R^{(j)}=D_{i}.$ 
+ Since $\Psi_{i}$ is determined by $(H,A^{(i)})$ , and hence is measurable
+with respect to $(H,A^{(N)})$ , the tower property gives 
+ $\displaystyle\mathbb{E}\left[\Psi_{i}\mathbf{1}_{\{I\neq i\}}G\right]$ 
+ $\displaystyle=\mathbb{E}\left[\mathbb{E}\left[\Psi_{i}\mathbf{1}_{\{I\neq i\}}G\mid H,A^{(N)}\right]\right]$ 
+ $\displaystyle=\mathbb{E}\left[\Psi_{i}\mathbb{E}\left[\mathbf{1}_{\{I\neq i\}}G\mid H,A^{(N)}\right]\right]$ 
+ $\displaystyle=\mathbb{E}\left[\Psi_{i}D_{i}\right].$ 
+ Hence 
+ $b_{i}=-\mathbb{E}\left[\Psi_{i}D_{i}\right].$ 
+ We next average out the competitors’ actions while retaining
+ $(H,A^{(i)})$ . Define 
+ $d_{i}(H,A^{(i)})=\mathbb{E}\left[D_{i}\mid H,A^{(i)}\right].$ 
+ Since $\Psi_{i}$ is measurable with respect to $(H,A^{(i)})$ , another
+application of the tower property gives 
+ $\displaystyle\mathbb{E}\left[\Psi_{i}D_{i}\right]$ 
+ $\displaystyle=\mathbb{E}\left[\mathbb{E}\left[\Psi_{i}D_{i}\mid H,A^{(i)}\right]\right]$ 
+ $\displaystyle=\mathbb{E}\left[\Psi_{i}\mathbb{E}\left[D_{i}\mid H,A^{(i)}\right]\right]$ 
+ $\displaystyle=\mathbb{E}\left[\Psi_{i}d_{i}(H,A^{(i)})\right].$ 
+ Moreover, the score identity gives 
+ $\mathbb{E}\left[\Psi_{i}\mid H\right]=0.$ 
+ Thus, considering 
+ $\bar{d}_{i}(H)=\mathbb{E}\left[D_{i}\mid H\right]$ 
+ which depends only on $H$ , 
+ $\mathbb{E}\left[\Psi_{i}\bar{d}_{i}(H)\right]=0.$ 
+ Subtracting this zero term yields 
+ $b_{i}=-\mathbb{E}\left[\Psi_{i}\left(d_{i}(H,A^{(i)})-\bar{d}_{i}(H)\right)\right],$ 
+ which proves the result. It follows that $b_{i}=0$ if and only if 
+ $d_{i}(H,A^{(i)})-\bar{d}_{i}(H)$ 
+ is $L^{2}$ -orthogonal to every coordinate of $\Psi_{i}$ . In particular, if 
+ $\mathbb{E}\left[D_{i}\mid H,A^{(i)}\right]=\mathbb{E}\left[D_{i}\mid H\right],$ 
+ then 
+ $d_{i}(H,A^{(i)})=\bar{d}_{i}(H)$ 
+ almost surely, and therefore $b_{i}=0$ . 
+ Finally, suppose the router is candidate-blind for agent $i$ . Under the
+layer-wise conditional independence assumption, 
+ $A^{(-i)}\perp A^{(i)}\mid H.$ 
+ Candidate-blindness ensures that, with $(H,A^{(-i)})$ fixed, the
+competitors’ routing probabilities $p_{j}$ , $j\neq i$ , do not vary with
+ $A^{(i)}$ . Hence 
+ $\mathbb{E}\left[D_{i}\mid H,A^{(i)}\right]=\mathbb{E}\left[D_{i}\mid H\right],$ 
+ and therefore $b_{i}=0$ .
+∎ 
+ C.3 Proof of Proposition  2 
+ Proof.
+ We show that (i) and (iii) are equivalent, and that (ii) and (iii) are equivalent. 
+ First suppose (i): scalars $\{\Delta_{i}\}_{i\in N}$ satisfy totality. The
+singleton cases already determine every credit: taking $S=\{i\}$ gives 
+ $\Delta_{i}=v(\{i\}).$ 
+ Thus the credits are unique. Substituting these forced values back into
+totality gives 
+ $v(S)=\sum_{i\in S}v(\{i\})\qquad\text{for every }S\subseteq N,$ 
+ which is (iii). 
+ Conversely, suppose (iii). Define $\Delta_{i}:=v(\{i\})$ . Then 
+ $\sum_{i\in S}\Delta_{i}=\sum_{i\in S}v(\{i\})=v(S),$ 
+ so totality holds. Recall that nullity holds as well: if $i$ is null, then
+ $v(\{i\})=v(\varnothing)=0$ , and hence $\Delta_{i}=0$ . Thus (i) holds. 
+ It remains to show that (ii) and (iii) are equivalent. If $v$ is additive,
+then adding agent $j$ to any coalition not containing it changes the value
+by exactly $v(\{j\})$ . Hence both sides of
+( 6 ) equal $v(\{j\})$ , so (ii) holds. 
+ Now suppose (ii). We prove additivity by induction on $|S|$ . The claim is
+immediate for $|S|\leq 1$ . Suppose it holds for all coalitions of size at
+most $m$ , and let $|S|=m+1$ . Choose distinct $i,j\in S$ and write
+ $T=S\setminus\{i,j\}$ . By ( 6 ), 
+ $v(S)=v(T\cup\{i\})+v(T\cup\{j\})-v(T).$ 
+ All three coalitions on the right have size at most $m$ , so the inductive
+hypothesis gives 
+ $v(S)=\sum_{k\in T}v(\{k\})+v(\{i\})+v(\{j\})=\sum_{k\in S}v(\{k\}).$ 
+ Thus (iii) holds, completing the proof.
+∎ 
+ Remark 1 (A complementary pair) . 
+ Take $N=\{1,2\}$ with $v(\{1\})=v(\{2\})=0$ and $v(\{1,2\})=1$ : the
+agents are valuable only together. No scalars satisfy totality, since
+ $\Delta_{1}+\Delta_{2}$ would need to equal both $0$ and $1$ , and condition
+( 6 ) fails. The contribution field records
+the interaction instead: $\Delta_{1\mid\varnothing}=0$ while
+ $\Delta_{1\mid\{2\}}=1$ .
+ C.4 Proof of Proposition  3 
+ Proof.
+ We prove the following: for every group $T\subseteq N$ 
+and every ordering $i_{1},\dots,i_{m}$ of its elements, 
+ $\sum_{k=1}^{m}\Delta_{i_{k}\mid\{i_{1},\dots,i_{k-1}\}}=v(T),$ 
+ (23) 
+ so that crediting the agents one at a time, each against those already
+accounted for, recovers the group’s value regardless of the order. 
+ ( $\Rightarrow$ ) Suppose the candidates satisfy ( 23 ),
+and fix any $i\in N$ and $S\subseteq N\setminus\{i\}$ . The pair $(i,S)$ appears as the final step of a chain: order the
+elements of $S$ arbitrarily as $i_{1},\dots,i_{m}$ and append $i$ as element
+ $i_{m+1}$ , which is an ordering of the group $S\cup\{i\}$ . Apply
+( 23 ) twice, once to $S\cup\{i\}$ with this ordering
+and once to $S$ with the same ordering less its final element: 
+ $\sum_{k=1}^{m}\Delta_{i_{k}\mid\{i_{1},\dots,i_{k-1}\}}+\Delta_{i\mid S}=v(S\cup\{i\}),\qquad\sum_{k=1}^{m}\Delta_{i_{k}\mid\{i_{1},\dots,i_{k-1}\}}=v(S).$ 
+ The two chains share every term except the last, so subtracting leaves 
+ $\Delta_{i\mid S}=v(S\cup\{i\})-v(S).$ 
+ Since $i$ and $S$ were arbitrary, this holds for every contribution. 
+ ( $\Leftarrow$ ) Conversely, define
+ $\Delta_{i\mid S}:=v(S\cup\{i\})-v(S)$ for all admissible pairs and let
+ $T$ and an ordering $i_{1},\dots,i_{m}$ be given. Writing
+ $T_{k}:=\{i_{1},\dots,i_{k}\}$ for the group after $k$ steps, with
+ $T_{0}=\varnothing$ , each summand is $v(T_{k})-v(T_{k-1})$ , and the sum
+telescopes 
+ $\sum_{k=1}^{m}\Delta_{i_{k}\mid T_{k-1}}=\sum_{k=1}^{m}\big(v(T_{k})-v(T_{k-1})\big)=v(T_{m})-v(T_{0})=v(T),$ 
+ using $v(\varnothing)=0$ . The differences therefore satisfy the demand for
+every $v$ , and for every ordering, completing the proof.
+∎ 
+ C.5 Proof of Lemma  1 
+ Proof.
+ Throughout, fix the layer $\ell$ of agent $i$ and abbreviate
+ $H:=H_{\ell}$ , $A^{(i)}:=A_{\ell}^{(i)}$ . The proof has three steps: all
+expectations exist; the score has conditional mean zero, which yields the
+gradient identity for the raw reward; and the baseline condition
+( 9 ) makes the subtracted term vanish. 
+ Step 0: integrability. The reward is bounded and
+ $\mathbb{E}\left\lVert\Psi_{i}\right\rVert^{2}<\infty$ by the standing assumption, so $\mathbb{E}\left\lVert\Psi_{i}G\right\rVert$ 
+is finite. For the baseline term, Cauchy–Schwarz gives 
+ $\mathbb{E}\left\lVert\Psi_{i}B_{i}\right\rVert\leq\left(\mathbb{E}\left\lVert\Psi_{i}\right\rVert^{2}\right)^{1/2}\left(\mathbb{E}\left[B_{i}^{2}\right]\right)^{1/2}<\infty,$ 
+ since $B_{i}$ is square-integrable. Every expectation below is therefore well-defined. The standing assumption
+permits differentiation under the expectations defining the system objective. 
+ Step 1: the score has conditional mean zero. Conditionally on $H$ ,
+the action $A^{(i)}$ has density $\pi_{\theta_{i}}(\cdot\mid H)$ , so 
+ $\displaystyle\mathbb{E}\left[\Psi_{i}\mid H\right]$ 
+ $\displaystyle=\int\nabla_{\theta_{i}}\log\pi_{\theta_{i}}(a\mid H)\,\pi_{\theta_{i}}(a\mid H)\,da=\int\nabla_{\theta_{i}}\pi_{\theta_{i}}(a\mid H)\,da$ 
+ $\displaystyle=\nabla_{\theta_{i}}\int\pi_{\theta_{i}}(a\mid H)\,da=0,$ 
+ where the second equality is the identity
+ $\pi\nabla\log\pi=\nabla\pi$ and the last holds because the density
+integrates to one for every $\theta_{i}$ . The same computation with a
+ $\theta_{i}$ -independent integrand gives the gradient identity: since
+ $\theta_{i}$ enters the joint law only through $\pi_{\theta_{i}}(A^{(i)}\mid H)$ 
+(indices are local to a layer, and every agent of every layer has its own parameters),
+by the factorization ( 1 ), 
+ $\nabla_{\theta_{i}}J_{\mathrm{sys}}=\nabla_{\theta_{i}}\mathbb{E}\left[G\right]=\mathbb{E}\left[\Psi_{i}G\right].$ 
+ Step 2: the baseline vanishes. It remains to show
+ $\mathbb{E}[\Psi_{i}B_{i}]=0$ . Condition on $(H,A^{(i)})$ , with respect to which
+ $\Psi_{i}$ is measurable, and apply the tower property together with the
+hypothesis ( 9 ): 
+ $\mathbb{E}\left[\Psi_{i}B_{i}\right]=\mathbb{E}\left[\Psi_{i}\,\mathbb{E}\left[B_{i}\mid H,A^{(i)}\right]\right]=\mathbb{E}\left[\Psi_{i}\,\mathbb{E}\left[B_{i}\mid H\right]\right]=\mathbb{E}\left[\mathbb{E}\left[B_{i}\mid H\right]\,\mathbb{E}\left[\Psi_{i}\mid H\right]\right]=0,$ 
+ where the third equality conditions on $H$ and uses that
+ $\mathbb{E}[B_{i}\mid H]$ is a function of $H$ alone, and the last is Step 1.
+Subtracting, $\mathbb{E}[\Psi_{i}(G-B_{i})]=\mathbb{E}[\Psi_{i}G]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ ,
+which is ( 10 ). 
+ Step 3: indexed baselines. 
+Let $B_{i}=B_{i}(S)$ satisfy the indexed conditions in the lemma. Then 
+ $\displaystyle\mathbb{E}\left[B_{i}(S)\mid H,A^{(i)}\right]$ 
+ $\displaystyle=\mathbb{E}\left[\mathbb{E}\left[B_{i}(S)\mid H,A^{(i)},S\right]\middle|H,A^{(i)}\right]$ 
+ $\displaystyle=\mathbb{E}\left[\mathbb{E}\left[B_{i}(S)\mid H,S\right]\middle|H,A^{(i)}\right]$ 
+ $\displaystyle=\mathbb{E}\left[\mathbb{E}\left[B_{i}(S)\mid H,S\right]\middle|H\right]$ 
+ $\displaystyle=\mathbb{E}\left[B_{i}(S)\mid H\right].$ 
+ The second equality is the indexed baseline condition, and the third uses
+ $S\perp A^{(i)}\mid H$ . Thus the mixture satisfies
+( 9 ), and Step 2 applies. The same draw of $S$ may serve
+every agent for which these two indexed conditions hold.
+∎ 
+ C.6 Proof of Corollary  1 
+ In general, $\Delta^{\rho}_{i\mid S}$ recovers the factual gradient whenever $q^{\rho}_{\ell}(S)$ is an admissible baseline under Lemma  1 and $\mathbb{E}[\Psi_{i}\,q^{\rho}_{\ell}(S\cup\{i\})]=\mathbb{E}[\Psi_{i}G]$ .
+ Proof.
+ Fix $S\subseteq N_{\ell}\setminus\{i\}$ and abbreviate
+ $H:=H_{\ell}$ . The baseline 
+ $q^{\mathrm{ret}}_{\ell}(S)=\mathbb{E}\left[G\mid H,A_{\ell}^{(S)}\right]$ 
+ is bounded and depends only on $H$ and $A_{\ell}^{(S)}$ . By
+( 1 ),
+ $A_{\ell}^{(S)}\perp A_{\ell}^{(i)}\mid H$ , so
+ $q^{\mathrm{ret}}_{\ell}(S)$ satisfies ( 9 ). Lemma  1 
+therefore gives 
+ $\mathbb{E}\left[\Psi_{i}\left(G-q^{\mathrm{ret}}_{\ell}(S)\right)\right]=\nabla_{\theta_{i}}J_{\mathrm{sys}}.$ 
+ By ( 7 ) and
+( 8 ), 
+ $\Delta^{\mathrm{ret}}_{i\mid S}=q^{\mathrm{ret}}_{\ell}(S\cup\{i\})-q^{\mathrm{ret}}_{\ell}(S).$ 
+ Since $\Psi_{i}$ is measurable with respect to
+ $\left(H,A_{\ell}^{(S\cup\{i\})}\right)$ , the tower property gives 
+ $\mathbb{E}\left[\Psi_{i}q^{\mathrm{ret}}_{\ell}(S\cup\{i\})\right]=\mathbb{E}[\Psi_{i}G].$ 
+ The admissible-baseline argument gives
+ $\mathbb{E}[\Psi_{i}q^{\mathrm{ret}}_{\ell}(S)]=0$ , hence 
+ $\mathbb{E}[\Psi_{i}\Delta^{\mathrm{ret}}_{i\mid S}]=\mathbb{E}[\Psi_{i}G]=\nabla_{\theta_{i}}J_{\mathrm{sys}}.$ 
+ This proves ( 11 ). The same definitions also give 
+ $\mathbb{E}\left[G-q^{\mathrm{ret}}_{\ell}(S)\mid H,A_{\ell}^{(S\cup\{i\})}\right]=q^{\mathrm{ret}}_{\ell}(S\cup\{i\})-q^{\mathrm{ret}}_{\ell}(S)=\Delta^{\mathrm{ret}}_{i\mid S}.$ 
+ For a random $S$ , the argument holds conditionally on $S$ and then
+averages, using the indexed clause of Lemma  1 .
+∎ 
+ C.7 Proof of Proposition  4 
+ Proof.
+ Part (i). The reward is bounded, so $G$ is square-integrable and all variances below
+are finite. Fix nested backgrounds $S\subseteq T\subseteq N_{\ell}$ and write
+ $\mathcal{F}_{S}:=\sigma\left(H_{\ell},A_{\ell}^{(S)}\right)$ and
+ $\mathcal{F}_{T}:=\sigma\left(H_{\ell},A_{\ell}^{(T)}\right)$ , so that
+ $\mathcal{F}_{S}\subseteq\mathcal{F}_{T}$ . The law of total variance, applied to $G$ with the two nested conditionings,
+gives 
+ $\mathbb{E}\left[\mathrm{Var}\left(G\mid\mathcal{F}_{S}\right)\right]=\mathbb{E}\left[\mathrm{Var}\left(G\mid\mathcal{F}_{T}\right)\right]+\mathbb{E}\left[\mathrm{Var}\left(\mathbb{E}\left[G\mid\mathcal{F}_{T}\right]\mid\mathcal{F}_{S}\right)\right].$ 
+ The second term on the right is nonnegative, being an expected variance, and
+part (i) follows. 
+ Part (ii). Abbreviate $H:=H_{\ell}$ , $\omega:=\omega_{i}$ , $\bar{\omega}:=\bar{\omega}_{i}$ , and fix $T\subseteq N_{\ell}\setminus\{i\}$ , with $\mathcal{F}_{T}:=\sigma(H,A_{\ell}^{(T)})$ and $B^{\star}:=B^{\star}_{T}$ . 
+ Step 1: the weight’s conditional mean. The weight $\omega=\left\lVert\Psi_{i}\right\rVert^{2}$ is a function of $(H,A_{\ell}^{(i)})$ , and $A_{\ell}^{(i)}\perp A_{\ell}^{(T)}\mid H$ by ( 1 ). Hence $\mathbb{E}[\omega\mid\mathcal{F}_{T}]=\mathbb{E}[\omega\mid H]=\bar{\omega}$ . On $\{\bar{\omega}=0\}$ we have $\omega=0$ almost surely, so every term below vanishes there; we work on $\{\bar{\omega}>0\}$ . Since $|\mathbb{E}[\omega G\mid\mathcal{F}_{T}]|\leq\sup|G|\,\bar{\omega}$ , the baseline $B^{\star}$ is bounded by $\sup|G|$ . 
+ Step 2: reduce the trace to a weighted second moment. Let $B$ be bounded and $\mathcal{F}_{T}$ -measurable. It satisfies ( 9 ) by the same factorization, so $\mathbb{E}[\Psi_{i}(G-B)]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ by Lemma  1 . Therefore 
+ $\operatorname{tr}\operatorname{Cov}\left(\Psi_{i}(G-B)\right)=\mathbb{E}\left[\left\lVert\Psi_{i}\right\rVert^{2}(G-B)^{2}\right]-\left\lVert\nabla_{\theta_{i}}J_{\mathrm{sys}}\right\rVert^{2}=\mathbb{E}\left[\omega(G-B)^{2}\right]-\left\lVert\nabla_{\theta_{i}}J_{\mathrm{sys}}\right\rVert^{2}.$ 
+ The same holds with $B=B^{\star}$ . 
+ Step 3: expand around $B^{\star}$ . Write $G-B=(G-B^{\star})+(B^{\star}-B)$ . Then 
+ $\mathbb{E}\left[\omega(G-B)^{2}\right]=\mathbb{E}\left[\omega(G-B^{\star})^{2}\right]+2\,\mathbb{E}\left[\omega(G-B^{\star})(B^{\star}-B)\right]+\mathbb{E}\left[\omega(B^{\star}-B)^{2}\right].$ 
+ The factor $B^{\star}-B$ is $\mathcal{F}_{T}$ -measurable, so by the tower property and the definition of $B^{\star}$ , 
+ $\mathbb{E}\left[\omega(G-B^{\star})(B^{\star}-B)\right]=\mathbb{E}\left[(B^{\star}-B)\left(\mathbb{E}[\omega G\mid\mathcal{F}_{T}]-B^{\star}\,\bar{\omega}\right)\right]=0.$ 
+ Similarly, $\mathbb{E}[\omega(B^{\star}-B)^{2}]=\mathbb{E}[\bar{\omega}(B^{\star}-B)^{2}]$ by Step 1. Subtracting $\left\lVert\nabla_{\theta_{i}}J_{\mathrm{sys}}\right\rVert^{2}$ from both sides gives ( 12 ). 
+ Step 4: consequences. The last term of ( 12 ) is nonnegative and vanishes only if $B=B^{\star}$ almost surely on $\{\bar{\omega}>0\}$ , so $B^{\star}_{T}$ is the best baseline in its class. For $S\subseteq T$ , the baseline $B^{\star}_{S}$ is $\mathcal{F}_{T}$ -measurable, so applying ( 12 ) in the class of $T$ with $B=B^{\star}_{S}$ gives
+ $\operatorname{tr}\operatorname{Cov}(\Psi_{i}(G-B^{\star}_{S}))=\operatorname{tr}\operatorname{Cov}(\Psi_{i}(G-B^{\star}_{T}))+\mathbb{E}[\bar{\omega}(B^{\star}_{S}-B^{\star}_{T})^{2}]$ ; the best attainable variance does not increase with $T$ . Finally, $q^{\mathrm{ret}}_{\ell}(T)=\mathbb{E}[G\mid\mathcal{F}_{T}]$ , and 
+ $B^{\star}_{T}-q^{\mathrm{ret}}_{\ell}(T)=\frac{\mathbb{E}[\omega G\mid\mathcal{F}_{T}]-\bar{\omega}\,\mathbb{E}[G\mid\mathcal{F}_{T}]}{\bar{\omega}}=\frac{\operatorname{Cov}(\omega,G\mid\mathcal{F}_{T})}{\bar{\omega}},$ 
+ so the excess variance of the retention baseline is $\mathbb{E}[\operatorname{Cov}(\omega,G\mid\mathcal{F}_{T})^{2}/\bar{\omega}]$ , which is zero exactly when the conditional covariance vanishes almost surely on $\{\bar{\omega}>0\}$ . 
+ Part (iii). Let $\mathcal{F}:=\sigma(H,A_{\ell}^{(N_{\ell})})$ and $\mathcal{F}_{-i}:=\sigma(H,A_{\ell}^{(N_{\ell}\setminus\{i\})})$ , and write $B^{\star}:=B^{\star}_{N_{\ell}\setminus\{i\}}$ . 
+ Step 1: gradient correctness. The score $\Psi_{i}$ is $\mathcal{F}$ -measurable, so $\mathbb{E}[\Psi_{i}X]=\mathbb{E}[\Psi_{i}\mathbb{E}[X\mid\mathcal{F}]]=\mathbb{E}[\Psi_{i}\bar{g}]-\mathbb{E}[\Psi_{i}\beta]$ . The tower property gives $\mathbb{E}[\Psi_{i}\bar{g}]=\mathbb{E}[\Psi_{i}G]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ . The term $\beta$ is $\mathcal{F}_{-i}$ -measurable and square-integrable, since $\mathbb{E}[\beta^{2}]\leq 2\mathbb{E}[\bar{g}^{2}]+2\mathbb{E}[(\mathbb{E}[X\mid\mathcal{F}])^{2}]<\infty$ ; by the factorization it satisfies ( 9 ), so $\mathbb{E}[\Psi_{i}\beta]=0$ by Step 2 of the proof of Lemma  1 . Hence $X$ is gradient-correct. 
+ Step 2: split off the noise. By Step 1, $\operatorname{tr}\operatorname{Cov}(\Psi_{i}X)=\mathbb{E}[\omega X^{2}]-\left\lVert\nabla_{\theta_{i}}J_{\mathrm{sys}}\right\rVert^{2}$ . Write $X=(\bar{g}-\beta)+\zeta$ with $\mathbb{E}[\zeta\mid\mathcal{F}]=0$ . Both $\omega$ and $\bar{g}-\beta$ are $\mathcal{F}$ -measurable, so the cross term $\mathbb{E}[\omega(\bar{g}-\beta)\zeta]=\mathbb{E}[\omega(\bar{g}-\beta)\mathbb{E}[\zeta\mid\mathcal{F}]]$ vanishes, and 
+ $\mathbb{E}\left[\omega X^{2}\right]=\mathbb{E}\left[\omega(\bar{g}-\beta)^{2}\right]+\mathbb{E}\left[\omega\zeta^{2}\right].$ 
+ Both terms are finite, because conditional Jensen gives $\mathbb{E}[\omega(\bar{g}-\beta)^{2}]\leq\mathbb{E}[\omega X^{2}]$ . 
+ Step 3: split off the mismatch. Write $\bar{g}-\beta=(\bar{g}-B^{\star})+(B^{\star}-\beta)$ . The factor $B^{\star}-\beta$ is $\mathcal{F}_{-i}$ -measurable, and since $\omega$ is $\mathcal{F}$ -measurable,
+ $\mathbb{E}[\omega\bar{g}\mid\mathcal{F}_{-i}]=\mathbb{E}[\omega G\mid\mathcal{F}_{-i}]=B^{\star}\,\bar{\omega}$ . The argument of part (ii), Step 3, with $\bar{g}$ in place of $G$ and $\mathcal{F}_{-i}$ in place of $\mathcal{F}_{T}$ , gives 
+ $\mathbb{E}\left[\omega(\bar{g}-\beta)^{2}\right]=\mathbb{E}\left[\omega(\bar{g}-B^{\star})^{2}\right]+\mathbb{E}\left[\bar{\omega}(B^{\star}-\beta)^{2}\right].$ 
+ Finally, $\bar{g}-B^{\star}$ is itself a signal of the form in part (iii), with baseline $B^{\star}$ and no noise, so by Step 1 it is gradient-correct and $\mathbb{E}[\omega(\bar{g}-B^{\star})^{2}]-\left\lVert\nabla_{\theta_{i}}J_{\mathrm{sys}}\right\rVert^{2}=\operatorname{tr}\operatorname{Cov}(\Psi_{i}(\bar{g}-B^{\star}))$ . Combining the three displays gives ( 13 ).
+∎ 
+ C.8 Proof of Lemma  2 
+ Proof.
+ Abbreviate $H:=H_{\ell}$ , $A:=A_{\ell}^{(N_{\ell})}$ . The proof has two steps:
+the squared loss is minimized by a conditional mean, and the mask identifies that conditional mean as the one we want. 
+ Step 1: the minimizer is a conditional mean. The loss
+( 14 ) is an expected squared error of a predictor of $G$ 
+from the inputs $\left(H,m(S),A^{(S)}\right)$ . For any such prediction
+problem, the population minimizer over all square-integrable functions
+of the inputs is the conditional mean
+ $\mathbb{E}\left[G\mid H,S,A^{(S)}\right]$ , and the risk decomposes as 
+ $\mathcal{L}(\phi)=\mathbb{E}\left[\left(G-\mathbb{E}\left[G\mid H,S,A^{(S)}\right]\right)^{2}\right]+\mathbb{E}\left[\left(\mathbb{E}\left[G\mid H,S,A^{(S)}\right]-\hat{q}_{\phi}\right)^{2}\right],$ 
+ so if the critic class contains this conditional mean, any population
+minimizer agrees with it almost surely on the support of the inputs;
+this is where
+positive mask probability on $S$ is used. 
+ Step 2: independence removes $S$ from the conditional mean. It
+remains to show $\mathbb{E}[G\mid H,S,A^{(S)}]=\mathbb{E}[G\mid H,A^{(S)}]$ . By hypothesis
+ $S$ is drawn with fresh randomness, conditionally independently of $(A,G)$ 
+given $H$ . Fix a background $s$ in the support. Conditionally on $H$ , the
+event $\{S=s\}$ is independent of $(A,G)$ , so conditioning on it changes no
+conditional law of $(A^{(s)},G)$ . Hence 
+ $\mathbb{E}\left[G\mid H,S=s,A^{(s)}\right]=\mathbb{E}\left[G\mid H,A^{(s)}\right]\quad\text{almost surely.}$ 
+ In other words, the mask tells the critic which outputs it may see, and nothing else.
+Combining the steps, any population minimizer equals
+ $\mathbb{E}[G\mid H,A^{(S)}]$ at every supported background, which is
+( 15 ). Had the mask been allowed to depend on the
+actions or the return, Step 2 would fail and the target would be $\mathbb{E}[G\mid H,S,A^{(S)}]$ , a mask-contaminated quantity; the independent mask is not a technicality but the identifying assumption.
+∎ 
+ C.9 Proof of Proposition  5 
+ Proof.
+ The gradient identity ( 16 ) is an instance of
+Lemma  1 with $B_{i}=\hat{q}_{\phi}(S)$ ; we verify its two
+hypotheses. 
+ Square-integrability holds by assumption on the critic. 
+ Conditional mean independence. Fix first a deterministic
+ $S\subseteq N_{\ell}\setminus\{i\}$ . A fixed or cross-fitted critic is a
+deterministic function of its inputs on the trajectory where it is applied
+(cross-fitting ensures the function was built without that trajectory,
+so no dependence on the current $A_{\ell}^{(i)}$ enters through $\phi$ ).
+The inputs $(H_{\ell},m(S),A_{\ell}^{(S)})$ exclude
+ $A_{\ell}^{(i)}$ , and by the within-layer factorization
+( 1 ) the retained outputs $A_{\ell}^{(S)}$ are
+conditionally independent of $A_{\ell}^{(i)}$ given $H_{\ell}$ . Hence 
+ $\mathbb{E}\left[\hat{q}_{\phi}(S)\mid H_{\ell},A_{\ell}^{(i)}\right]=\mathbb{E}\left[\hat{q}_{\phi}(S)\mid H_{\ell}\right],$ 
+ which is ( 9 ). Lemma  1 then gives
+ $\mathbb{E}\left[\Psi_{i}\left(G-\hat{q}_{\phi}(S)\right)\right]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ , which is ( 16 ).
+For $S$ drawn conditionally independently of $A_{\ell}^{(i)}$ given
+ $H_{\ell}$ , the indexed clause of the lemma applies, and one draw serves
+every excluded agent. Nowhere was accuracy of the critic used: the
+argument is identical for a perfect critic and an untrained one. 
+ For ( 17 ), condition on
+ $(H_{\ell},A_{\ell}^{(S\cup\{i\})})$ . The critic term
+ $\hat{q}_{\phi}(S)$ is a function of $(H_{\ell},A_{\ell}^{(S)})$ ,
+which the conditioning contains, so it passes through: 
+ $\mathbb{E}\left[G-\hat{q}_{\phi}(S)\,\Big|\,H_{\ell},A_{\ell}^{(S\cup\{i\})}\right]=\mathbb{E}\left[G\mid H_{\ell},A_{\ell}^{(S\cup\{i\})}\right]-\hat{q}_{\phi}(S).$ 
+ Subtract the marginal contribution 
+ $\Delta_{i\mid S}=\mathbb{E}\left[G\mid H_{\ell},A_{\ell}^{(S\cup\{i\})}\right]-\mathbb{E}\left[G\mid H_{\ell},A_{\ell}^{(S)}\right].$ 
+ The first conditional expectation cancels, leaving 
+ $\mathbb{E}\left[G\mid H_{\ell},A_{\ell}^{(S)}\right]-\hat{q}_{\phi}(S),$ 
+ which is ( 17 ): the conditional attribution error is the
+critic’s error at the baseline background.
+∎ 
+ C.10 Proof of Corollary  2 
+ Proof.
+ Both claims are instances of Lemma  1 ; we verify its
+hypothesis for each baseline. 
+ The removed-router draw. By construction,
+ $G^{-i}_{\mathrm{route}}$ is generated from the history, the remaining
+realized candidates, and fresh router randomness: it is a function of
+ $\left(H,A^{(-i)},\xi^{\prime}\right)$ with $\xi^{\prime}$ drawn independently of
+everything else. Under independent candidate generation (the
+within-layer factorization ( 1 ) applied to the
+routing layer), $A^{(-i)}$ is conditionally independent of $A^{(i)}$ 
+given $H$ , and $\xi^{\prime}$ carries no information about $A^{(i)}$ at all. Hence 
+ $\mathbb{E}\left[G^{-i}_{\mathrm{route}}\mid H,A^{(i)}\right]=\mathbb{E}\left[G^{-i}_{\mathrm{route}}\mid H\right]:$ 
+ what the reduced slate would deliver does not depend on the output of the
+candidate no longer in it. The draw is bounded, hence square-integrable,
+and Lemma  1 gives
+( 19 ). 
+ A predictor. A fixed or cross-fitted predictor built from
+ $\left(H,A^{(-i)}\right)$ is a deterministic function of those inputs on
+the trajectory where it is applied, cross-fitting ensuring that its
+parameters were trained without that trajectory. The same conditional
+independence gives the same conditional-mean identity, and the lemma
+applies again. Accuracy of the predictor is used nowhere.
+∎ 
+ C.11 Proof of Corollary  3 
+ Proof.
+ Condition on $\left(H,A^{(1:K)}\right)$ . The router weights
+ $p_{j}$ and $p_{j}^{-i}$ are then fixed. By ( 18 ), 
+ $\mathbb{E}\left[\mathbf{1}_{\{I=j\}}\left(G-\widehat{\mu}_{j}\right)\mid\left(H,A^{(1:K)}\right)\right]=p_{j}\left(g_{j}-\widehat{\mu}_{j}\right).$ 
+ Therefore, 
+ $\mathbb{E}\left[\widehat{g}_{j}\mid\left(H,A^{(1:K)}\right)\right]=\widehat{\mu}_{j}+\frac{1}{p_{j}}p_{j}\left(g_{j}-\widehat{\mu}_{j}\right)=g_{j}.$ 
+ Overlap makes the ratio well-defined. Taking the difference, 
+ $\mathbb{E}\left[\widehat{\Delta}_{i}^{\mathrm{rem}}\mid\left(H,A^{(1:K)}\right)\right]=\sum_{j}p_{j}g_{j}-\sum_{j\neq i}p_{j}^{-i}g_{j}=\Delta_{i}^{\mathrm{rem}}.$ 
+ The outcome model may therefore be misspecified without changing the
+conditional mean of the corrected contrast.
+∎ 
+ C.12 Proof of Corollary  4 
+ Proof.
+ Let $\mathcal{F}:=\sigma(H,A^{(1:K)})$ . The router and the outcome model are fixed during the update (or cross-fitted, so that they were built without the current trajectory). Hence, given $\mathcal{F}$ , the propensities $p_{j}$ and $p_{j}^{-i}$ and the predictions $\widehat{\mu}_{j}$ are fixed numbers, and the only remaining randomness in $\widehat{\Delta}_{i}^{\mathrm{rem}}$ is the selection $I$ and the rewards. 
+ Step 1: conditional mean. The proof of Corollary  3 gives $\mathbb{E}[\widehat{g}_{j}\mid\mathcal{F}]=g_{j}$ for every $j$ , using the exact factual propensity $p_{j}$ in the denominator. Hence 
+ $\mathbb{E}\left[\widehat{\Delta}_{i}^{\mathrm{rem}}\mid\mathcal{F}\right]=\sum_{j=1}^{K}p_{j}g_{j}-\sum_{j\neq i}p_{j}^{-i}g_{j}.$ 
+ By ( 18 ), $\mathbb{E}[G\mid\mathcal{F}]=\sum_{j}\mathbb{P}(I=j\mid\mathcal{F})\,\mathbb{E}[R^{(j)}\mid\mathcal{F},I=j]=\sum_{j}p_{j}g_{j}=\bar{g}$ . So $\mathbb{E}[\widehat{\Delta}_{i}^{\mathrm{rem}}\mid\mathcal{F}]=\bar{g}-\beta$ with $\beta:=\sum_{j\neq i}p_{j}^{-i}g_{j}$ . 
+ Step 2: the baseline does not involve agent $i$ . The removed propensities $p_{j}^{-i}$ are computed from the scores $s(H,A^{(j)})$ with $j\neq i$ only (Appendix  E ), and each $g_{j}$ is a function of $(H,A^{(j)})$ . Hence $\beta$ is a function of $(H,A^{(-i)})$ . 
+ Step 3: integrability. With $p_{j}\geq p_{\min}>0$ and bounded rewards and predictions, $|\widehat{g}_{j}|\leq C/p_{\min}$ for a constant $C$ , so $\widehat{\Delta}_{i}^{\mathrm{rem}}$ is bounded, and both $\mathbb{E}[(\widehat{\Delta}_{i}^{\mathrm{rem}})^{2}]$ and $\mathbb{E}[\omega_{i}(\widehat{\Delta}_{i}^{\mathrm{rem}})^{2}]$ are finite. 
+ Steps 1–3 are the hypotheses of Proposition  4 (iii), which gives gradient correctness and the decomposition with this $\beta$ . 
+ If the denominator $p_{j}$ were replaced by a floored value $\max\{p_{j},c\}$ , Step 1 would give $\mathbb{E}[\widehat{g}_{j}\mid\mathcal{F}]=\widehat{\mu}_{j}+\frac{p_{j}}{\max\{p_{j},c\}}(g_{j}-\widehat{\mu}_{j})$ , which differs from $g_{j}$ whenever $p_{j}<c$ and $\widehat{\mu}_{j}\neq g_{j}$ . The conditional mean would then depend on the outcome model’s errors and, through every $p_{j}$ , on $A^{(i)}$ , and the gradient identity could fail.
+∎ 
+ C.13 Proof of Theorems  2 and  3 
+ We begin by stating Theorem 3.
+ Theorem 3 (Matching lower bound) . 
+ In the setting of Theorem  2 , write $\mathcal{A}$ for
+the marginal contributions with $p^{\star}_{i\mid S}=1$ , $\mathcal{U}$ for
+the rest, and
+ $C_{\mathcal{U}}=C_{\max}-\sum_{(i,S)\in\mathcal{A}}c_{i\mid S}$ . Every
+allocation of the same expected cost satisfies 
+ $\mathcal{R}(p)\geq\sum_{(i,S)\in\mathcal{A}}a_{i}^{2}\sigma_{i\mid S}^{2}+\frac{\left(\sum_{(i,S)\in\mathcal{U}}a_{i}\sqrt{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}\sqrt{c_{i\mid S}}\right)^{2}}{C_{\mathcal{U}}}-\sum_{(i,S)\in\mathcal{U}}a_{i}^{2}\eta_{i\mid S}^{2},$ 
+ (24) 
+ with equality at $p^{\star}$ . 
+ The following proof addresses both theorems.
+ Proof.
+ Condition throughout on the data and learned estimates, so
+ $\Delta_{i\mid S}$ , $\eta_{i\mid S}$ , $a_{i}$ , and $c_{i\mid S}$ are fixed. 
+ First, since $Z_{i\mid S}$ is independent of $Y_{i\mid S}$ and
+ $\mathbb{E}[Z_{i\mid S}]=p_{i\mid S}$ , 
+ $\mathbb{E}\left[\widetilde{\Delta}_{i\mid S}\right]=\widehat{\Delta}_{i\mid S}+\frac{\mathbb{E}[Z_{i\mid S}]}{p_{i\mid S}}\mathbb{E}\left[Y_{i\mid S}-\widehat{\Delta}_{i\mid S}\right]=\Delta_{i\mid S}.$ 
+ Thus the correction is unbiased. 
+ Next, 
+ $\widetilde{\Delta}_{i\mid S}-\Delta_{i\mid S}=\eta_{i\mid S}+\frac{Z_{i\mid S}}{p_{i\mid S}}\left(Y_{i\mid S}-\widehat{\Delta}_{i\mid S}\right).$ 
+ Since 
+ $\mathbb{E}\left[Y_{i\mid S}-\widehat{\Delta}_{i\mid S}\right]=-\eta_{i\mid S},\qquad\mathbb{E}\left[\left(Y_{i\mid S}-\widehat{\Delta}_{i\mid S}\right)^{2}\right]=\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2},$ 
+ and $Z_{i\mid S}^{2}=Z_{i\mid S}$ , we obtain 
+ $\displaystyle\mathbb{E}\left[\left(\widetilde{\Delta}_{i\mid S}-\Delta_{i\mid S}\right)^{2}\right]={}$ 
+ $\displaystyle\eta_{i\mid S}^{2}+2\eta_{i\mid S}\mathbb{E}\left[\frac{Z_{i\mid S}}{p_{i\mid S}}\left(Y_{i\mid S}-\widehat{\Delta}_{i\mid S}\right)\right]$ 
+ $\displaystyle+\mathbb{E}\left[\frac{Z_{i\mid S}}{p_{i\mid S}^{2}}\left(Y_{i\mid S}-\widehat{\Delta}_{i\mid S}\right)^{2}\right]$ 
+ $\displaystyle={}$ 
+ $\displaystyle\eta_{i\mid S}^{2}-2\eta_{i\mid S}^{2}+\frac{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}{p_{i\mid S}}$ 
+ $\displaystyle={}$ 
+ $\displaystyle\frac{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}{p_{i\mid S}}-\eta_{i\mid S}^{2}.$ 
+ It remains to optimize. Write $\mathcal{M}_{+}$ for the set of marginal contributions with $a_{i}^{2}(\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2})>0$ ; inactive pairs contribute zero risk for every $p$ and may be skipped. If the budget
+permits evaluating every active marginal contribution, then
+ $p_{i\mid S}^{\star}=1$ for all $(i,S)\in\mathcal{M}_{+}$ . Otherwise the budget
+binds, and terms independent of $p$ may be dropped, leaving 
+ $\min_{p}\sum_{(i,S)\in\mathcal{M}_{+}}\frac{a_{i}^{2}\left(\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}\right)}{p_{i\mid S}}$ 
+ subject to 
+ $\sum_{(i,S)\in\mathcal{M}_{+}}c_{i\mid S}p_{i\mid S}=C_{\max},\qquad 0<p_{i\mid S}\leq 1.$ 
+ The objective is strictly convex on $\mathcal{M}_{+}$ . Let $\nu>0$ be the
+multiplier for the budget constraint and $\mu_{i\mid S}\geq 0$ the multiplier
+for $p_{i\mid S}\leq 1$ . Stationarity gives 
+ $-\frac{a_{i}^{2}\left(\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}\right)}{p_{i\mid S}^{2}}+\nu c_{i\mid S}+\mu_{i\mid S}=0.$ 
+ When $p_{i\mid S}<1$ , complementary slackness gives
+ $\mu_{i\mid S}=0$ , so 
+ $p_{i\mid S}=\frac{1}{\sqrt{\nu}}\,\frac{a_{i}\sqrt{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}}{\sqrt{c_{i\mid S}}}.$ 
+ When this value exceeds one, the constraint binds. Setting
+ $\lambda:=1/\sqrt{\nu}$ gives ( 22 ), with $\lambda$ 
+chosen so that the budget binds. Strict convexity gives uniqueness. 
+ It remains to evaluate the risk at the optimum. Let $\mathcal{A}$ contain
+the marginal contributions with $p_{i\mid S}^{\star}=1$ , and let
+ $\mathcal{U}=\mathcal{M}_{+}\setminus\mathcal{A}$ . On $\mathcal{A}$ , 
+ $a_{i}^{2}\left(\frac{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}{p_{i\mid S}^{\star}}-\eta_{i\mid S}^{2}\right)=a_{i}^{2}\sigma_{i\mid S}^{2}.$ 
+ On $\mathcal{U}$ , 
+ $p_{i\mid S}^{\star}=\lambda\,\frac{a_{i}\sqrt{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}}{\sqrt{c_{i\mid S}}}.$ 
+ Since the remaining budget is 
+ $C_{\mathcal{U}}=C_{\max}-\sum_{(i,S)\in\mathcal{A}}c_{i\mid S},$ 
+ the binding budget constraint gives 
+ $\lambda=\frac{C_{\mathcal{U}}}{\sum_{(i,S)\in\mathcal{U}}a_{i}\sqrt{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}\sqrt{c_{i\mid S}}}.$ 
+ Substituting into the risk yields 
+ $\mathcal{R}(p^{\star})=\sum_{(i,S)\in\mathcal{A}}a_{i}^{2}\sigma_{i\mid S}^{2}+\frac{\left(\sum_{(i,S)\in\mathcal{U}}a_{i}\sqrt{\sigma_{i\mid S}^{2}+\eta_{i\mid S}^{2}}\sqrt{c_{i\mid S}}\right)^{2}}{C_{\mathcal{U}}}-\sum_{(i,S)\in\mathcal{U}}a_{i}^{2}\eta_{i\mid S}^{2}.$ 
+ Because $p^{\star}$ is the unique global minimizer,
+ $\mathcal{R}(p)\geq\mathcal{R}(p^{\star})$ for every feasible allocation. This is
+( 24 ), with equality at $p^{\star}$ .
+∎ 
+ Appendix D Refinements of Theorem  1 
+ The results below refine Theorem  1 ; each is referenced at
+the end of Section  3 .
+ Proposition 6 (Selection makes private utility risk-sensitive) . 
+ Under softmax routing ( 3 ), private utility is not
+determined by the expected candidate reward. Thus, there exist
+candidate-reward distributions with equal conditional means that induce
+different private utilities. 
+ Proof.
+ Condition on a fixed history. Take $K=2$ , $\epsilon=0$ , $\tau=1$ , and
+ $s(H,A^{(j)})=R^{(j)}$ , and let $R^{(2)}=c$ be deterministic.
+Compare $R^{(1)}_{\text{safe}}=\tfrac{1}{2}$ almost surely with
+ $R^{(1)}_{\text{risky}}\sim\operatorname{Bernoulli}(\tfrac{1}{2})$ . Agent $1$ is selected
+with probability 
+ $p_{1}(r)=\frac{e^{r}}{e^{r}+e^{c}}=\operatorname{sigmoid}(r-c),$ 
+ where $\operatorname{sigmoid}(u)=(1+e^{-u})^{-1}$ . Under the constant policy, 
+ $U_{1}^{\mathrm{safe}}=p_{1}\!\left(\frac{1}{2}\right)\frac{1}{2}=\frac{1}{2}\,\operatorname{sigmoid}\!\left(\frac{1}{2}-c\right).$ 
+ Under the Bernoulli policy, the zero-reward branch contributes nothing, so 
+ $U_{1}^{\mathrm{risky}}=\frac{1}{2}\,p_{1}(1)=\frac{1}{2}\,\operatorname{sigmoid}(1-c).$ 
+ The policies have the same mean reward, but
+ $U_{1}^{\mathrm{risky}}>U_{1}^{\mathrm{safe}}$ because the sigmoid function is strictly
+increasing. Private utility is therefore not determined by expected
+candidate reward.
+∎ 
+ Remark 2 (Converse under score completeness) . 
+ The reverse implication in Theorem  1 , from $b_{i}=0$ to
+conditional mean independence, holds when the score is complete: when
+the closed linear span in $L^{2}$ of the coordinates of $\Psi_{i}$ contains
+every square-integrable function of $(H,A^{(i)})$ with zero conditional
+mean given $H$ . Completeness holds when each history–action probability has its own free parameter, as in a finite tabular softmax, but can fail when parameters are shared across histories, as in an autoregressive model.
+ Proposition 7 (Directional inflation under monotone routing) . 
+ Assume the router ( 3 ) with score
+ $s(H,A^{(j)})=\kappa(R^{(j)})$ for an increasing $\kappa$ , and
+conditionally independent nonnegative candidate rewards given $H$ . Fix
+a direction $w_{i}$ and let 
+ $\zeta_{w_{i}}(h,r):=\mathbb{E}\left[w_{i}^{\top}\Psi_{i}\mid H=h,\ R^{(i)}=r\right].$ 
+ If $r\mapsto\zeta_{w_{i}}(h,r)$ is nondecreasing for almost every $h$ ,
+then 
+ $w_{i}^{\top}b_{i}\geq 0,\qquad\mathbb{E}\left[\mathbf{1}_{\{I=i\}}\,w_{i}^{\top}\Psi_{i}G\right]\geq w_{i}^{\top}\nabla_{\theta_{i}}J_{\mathrm{sys}}.$ 
+ (25) 
+ The inequality is strict when no factor degenerates: the router depends on scores ( $\epsilon<1$ ), $R^{(i)}$ varies on a set of histories of positive probability, $\kappa$ and $\zeta_{w_{i}}(h,\cdot)$ are strictly increasing on its conditional support, and on those histories some competitor has positive reward with positive conditional probability. 
+ Proof.
+ Write $Z_{i}:=w_{i}^{\top}\Psi_{i}$ . By ( 5 ) and
+ $\mathbb{E}[\Psi_{i}\,\bar{d}_{i}(H)]=0$ , as in the proof of Theorem  1 , 
+ $w_{i}^{\top}b_{i}=-\mathbb{E}[Z_{i}D_{i}].$ 
+ For fixed $h$ , define 
+ $m_{h}(r):=\mathbb{E}\left[D_{i}\mid H=h,\ R^{(i)}=r\right].$ 
+ Conditional independence of candidate rewards gives 
+ $m_{h}(r)=\mathbb{E}\left[(1-\epsilon)\frac{\sum_{j\neq i}e^{\kappa(R^{(j)})/\tau}R^{(j)}}{e^{\kappa(r)/\tau}+\sum_{k\neq i}e^{\kappa(R^{(k)})/\tau}}+\frac{\epsilon}{K}\sum_{j\neq i}R^{(j)}\;\middle|\;H=h\right].$ 
+ Since rewards are nonnegative and $\kappa$ is increasing,
+ $m_{h}(\cdot)$ is nonincreasing. 
+ By the layerwise factorization, conditioning further on $R^{(i)}$ preserves the independence
+of $A^{(-i)}$ from $A^{(i)}$ . Under the softmax router ( 3 ) with score $\kappa(R^{(j)})$ , $D_{i}$ depends on agent $i$ only through
+ $R^{(i)}$ , so 
+ $Z_{i}\perp D_{i}\mid\left(H,R^{(i)}\right).$ 
+ Therefore, 
+ $\mathbb{E}\left[Z_{i}D_{i}\mid H,R^{(i)}\right]=\zeta_{w_{i}}\!\left(H,R^{(i)}\right)m_{H}\!\left(R^{(i)}\right).$ 
+ The score identity also gives 
+ $\mathbb{E}\left[\zeta_{w_{i}}\left(H,R^{(i)}\right)\mid H\right]=\mathbb{E}[Z_{i}\mid H]=0.$ 
+ Let $\widetilde{R}^{(i)}$ be an independent copy of $R^{(i)}$ 
+conditional on $H$ . The covariance identity yields 
+ $\displaystyle 2\,\mathbb{E}\left[\zeta_{w_{i}}\left(H,R^{(i)}\right)m_{H}\left(R^{(i)}\right)\mid H\right]={}$ 
+ $\displaystyle\mathbb{E}\Big[\big(\zeta_{w_{i}}(H,R^{(i)})-\zeta_{w_{i}}(H,\widetilde{R}^{(i)})\big)$ 
+ $\displaystyle\qquad\cdot\big(m_{H}(R^{(i)})-m_{H}(\widetilde{R}^{(i)})\big)\mid H\Big]\leq 0,$ 
+ because the first factor is nondecreasing in the reward and the second is
+nonincreasing. Hence 
+ $\mathbb{E}[Z_{i}D_{i}]\leq 0,\qquad w_{i}^{\top}b_{i}\geq 0.$ 
+ Under the stated strictness conditions, $m_{h}$ is strictly decreasing on a
+nondegenerate conditional reward support for a set of histories of positive
+probability. The covariance above is then strictly negative, so
+ $w_{i}^{\top}b_{i}>0$ . Finally, 
+ $\mathbb{E}\left[\mathbf{1}_{\{I=i\}}Z_{i}G\right]=w_{i}^{\top}\nabla_{\theta_{i}}J_{\mathrm{sys}}+w_{i}^{\top}b_{i},$ 
+ which proves the second inequality and its strict form.
+∎ 
+ Appendix E Doubly Robust Routing Details
+ The routing observation is $O=\left(H,A^{(1:K)},I,G,p_{1:K}\right)$ , with
+ $G=R^{(I)}$ the selected candidate’s reward. Under the $\epsilon$ -mixed
+softmax with weights $w_{j}=e^{s(H,A^{(j)})/\tau}$ , the
+factual and removed probabilities are
+ $p_{j}=(1-\epsilon)\frac{w_{j}}{\sum_{k=1}^{K}w_{k}}+\frac{\epsilon}{K},\qquad p_{j}^{-i}=(1-\epsilon)\frac{w_{j}}{\sum_{k\neq i}w_{k}}+\frac{\epsilon}{K-1}\quad(j\neq i),$ 
+ so removal renormalizes both the softmax mass and the exploration mass
+over the surviving agents. Removal changes only the probabilities being evaluated, $p_{j}$ versus
+ $p_{j}^{-i}$ in the two sums; the inverse-propensity correction always
+divides by the factual $p_{j}$ , because that is the router that
+generated the data.
+ With
+ $w_{ij}=p_{j}-\mathbf{1}_{\{j\neq i\}}\,p_{j}^{-i}$ ,
+the estimator admits the centered representation
+ $\displaystyle\widehat{\Delta}_{i}^{\mathrm{rem}}-\Delta_{i}^{\mathrm{rem}}={}$ 
+ $\displaystyle\sum_{j=1}^{K}w_{ij}\frac{\mathbf{1}_{\{I=j\}}}{p_{j}}\left(G-g_{j}\right)$ 
+ $\displaystyle+\sum_{j=1}^{K}w_{ij}\left(1-\frac{\mathbf{1}_{\{I=j\}}}{p_{j}}\right)\left(\widehat{\mu}_{j}-g_{j}\right).$ 
+ Conditional on $(H,A^{(1:K)})$ , both sums have mean zero: the first is
+selected-outcome noise, and the second is the augmentation term correcting
+outcome-model error. This is the doubly robust form specialized to known
+factual propensities. Overlap governs both identification and variance,
+since the correction scales as $1/p_{j}$ .
+ For actor training without queries, the direct baseline
+ $G-\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}$ is gradient-correct whenever the
+cross-fitted predictor excludes $A^{(i)}$ 
+(Corollary  2 ), but it is not in general
+an unbiased estimate of the removal attribution; the augmented
+inverse-propensity contrast restores attribution under the known factual
+propensities for any fixed or cross-fitted outcome model and is the
+quantity selectively corrected in Section  B .
+ Appendix F Signals that Use All Completions of a Prompt
+ Section  5 treats one rollout. The experiment samples $m$ completions per agent for each prompt, and some signals read all of them (the agreement outcome model of Section  7 ). This appendix extends Lemma  1 and Proposition  4 (iii) to that setting, gives the mean and the noise term of the centred update used in the measurement, and proves Corollary  5 .
+ Setting.
+ Let $m\geq 2$ , fix a routed layer with agents $1,\dots,K$ , and let $H$ be the (random) prompt. For $s=1,\dots,m$ , slate $s$ holds one completion $A_{s}^{(j)}\sim\pi_{\theta_{j}}(\cdot\mid H)$ of every agent; all $mK$ completions are independent given $H$ . Write $\mathcal{A}:=(A_{s}^{(j)})_{s,j}$ and $\mathcal{A}^{(-i)}:=(A_{s}^{(j)})_{s,\,j\neq i}$ . Given $(H,\mathcal{A})$ the pairs $(I_{s},G_{s})$ , $s=1,\dots,m$ , are independent: $I_{s}$ has the probabilities $p_{s,j}$ that ( 3 ) assigns on slate $s$ , the reward is $G_{s}=R_{s}^{(I_{s})}$ , and $\mathbb{E}[G_{s}\mid H,\mathcal{A},I_{s}=j]=g_{j}(H,A_{s}^{(j)})$ as in ( 18 ), so $\bar{g}_{s}:=\mathbb{E}[G_{s}\mid H,\mathcal{A}]=\sum_{j}p_{s,j}\,g_{j}(H,A_{s}^{(j)})$ . An outcome model may also use randomness that is independent of everything else (a random sub-pool of completions, say); every statement below then holds conditionally on it. For agent $i$ let $\Psi_{s}:=\nabla_{\theta_{i}}\log\pi_{\theta_{i}}(A_{s}^{(i)}\mid H)$ , and let $X_{s}$ be its signal on slate $s$ . The centred update is
+ $u=\frac{1}{m}\sum_{s=1}^{m}\Psi_{s}\Bigl(X_{s}-\frac{1}{m-1}\sum_{t\neq s}X_{t}\Bigr)=\frac{1}{m}\sum_{s=1}^{m}\widetilde{\Psi}_{s}X_{s},\qquad\widetilde{\Psi}_{s}:=\Psi_{s}-\frac{1}{m-1}\sum_{t\neq s}\Psi_{t},$ 
+ (26) 
+ where the second form follows by exchanging the order of the double sum. Write $\widetilde{\omega}_{s}:=\left\lVert\widetilde{\Psi}_{s}\right\rVert^{2}$ .
+ Proposition 8 (Centred update with $m$ slates) . 
+ Suppose that for every slate $s$ , $\mathbb{E}[X_{s}^{2}]<\infty$ , $\mathbb{E}[\left\lVert\Psi_{t}\right\rVert^{2}X_{s}^{2}]<\infty$ for all $t$ , and 
+ $\mathbb{E}\left[X_{s}\mid H,\mathcal{A}\right]=\bar{g}_{s}-\beta_{s},\qquad\beta_{s}\text{ a function of }(H,\mathcal{A}^{(-i)}).$ 
+ (27) 
+ Let $\zeta_{s}:=X_{s}-(\bar{g}_{s}-\beta_{s})$ . 
+ (i) 
+ $\mathbb{E}[u]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ . 
+ (ii) 
+ If $\mathbb{E}[\zeta_{s}\zeta_{t}\mid H,\mathcal{A}]=0$ for $s\neq t$ , then 
+ $\mathbb{E}\left\lVert u\right\rVert^{2}=\mathbb{E}\,\Bigl\lVert\frac{1}{m}\sum_{s}\widetilde{\Psi}_{s}(\bar{g}_{s}-\beta_{s})\Bigr\rVert^{2}+\frac{1}{m^{2}}\sum_{s}\mathbb{E}\left[\widetilde{\omega}_{s}\,\mathbb{E}\left[\zeta_{s}^{2}\mid H,\mathcal{A}\right]\right].$ 
+ (28) 
+ (iii) 
+ For each single completion, Proposition  4 (iii) holds with $(H,A^{(N)})$ replaced by $(H,\mathcal{A})$ : $\operatorname{tr}\operatorname{Cov}(\Psi_{s}X_{s})$ equals the right-hand side of ( 13 ) with $\beta=\beta_{s}$ , $\zeta=\zeta_{s}$ , and the same $B^{\star}$ . 
+ The condition in (ii) holds whenever $\zeta_{s}$ depends on the router draws and the reward noise of slate $s$ only, since these are independent across slates given $(H,\mathcal{A})$ ; this covers every signal in Table  1 . Two signals with the same $\beta_{s}$ then differ in $\mathbb{E}\left\lVert u\right\rVert^{2}$ , and hence in $\operatorname{tr}\operatorname{Cov}(u)$ , only through the last term of ( 28 ), which is the quantity compared in Section  7.1 .
+ Proof.
+ (i) Fix $s$ and $t\neq s$ . Neither $\bar{g}_{t}$ nor $\beta_{t}$ depends on $A_{s}^{(i)}$ , and $A_{s}^{(i)}$ is independent of all other completions given $H$ , so
+ $\mathbb{E}[\Psi_{s}X_{t}]=\mathbb{E}[\Psi_{s}(\bar{g}_{t}-\beta_{t})]=\mathbb{E}\bigl[\mathbb{E}[\Psi_{s}\mid H,\mathcal{A}\setminus A_{s}^{(i)}]\,(\bar{g}_{t}-\beta_{t})\bigr]=0$ ,
+because the score has conditional mean zero. For $t=s$ , $\mathbb{E}[\Psi_{s}X_{s}]=\mathbb{E}[\Psi_{s}\bar{g}_{s}]-\mathbb{E}[\Psi_{s}\beta_{s}]$ ; the second term vanishes for the same reason and the first equals $\mathbb{E}[\Psi_{s}G_{s}]=\nabla_{\theta_{i}}J_{\mathrm{sys}}$ . Averaging over $s$ gives the claim. 
+ (ii) By ( 26 ), $u=\frac{1}{m}\sum_{s}\widetilde{\Psi}_{s}(\bar{g}_{s}-\beta_{s})+\frac{1}{m}\sum_{s}\widetilde{\Psi}_{s}\zeta_{s}$ . Given $(H,\mathcal{A})$ the first sum and every $\widetilde{\Psi}_{s}$ are fixed, $\mathbb{E}[\zeta_{s}\mid H,\mathcal{A}]=0$ , and the $\zeta_{s}$ are uncorrelated, so the cross terms vanish and $\mathbb{E}[\left\lVert u\right\rVert^{2}\mid H,\mathcal{A}]$ equals the squared norm of the first sum plus $m^{-2}\sum_{s}\widetilde{\omega}_{s}\mathbb{E}[\zeta_{s}^{2}\mid H,\mathcal{A}]$ . 
+ (iii) The proof of Proposition  4 (iii) uses only that $\Psi_{i}$ , $\bar{g}$ and $\beta$ are measurable with respect to the conditioning variables, that $\mathbb{E}[\zeta\mid\cdot]=0$ , and that $\beta$ is a function of variables independent of $A^{(i)}$ given $H$ with $\mathbb{E}[\omega_{i}\mid H,\cdot]=\bar{\omega}_{i}$ . All three hold for $(H,\mathcal{A})$ and $(H,\mathcal{A}^{(-i)})$ ; and since slate $s$ is independent of the other slates given $H$ , $\mathbb{E}[\omega_{s}\bar{g}_{s}\mid H,\mathcal{A}^{(-i)}]=\mathbb{E}[\omega_{s}\bar{g}_{s}\mid H,A_{s}^{(-i)}]$ , so $B^{\star}$ is unchanged.
+∎ 
+ Remark 3 (Baselines that read agent $i$ ’s completions) . 
+ If $\mathbb{E}[X_{s}\mid H,\mathcal{A}]=\bar{g}_{s}-\beta_{s}$ with $\beta_{s}$ any function of $(H,\mathcal{A})$ , the proof of (i) gives
+ $\mathbb{E}[u]-\nabla_{\theta_{i}}J_{\mathrm{sys}}=\frac{1}{m(m-1)}\sum_{s\neq t}\mathbb{E}[\Psi_{s}\beta_{t}]-\frac{1}{m}\sum_{s}\mathbb{E}[\Psi_{s}\beta_{s}]$ .
+Condition ( 27 ) makes every term vanish; it is sufficient, not necessary. It excludes agent $i$ ’s completions on all slates from $\beta_{s}$ , not only $A_{s}^{(i)}$ : if $\beta_{t}$ reads $A_{s}^{(i)}$ for $s\neq t$ but not $A_{t}^{(i)}$ , each $\Psi_{s}X_{s}$ alone is unbiased and the centred update has bias $\frac{1}{m(m-1)}\sum_{s\neq t}\mathbb{E}[\Psi_{s}\beta_{t}]$ , which is nonzero in general. With an agreement baseline whose pool drops only $A_{t}^{(i)}$ , exact enumeration of $40$ small routed systems gives a bias with median $17\%$ of the norm of the system gradient (all agents’ parameters; zero in three systems, at most $2.1$ times the norm). A term with conditional mean zero given $(H,\mathcal{A})$ , such as the control variate in ( 21 ), may read every completion.
+ Proof of Corollary  5 .
+ We prove the $m$ -slate statement for $m\geq 2$ ; for a single rollout the same computation of $\mathbb{E}[X\mid H,A^{(1:K)}]$ verifies the hypothesis of Proposition  4 (iii). On slate $s$ let $\widehat{\mu}_{s,j}$ be a function of $(H,\mathcal{A})$ and $\widehat{\mu}^{-i}_{s,j}$ a function of $(H,\mathcal{A}^{(-i)})$ , and let
+ $X_{s}=G_{s}-\widehat{\mu}_{s,I_{s}}+\sum_{j}p_{s,j}\widehat{\mu}_{s,j}-\sum_{j\neq i}p^{-i}_{s,j}\widehat{\mu}^{-i}_{s,j}$ .
+Given $(H,\mathcal{A})$ only $I_{s}$ and $G_{s}$ are random, and $\mathbb{E}[\widehat{\mu}_{s,I_{s}}\mid H,\mathcal{A}]=\sum_{j}p_{s,j}\widehat{\mu}_{s,j}$ , so
+ $\mathbb{E}[X_{s}\mid H,\mathcal{A}]=\bar{g}_{s}-\beta_{s}$ with $\beta_{s}=\sum_{j\neq i}p^{-i}_{s,j}\widehat{\mu}^{-i}_{s,j}$ . The removed probabilities $p^{-i}_{s,j}$ are computed from the candidates $j\neq i$ of slate $s$ , so $\beta_{s}$ is a function of $(H,\mathcal{A}^{(-i)})$ and ( 27 ) holds. The noise is
+ $\zeta_{s}=(G_{s}-\widehat{\mu}_{s,I_{s}})-\mathbb{E}[G_{s}-\widehat{\mu}_{s,I_{s}}\mid H,\mathcal{A}]$ , a function of $(I_{s},G_{s})$ given $(H,\mathcal{A})$ , with
+ $\mathbb{E}[\zeta_{s}^{2}\mid H,\mathcal{A}]=\mathrm{Var}(G_{s}-\widehat{\mu}_{s,I_{s}}\mid H,\mathcal{A})$ ; when each candidate’s reward is a function of prompt and candidate this is $\mathrm{Var}_{I\sim p_{s}}(R_{s}^{(I)}-\widehat{\mu}_{s,I})$ . Proposition  8 gives gradient-correctness and the decomposition.
+ The family between $X^{\mathrm{H}}$ and $\widehat{\Delta}^{\mathrm{rem}}$ . Let $\epsilon>0$ , so that $p_{s,j}\geq\epsilon/K$ . For $X_{s,\lambda}=X_{s}-\lambda C_{s}$ with $C_{s}=\sum_{j\neq i}p^{-i}_{s,j}\frac{\mathbf{1}_{\{I_{s}=j\}}}{p_{s,j}}(G_{s}-\widehat{\mu}^{-i}_{s,j})$ , we have $\mathbb{E}[C_{s}\mid H,\mathcal{A}]=\sum_{j\neq i}p^{-i}_{s,j}(g_{j}(H,A_{s}^{(j)})-\widehat{\mu}^{-i}_{s,j})$ , again a function of $(H,\mathcal{A}^{(-i)})$ ; hence ( 27 ) holds, and $X_{s,\lambda}$ is gradient-correct, for every constant $\lambda$ , with $\beta_{s,\lambda}=\beta_{s}+\lambda\,\mathbb{E}[C_{s}\mid H,\mathcal{A}]$ ; at $\lambda=1$ its conditional mean is $\Delta_{i}^{\mathrm{rem}}$ for any pair of models. If $\widehat{\mu}_{j}=\widehat{\mu}_{j}^{-i}$ for all $j\neq i$ , then $\widehat{g}_{j}$ of ( 20 ) satisfies $\sum_{j}p_{j}\widehat{g}_{j}=G-\widehat{\mu}_{I}+\sum_{j}p_{j}\widehat{\mu}_{j}$ and $\sum_{j\neq i}p_{j}^{-i}\widehat{g}_{j}=\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}+C$ , so $X_{1}=\widehat{\Delta}_{i}^{\mathrm{rem}}$ . ∎
+ The noise of DR against the noise of the hybrid signal.
+ With $w_{ij}=p_{j}-\mathbf{1}_{\{j\neq i\}}p_{j}^{-i}$ as in Appendix  E , the noise of $\widehat{\Delta}_{i}^{\mathrm{rem}}$ around its conditional mean is
+ $\zeta^{\mathrm{DR}}=\frac{w_{iI}}{p_{I}}\,(G-\widehat{\mu}_{I})-\sum_{j}w_{ij}\,(g_{j}-\widehat{\mu}_{j}),\qquad\frac{w_{iI}}{p_{I}}=1-\mathbf{1}_{\{I\neq i\}}\frac{p_{I}^{-i}}{p_{I}},$ 
+ while the hybrid signal has $\zeta^{\mathrm{H}}=(G-\widehat{\mu}_{I})-\sum_{j}p_{j}(g_{j}-\widehat{\mu}_{j})$ : the same residual with weight one. When the router concentrates on candidate $i$ , $p_{I}^{-i}/p_{I}$ is large on the rare draws $I\neq i$ . When rewards are functions of prompt and candidate, with $e:=\max_{j}\lvert R^{(j)}-\widehat{\mu}_{j}\rvert$ , $\mathbb{E}[(\zeta^{\mathrm{DR}})^{2}\mid H,A^{(1:K)}]$ equals $\sum_{j\neq i}(p_{j}^{-i})^{2}(R^{(j)}-\widehat{\mu}_{j})^{2}/p_{j}$ plus a remainder between $-6e^{2}$ and $e^{2}$ , while $\mathbb{E}[(\zeta^{\mathrm{H}})^{2}\mid H,A^{(1:K)}]=\mathrm{Var}_{I\sim p}(R^{(I)}-\widehat{\mu}_{I})\leq e^{2}$ has no such factor. Neither noise is smaller in general; as the router concentrates on candidate $i$ , $p_{j}\to\epsilon/K$ for $j\neq i$ and DR’s noise approaches $\frac{K}{\epsilon}\sum_{j\neq i}(p_{j}^{-i})^{2}(R^{(j)}-\widehat{\mu}_{j})^{2}$ up to the same remainder, while the hybrid’s stays below $e^{2}$ . In exchange the hybrid baseline is $\sum_{j\neq i}p_{j}^{-i}\widehat{\mu}_{j}^{-i}$ instead of $\sum_{j\neq i}p_{j}^{-i}g_{j}$ , so its mismatch term in ( 13 ) depends on the outcome model, and $X^{\mathrm{H}}_{i}$ is not an unbiased estimate of $\Delta_{i}^{\mathrm{rem}}$ : $\mathbb{E}[X^{\mathrm{H}}_{i}\mid H,A^{(1:K)}]=\Delta_{i}^{\mathrm{rem}}+\sum_{j\neq i}p_{j}^{-i}(g_{j}-\widehat{\mu}_{j}^{-i})$ .
+ Appendix G Implementation Details
+ Agents and prompts.
+ Agent roles are direct arithmetic, equation-first reasoning, and quantity-first reasoning (the key quantities on one line, then one computation line), with sampling temperatures $(0.35,0.50,0.72)$ , top- $p$ $(0.80,0.85,0.95)$ and no top- $k$ truncation. Prompts use the model’s chat template: a system message states the role and asks for two to four short lines ending with #### <number> , followed by three few-shot exemplars as earlier user and assistant turns (GSM8K training problems 0, 2 and 4, outside the $512$ training problems and the test set, with terse solutions in each agent’s style). We assign money/rate, geometry/measurement, and counting/logic specialties; a keyword heuristic labels prompts and tells each agent whether a prompt is in its specialty. One extractor serves the reward, the agreement $\widehat{\mu}$ and evaluation: the number after #### if present, otherwise the last number, compared numerically. A completion that reaches the cap without an end-of-sequence token has no answer and reward $0$ . Without #### , a hyphen before a number is read as a minus sign (“10-3” gives $-3$ ); this fallback applies to $0.2$ – $0.5\%$ of finished completions and is the same in every arm. LoRA adapters use rank $16$ , scaling $32$ , zero dropout, on all attention and MLP projections; the backbone is loaded in bf16 without quantization in every run, and all runs use one GPU type.
+ Router and outcome model.
+ One network mean-pools hashed token embeddings (32,768 buckets, dimension 64) of the prompt and of the candidate, concatenates an agent embedding (dimension 16), and applies a one-hidden-layer predictor (width 128). Its logit $s_{j}$ defines $p_{j}=(1-\epsilon)\exp(s_{j}/\tau)/\sum_{k}\exp(s_{k}/\tau)+\epsilon/3$ , and its sigmoid is $\widehat{\mu}_{j}$ . Over the run, $\tau$ decreases linearly from $1.00$ to $0.70$ and $\epsilon$ from $0.05$ to $0.03$ ; removal renormalizes the same rule over the two remaining candidates. The network learns only from selected feedback with a $50{,}000$ -entry replay buffer, batches of $64$ , inverse-propensity-weighted binary cross-entropy, and eight replay steps per update during the $25$ -update warmup and four thereafter. A propensity floor of $0.05$ and a weight clip of $3.0$ enter only this loss. Actor signals use the exact factual propensities, bounded below by $\epsilon/K$ ( $0.01$ at the end of the anneal), as Corollary  4 requires, and are computed before the current rollout enters replay.
+ Actor update.
+ Each run uses a fixed set of $512$ training problems, $150$ updates of one prompt each, $m=4$ completions per agent, and completions of at most $L=128$ tokens, chosen by the length calibration below. GRPO standardizes each agent’s four signals as $\mathrm{Adv}_{i,g}=(X_{i,g}-\overline{X}_{i})/\max\{\operatorname{sd}(X_{i,1:m}),10^{-6}\}$ , with the sample standard deviation. Token log-probabilities are those of the agent’s sampling distribution: temperature-scaled logits restricted to the top- $p$ nucleus, so the score function is that of the policy that generated the data. The output layer is evaluated in fp32, for sampling and for these log-probabilities alike. The loss mask includes the end-of-sequence token, so stopping is trained. The loss sums the token log-probabilities of the group’s $m$ completions weighted by their advantages and divides by the group’s total token count. One gradient step per fresh rollout makes the importance ratio identically one, so the clip ( $0.2$ ) is inactive. The loss also contains, with coefficient $0.02$ , the mean sampled-token log-probability under the sampling distribution; its expected gradient, $0.02\,\nabla_{\theta}\mathbb{E}[1/T]$ with $T$ the group’s token count, is a weak length term identical across arms. LoRA uses AdamW at $10^{-5}$ without weight decay and with gradient-norm clipping at $1.0$ per agent; the router uses AdamW at $10^{-3}$ .
+ Evaluation.
+ All $1{,}319$ GSM8K test problems, every $25$ updates, in one batched greedy pass that grades every candidate and logs $\widehat{\mu}$ ; the router deploys the highest-scoring candidate. The extra grades are diagnostics only. The frozen reference is the base model with agent 1’s prompt and greedy decoding, run once.
+ Seeds and pairing.
+ A seed controls the LoRA initialization, completion sampling, router draws, replay minibatches and the order of training prompts; the problem sets are fixed by a separate data seed. For a given seed every arm starts from the same initialization, so arms are paired. Every result file records the code version, GPU type, precision, batch sizes and wall-clock time.
+ Gradient-noise measurement.
+ Checkpoints at updates $25$ , $88$ and $150$ of three shared-reward seeds; the same fixed list of $256$ training prompts at every checkpoint; $m=4$ slates per prompt; router draws from a fixed seed. For each completion $s$ of agent $i$ , one backward pass gives $\Psi_{s}$ with respect to agent $i$ ’s adapter (about $2.4\times 10^{7}$ parameters). We store the exact $4\times 4$ Gram matrix of each prompt–agent group, exact sums of the per-prompt updates of every signal and form over each half of the prompt list (only their inner products are kept), and a CountSketch ( $2^{20}$ buckets) of every $\Psi_{s}$ , whose Gram matrix gives the cross-prompt inner products for the bootstrap. $\mathbb{E}\lVert u\rVert^{2}$ is exact; $\lVert\mathbb{E}u\rVert^{2}$ is the inner product of the two half-sums divided by the product of their sizes, which is unbiased. Agreement model of DR-agree: for agent $i$ ’s signal on slate $g$ , $\widehat{\mu}_{j}$ is the fraction of the prompt’s twelve completions other than candidate $j$ and agent $i$ ’s slate- $g$ completion whose final answer equals candidate $j$ ’s. This model reads agent $i$ ’s completions on other slates; it enters only $\widehat{\Delta}^{\mathrm{rem}}$ , whose conditional mean given all completions does not depend on the outcome model (the model reads completions only, not $I$ or $G$ ), and never a baseline (Remark  3 ). H uses two agreement models: $\widehat{\mu}_{j}$ , the share of the prompt’s other eleven completions with candidate $j$ ’s final answer, and $\widehat{\mu}_{j}^{-i}$ , the same share computed without agent $i$ ’s completions. In all three, $\widehat{\mu}_{j}=0$ if candidate $j$ has no parseable answer. DRo and RLo use the logged rewards in place of $\widehat{\mu}$ and are oracle diagnostics, never trained. As a check on the score, we report $\mathbb{E}_{H}\lVert\mathbb{E}[\Psi\mid H]\rVert^{2}/\mathbb{E}\lVert\Psi\rVert^{2}$ per checkpoint and agent (Table  16 ), estimated by the off-diagonal entries of each group’s Gram matrix; it is zero for the exact score of the sampling distribution. It is near $0$ for agents 2 and 3 and, for agent 1 (temperature $0.35$ , top- $p$ $0.8$ ), $0.04$ at $u=25$ and $88$ and $0.06$ – $0.14$ at $u=150$ . This is consistent with top- $p$ boundaries that differ between generation (cached, padded batch) and rescoring (full forward) in bf16, amplified by the low temperature. The prompt-level mean $\mathbb{E}[\Psi\mid H]$ cancels in every centred update, whose coefficients sum to zero within each group; the completion-level score error it indicates does not.
+ Length calibration.
+ Before any data at the final configuration, we generated with a $512$ -token cap greedily on the first $256$ GSM8K test problems and with the training temperatures and top- $p$ ( $m=4$ ) on $128$ of the training problems, for three prompt sets (Table  5 ). Truncation and capped accuracy at every smaller cap $L$ follow exactly, because capped generation is the uncapped prefix. The fixed rule took the smallest $L$ at which, for every agent, sampled truncation is at most $5\%$ , the answer parses in at least $95\%$ of finished completions, and capped greedy accuracy is at least $0.30$ and within $0.05$ of uncapped. It selected prompt set v3 with $L=128$ . A further sanity threshold (uncapped accuracy at least $0.55$ for agents 1 and 2) failed for agent 1 ( $0.531$ ); with no pipeline error found, we kept the rule’s choice and recorded the override before any data. The calibration problems are part of the evaluation set; they were used only to choose the prompt set and $L$ . Calibration decoded with the bf16 output head; with the fp32 head used in all runs, the frozen model scores $0.516$ on the same $256$ problems ( $0.513$ on all $1{,}319$ ).
+ Confirmation cells.
+ The three confirmation policies (seeds 4–6) use the training recipe above with two changes, both fixed before their data. First, all three adapters are trained in fp32. In the design runs the adapter library had left the adapters of agents 2 and 3 in bf16, where an AdamW step of $10^{-5}$ does not change a weight of magnitude above $2^{-8}$ : in the one design run whose checkpoints were kept (seed 3), $81\%$ and $83\%$ of the entries of their lora_A matrices are identical at updates 25 and 150 (agent 1, in fp32: none), while lora_B , initialised at zero, moved as far as agent 1’s. Second, the score is evaluated on the sampling distribution that generated the completion, as described next. Prompt lists: the design list is $256$ of the $512$ training problems; list B is the other $256$ ; lists C and D are $256$ problems each drawn from the remaining GSM8K training problems, which no policy, prompt or design step has used. Each cell measures $256$ prompts $\times$ $3$ agents $\times$ $4$ completions. Each prompt’s $m\times m$ Gram matrix of completion scores, per agent, gives the centred update ( 26 ) of every signal, and $\kappa(X)$ sums $\mathbb{E}_{I}\lVert u_{X}\rVert^{2}$ over prompts, agents and cells, with the exact expectation over the router’s $3^{4}$ draws per prompt. Pooled, the squared mean update is below $0.1\%$ of each signal’s second moment, so $\kappa$ equals the ratio of $\operatorname{tr}\operatorname{Cov}(u)$ to within $0.1\%$ .
+ Score of the sampling distribution.
+ Agents sample with temperature and top- $p$ , so the score is the gradient of the log-probability under the truncated distribution. Top- $p$ makes $\pi_{\theta}$ discontinuous in $\theta$ where a nucleus changes; all identities are applied to the sampling policy with every nucleus held fixed, which gives its gradient wherever no token lies on a nucleus boundary, and $J_{\mathrm{sys}}$ is the expected reward of the sampling policies. The design cells recomputed the nucleus when the completion was rescored. Generation runs batched with a key–value cache and rescoring runs without, the two passes differ in bf16, and near the top- $p$ boundary they can select different nuclei: on the first confirmation cell $0.4\%$ , $0.8\%$ and $2.5\%$ of the tokens of agents 1–3 have a different nucleus. The confirmation cells therefore record, for every generated token, the set of tokens kept by top- $p$ and their scaled logits, and score on the recorded set. For a sample of prompts we also compute the exact conditional mean of each token’s score under the recorded generation-time distribution, which is zero for an exact score. We predicted that with the recorded set agent 1’s mean would be below $1\%$ of the score’s second moment. It was not: $6.5\%$ $[0.3\%,15.1\%]$ on the first confirmation cell ( $10.2\%$ with the recomputed nucleus; $0.1\%$ and $0.03\%$ for agents 2 and 3), because the rescoring pass assigns slightly different probabilities on the same set. After this failure, and therefore after seeing data, we changed the measured score to the centred score: from each token’s score we subtract its exact expectation under the recorded generation-time distribution, so the conditional mean is zero by construction. That first cell was measured with both scores on the same completions: $\kappa(\mathrm{H})$ is $0.781$ centred and $0.779$ uncentred, $\kappa(\mathrm{DR})$ is $20.2$ and $19.9$ , $\kappa(\mathrm{DRo})$ $0.504$ and $0.505$ ; the largest relative change over the signals of Table  9 is $1.8\%$ and no ordering changes. Without the policy of that cell (seeds 5 and 6 only, 12 cells), $\kappa(\mathrm{H})=0.72$ [0.69, 0.75]. All confirmation cells use the centred score; training uses the uncentred score on the recorded set.
+ Training in the plain update.
+ The training comparison of Section  7.2 uses the update that Proposition  8 covers: for agent $i$ and a prompt with $m=4$ slates, the loss is $-\frac{1}{m}\sum_{s}a_{s}\log\pi_{\theta_{i}}(A_{s}^{(i)}\mid H)$ with $a_{s}=X_{s}-\frac{1}{m-1}\sum_{t\neq s}X_{t}$ and the sequence-sum log-probability; there is no standardization, no token normalisation, no gradient-norm clipping and no length term. AdamW, learning rate $10^{-5}$ , $500$ updates of one prompt each after the $25$ -update router warm-up, with $\tau$ and $\epsilon$ annealed over the $500$ updates. The learning rate was chosen before the comparison by a rule fixed in advance, on one shared-reward seed and $300$ updates: the larger of $\{10^{-5},5\cdot 10^{-5}\}$ whose agent-mean accuracy does not fall more than $0.02$ below the frozen agents; at $5\cdot 10^{-5}$ agent 1 collapsed (accuracy $0.295$ ), so $10^{-5}$ was used; the comparison was to run only if agents 2 and 3 gained at least $0.02$ at the chosen rate (they gained $0.069$ ; agent 1 gained $0.002$ ). Runs of different signals with the same seed share the adapter initialisation, the prompt order and the sampling seeds. The hybrid signal’s agreement models are computed from the twelve completions of the training rollout itself; no signal uses additional generation or the reward of an unselected candidate. The outcome is the accuracy gain of the greedy agents over the frozen agents on the $1{,}319$ test problems, averaged over the three agents. Seeds 11–15 were run and analysed first (H $-$ DR $+$ 0.029 [ $+$ 0.010, $+$ 0.049], $p=0.007$ ; SR $-$ DR $+$ 0.022 [ $+$ 0.008, $+$ 0.036], $p=0.006$ ; H $-$ SR $+$ 0.007 [ $-$ 0.017, $+$ 0.032]); seeds 16 and 18 were added afterwards as planned, with no change to code or protocol, and Section  7.1 reports all seeds. Seed 17 and three winner-take-all runs in the plain update had been planned and were cancelled when GPU work was stopped early; by then the failure of the primary prediction no longer depended on them (with the six differences of seeds 11–16 the test cannot reach significance for any outcome of two further seeds). In seed 16 the H run lost agent 1: its accuracy was $0.541$ at update $250$ and $0.222$ at update $500$ , while agents 2 and 3 gained $0.027$ and $0.063$ . Its largest update came at update $268$ (gradient norm $124$ , on a prompt for which all four of its completions were wrong), and from about update $270$ its sampled completions increasingly lack the final-answer line (about $2\%$ before, $50$ – $60\%$ at the end). Other runs had larger single updates without collapsing (largest update norm of agent 1 in seeds 11–15: $105$ – $170$ for H, $121$ – $224$ for SR, $212$ – $1{,}509$ for DR), and in the learning-rate pilot shared reward collapsed the same agent at $5\cdot 10^{-5}$ . The run is kept in every number. The stop rule fixed in advance, an arm more than $0.05$ below the frozen agents at update $250$ in two seeds, was not met.
+ Second dataset.
+ SVAMP [ 33 ] was measured with the same backbone at the end of the router warm-up (update $25$ of a $150$ -update schedule: trained router, untouched adapters), two seeds, with the centred score, on $256$ of a $512$ -problem training subset. Prompts, temperatures, top- $p$ , the completion cap and the adapter shape are unchanged. Before measurement, each configuration runs the pipeline’s checks on its own model and data ( $16$ prompts); one check requires the exact conditional mean of the uncentred score to stay below $3\%$ of its second moment for every agent, and by a rule fixed in advance a configuration that fails a check counts for no prediction. SVAMP passed (1.5%, 0.06% and 0.01% for agents 1–3): $\kappa(\mathrm{H})=0.70$ [0.59, 0.84], $\kappa(\mathrm{DR})=1.72$ and $\kappa(\mathrm{DRo})=0.30$ . The same statistic on the same $16$ prompts in its two cells is 3.3%, 0.27% and 0.02%; 4.1%, 0.23% and 0.01%, above the limit for agent 1 in both, and over the confirmation cells agent 1’s ratio is 3.7% (prediction C8); this mismatch of a few percent is why every $\kappa$ is measured with the centred score. A second planned configuration, GSM8K with Qwen2.5-3B-Instruct [ 38 ] , failed this check, for a reason we have not identified, so prediction C10 is decided on SVAMP alone and we do not report that configuration.
+ Theorem  2 on logged slates.
+ The confirmation cells store the grade of every candidate, so the allocation rule of Section  B can be evaluated offline, with slates as entries. Evaluating a slate grades its two unselected candidates, at the same cost for every slate, and returns the exact removal contribution of all three agents, so $\sigma^{2}=0$ and the weight of slate $s$ is $w_{s}=\sum_{i}a_{i,s}^{2}\eta_{i,s}^{2}$ , with $\eta_{i,s}$ the error of a learned contribution signal against the exact one and $a_{i,s}$ the norm of agent $i$ ’s centred score on that slate. An allocation $p$ has risk $\sum_{s}w_{s}(1/p_{s}-1)$ under the budget $\sum_{s}p_{s}=BN$ in each cell of $N=1{,}024$ slates. We compare uniform evaluation, the oracle rule ( 22 ), and a feasible two-stage rule: a uniform pilot spends a fifth of the budget; for each agent, $\eta^{2}$ on the pilot is regressed on the squared propensity correction, which is observed without grading and, for DR, contains the observable part of its error; the rest of the budget follows ( 22 ) with the fitted proxy and a floor of $0.2B$ . The corrected estimate stays unbiased given the pilot. The pilot’s cost is part of the feasible risk: with an uninformative proxy the two-stage rule is worse than uniform, by $19\%$ at $B=0.25$ . Two reference lines separate what the leverage $a^{2}$ alone gives, which needs no evaluation, from what the pilot adds: allocation by leverage without a pilot, and the two-stage rule without the correction feature. Table  4 gives the risk relative to uniform over the 18 cells (18,432 slates). For the submitted DR signal at $B=0.25$ the oracle rule attains 0.05 [0.04, 0.07] of uniform’s risk, leverage alone 0.90 [0.78, 1.05], the two-stage rule without the feature 1.00, and the feasible rule 0.24 [0.18, 0.32] (single cells: 0.13–0.65; update 25: 0.47; update 150: 0.21, whose cells carry 86% of the pooled risk), which is 0.80 [0.72, 0.85] of the oracle’s reduction. For DR the gain therefore comes from the correction feature, that is, from the part of DR’s own error that is visible without grading; for the plug-in signal the feasible rule (0.65) adds little to leverage alone (0.67) at this budget. Of the three predictions fixed before the computation, three held: that the feasible rule is below uniform, that it recovers at least half of the oracle’s reduction, and that the oracle’s ratio is smaller for DR than for the plug-in signal (0.38), which the heavier tail of DR’s error had made likely. Design, proxy and budgets were fixed before the computation, which was run once; intervals resample prompts, one resample per prompt list. The exercise says nothing about training, about noisy or unequally priced evaluations, or about the masked critic.
+ $B=0.10$ 
+ $B=0.25$ 
+ $B=0.50$ 
+ Estimate 
+ oracle 
+ feasible 
+ oracle 
+ leverage 
+ pilot, no feature 
+ feasible 
+ oracle 
+ feasible 
+ DR (learned model) 
+ 0.07 
+ 0.50 
+ 0.05 
+ 0.90 
+ 1.00 
+ 0.24 
+ 0.02 
+ 0.12 
+ DR (agreement model) 
+ 0.03 
+ 0.32 
+ 0.01 
+ 0.74 
+ 0.84 
+ 0.17 
+ 0.00 
+ 0.07 
+ Plug-in (learned model) 
+ 0.48 
+ 0.75 
+ 0.38 
+ 0.67 
+ 0.82 
+ 0.65 
+ 0.18 
+ 0.43 
+ Plug-in (agreement model) 
+ 0.38 
+ 0.66 
+ 0.27 
+ 0.71 
+ 0.86 
+ 0.55 
+ 0.09 
+ 0.36 
+ Table 4: Allocating exact evaluations on logged slates: risk relative to uniform allocation at the same budget $B$ (expected share of slates evaluated), pooled over the confirmation cells. Oracle: ( 22 ) with the true errors. Leverage: allocation by $\sum_{i}a_{i,s}^{2}$ , no evaluation used. Feasible: two-stage rule with a uniform pilot and a proxy fitted on it; “pilot, no feature”: the same without the correction feature. 
+ Compute.
+ Every job runs on one NVIDIA A40 (48 GB). The three shared-reward runs took $5.8$ GPU-hours in total and the nine gradient-noise checkpoints $5.4$ (about $36$ minutes each); evaluation on the $1{,}319$ test problems takes about $14$ minutes per pass. In the confirmation study the 18 cell measurements and their three policies took $16.9$ GPU-hours (about $49$ minutes per cell), the 21 training runs in the plain update $43.3$ (about $2.1$ hours per run with its two evaluations), and the cells on other data and with the other model $6.2$ ; with pilot runs, smoke tests and start-up the study was billed about $72$ A40 GPU-hours.
+ Prompts 
+ $L$ 
+ Greedy accuracy at cap $L$ 
+ Sampled truncation 
+ Answer parsed (finished) 
+ v1 
+ 96 
+ 0.438/0.164/0.273 
+ 0.037/0.393/0.127 
+ 0.996/0.633/1.000 
+ v1 
+ 128 
+ 0.465/0.285/0.324 
+ 0.012/0.211/0.064 
+ 0.996/0.726/1.000 
+ v1 
+ 160 
+ 0.465/0.355/0.344 
+ 0.002/0.105/0.039 
+ 0.996/0.761/1.000 
+ v1 
+ 256 
+ 0.465/0.422/0.359 
+ 0.000/0.008/0.010 
+ 0.996/0.796/1.000 
+ v1 
+ 512 
+ 0.465/0.426/0.363 
+ 0.000/0.000/0.004 
+ 0.996/0.801/1.000 
+ v2 
+ 96 
+ 0.410/0.211/0.129 
+ 0.146/0.572/0.020 
+ 0.935/0.966/1.000 
+ v2 
+ 128 
+ 0.469/0.379/0.129 
+ 0.082/0.357/0.008 
+ 0.941/0.979/1.000 
+ v2 
+ 160 
+ 0.496/0.504/0.129 
+ 0.035/0.186/0.000 
+ 0.944/0.985/1.000 
+ v2 
+ 256 
+ 0.504/0.609/0.129 
+ 0.002/0.025/0.000 
+ 0.945/0.988/1.000 
+ v2 
+ 512 
+ 0.504/0.629/0.129 
+ 0.000/0.006/0.000 
+ 0.945/0.988/1.000 
+ v3 
+ 96 
+ 0.531/0.605/0.555 
+ 0.016/0.055/0.045 
+ 1.000/0.987/1.000 
+ v3 
+ 128 † 
+ 0.531/0.633/0.562 
+ 0.006/0.020/0.018 
+ 1.000/0.988/1.000 
+ v3 
+ 160 
+ 0.531/0.641/0.562 
+ 0.004/0.004/0.012 
+ 1.000/0.988/1.000 
+ v3 
+ 256 
+ 0.531/0.645/0.562 
+ 0.002/0.002/0.004 
+ 1.000/0.988/1.000 
+ v3 
+ 512 
+ 0.531/0.645/0.562 
+ 0.002/0.002/0.002 
+ 1.000/0.988/1.000 
+ Table 5: Length calibration, agent 1/2/3. Greedy: first $256$ test problems; sampled: $128$ training problems, $m=4$ . † Selected configuration. 
+ Appendix H Toy Routed System
+ $K=3$ agents, each with a tabular softmax policy over three actions per history; $4$ – $6$ histories per instance; eight instances. Every (history, agent, action) has a fixed reward in $\{0,1\}$ and a fixed router score; the router is ( 3 ) with $\tau=0.7$ , $\epsilon=0.03$ , and each prompt has $m=4$ slates. Form (a) is computed exactly (pairwise moments for signals that depend on one slate; enumeration over all slate multisets for RL); form (b) by Monte Carlo with $10^{6}$ prompts per instance ( $10^{5}$ in the sweeps). The noisy outcome model adds fixed Gaussian noise (sd $0.3$ , clipped to $[0,1]$ ) to the true reward, giving mean squared error $0.048$ on the deployed candidate; PL and RL use it. With deterministic rewards, DR with the true outcome model coincides with DRo. Varying $\tau\in\{0.3,0.5,0.7,1\}$ at $\epsilon=0.03$ and $\epsilon\in\{0.01,0.03,0.1,0.3\}$ at $\tau=0.7$ , DRo’s form-(a) variance stays between $0.22$ and $0.49$ of SR’s (instance means); with the noisy outcome model, DR is worse than SR at $\tau=0.3$ ( $1.80$ ), where RL ( $0.83$ ) is the best non-oracle signal.
+ Signal 
+ rel. bias (a) 
+ var/SR (a) 
+ SNR (a) 
+ var/SR (b) 
+ SNR (b) 
+ SR 
+ 0 [0, 0] 
+ 1.00 [1.00, 1.00] 
+ 0.026 [0.012, 0.046] 
+ 1.00 [1.00, 1.00] 
+ 0.026 [0.012, 0.046] 
+ W 
+ 0.79 [0.32, 1.54] 
+ 1.06 [0.62, 1.90] 
+ 0.054 [0.031, 0.103] 
+ 1.05 [0.63, 1.83] 
+ 0.054 [0.031, 0.104] 
+ PL 
+ 0 [0, 0] 
+ 0.93 [0.83, 1.01] 
+ 0.028 [0.012, 0.055] 
+ 1.69 [1.13, 2.76] 
+ 0.019 [0.005, 0.047] 
+ PLo 
+ 0 [0, 0] 
+ 0.91 [0.85, 0.96] 
+ 0.029 [0.012, 0.054] 
+ 1.41 [1.09, 1.74] 
+ 0.022 [0.008, 0.047] 
+ DR, noisy $\widehat{\mu}$ 
+ 0 [0, 0] 
+ 0.47 [0.32, 0.80] 
+ 0.061 [0.015, 0.120] 
+ 2.32 [1.42, 3.97] 
+ 0.067 [0.029, 0.122] 
+ DR, constant $\widehat{\mu}$ 
+ 0 [0, 0] 
+ 1.49 [0.66, 4.28] 
+ 0.027 [0.003, 0.069] 
+ 2.07 [1.33, 3.45] 
+ 0.030 [0.014, 0.062] 
+ DRo 
+ 0 [0, 0] 
+ 0.29 [0.23, 0.35] 
+ 0.090 [0.039, 0.156] 
+ 2.26 [1.52, 3.14] 
+ 0.087 [0.057, 0.144] 
+ RL 
+ 0 [0, 0] 
+ 0.88 [0.83, 0.92] 
+ 0.030 [0.013, 0.055] 
+ 1.91 [1.19, 3.30] 
+ 0.038 [0.024, 0.066] 
+ RLo 
+ 0 [0, 0] 
+ 0.85 [0.80, 0.88] 
+ 0.031 [0.014, 0.057] 
+ 1.76 [1.20, 2.46] 
+ 0.045 [0.028, 0.073] 
+ Table 6: Toy system: mean and [min, max] over eight instances. Relative bias is $\lVert\mathbb{E}u-\nabla J\rVert/\lVert\nabla J\rVert$ . 
+ Figure 2: Toy system. Top: variance relative to SR against outcome-model error. Bottom: sweeps over $\tau$ and $\epsilon$ . In the figure, S is SR. 
+ Learning curves.
+ Here returns are exact, so the consequence of Theorem  1 and of the noise ordering can be followed in training. In each instance the three agents are trained together from their initial policies with one signal: one history per step, the centred update ( 26 ) with $m=4$ , router and outcome model fixed, 4,000 steps, 100 runs per instance and signal, with Adam (step size $0.03$ ) and with plain SGD (step size $1$ ); each step size is the value of a four-point grid with the highest final return of shared reward on eight other instances. The hybrid signal uses the noisy outcome model in both of its terms. We report the normalised return $(J-J_{0})/(J^{\star}-J_{0})$ , with $J$ computed by enumeration, $J_{0}$ its initial value and $J^{\star}$ the optimum, at the end of training and averaged over training (Table  7 ). Two predictions were fixed before these runs. (a) Winner-take-all ends below shared reward, in at least $6$ of the $8$ instances and on average. The difference of final returns, W minus SR, is negative in $8$ of $8$ instances with Adam (from $-$ 0.035 to $-$ 0.307; mean $-$ 0.141) and in $8$ of $8$ with SGD (mean $-$ 0.133). The gap is one between limit points: in exploratory runs made afterwards, a step size too small for shared reward to converge within the horizon (Adam, $0.003$ ) leaves the two at $0.788$ and $0.785$ , and every larger step size of the grid gives the gap in all $8$ instances. (b) With Adam, of a gradient-correct signal and shared reward, the one with the lower second moment of the update at the initial policies has the larger average return over training, in at least $30$ of the $40$ signal–instance pairs. It does in $36$ : in all $24$ pairs of DRo, H and DR with the noisy model, whose second moments are at most $0.80$ of that of SR, and in $12$ of the $16$ pairs of PL and of DR with the constant model, whose second moments are closer to that of SR or above it (with SGD, for which we made no prediction, $37$ of $40$ ).
+ Adam 
+ SGD 
+ Signal 
+ rel. bias 
+ second moment $/$ SR 
+ final return 
+ area 
+ final return 
+ area 
+ SR 
+ 0.00 
+ 1.00 [1.00, 1.00] 
+ 0.989 [0.983, 0.995] 
+ 0.915 
+ 0.978 [0.962, 0.993] 
+ 0.921 
+ W 
+ 0.79 
+ 1.09 [0.65, 1.94] 
+ 0.848 [0.676, 0.950] 
+ 0.815 
+ 0.846 [0.665, 0.949] 
+ 0.823 
+ DRo 
+ 0.00 
+ 0.31 [0.24, 0.37] 
+ 0.998 [0.998, 0.999] 
+ 0.965 
+ 0.988 [0.979, 0.995] 
+ 0.935 
+ H, noisy $\widehat{\mu}$ 
+ 0.00 
+ 0.47 [0.31, 0.59] 
+ 0.994 [0.987, 0.998] 
+ 0.949 
+ 0.986 [0.976, 0.992] 
+ 0.933 
+ PL, noisy $\widehat{\mu}$ 
+ 0.00 
+ 0.93 [0.84, 1.01] 
+ 0.988 [0.981, 0.996] 
+ 0.915 
+ 0.979 [0.968, 0.991] 
+ 0.921 
+ DR, noisy $\widehat{\mu}$ 
+ 0.00 
+ 0.48 [0.33, 0.80] 
+ 0.994 [0.986, 0.999] 
+ 0.953 
+ 0.986 [0.975, 0.994] 
+ 0.933 
+ DR, constant $\widehat{\mu}$ 
+ 0.00 
+ 1.48 [0.68, 4.25] 
+ 0.987 [0.969, 0.996] 
+ 0.923 
+ 0.976 [0.955, 0.992] 
+ 0.921 
+ Table 7: Toy system, training. Relative bias and second moment of the update at the initial policies (form (a), exact); normalised return $(J-J_{0})/(J^{\star}-J_{0})$ after 4,000 steps and its average over training (area). Mean and [min, max] over the eight instances of the mean over 100 runs. Table  6 reports the variance of the update, this table its second moment. 
+ Appendix I Additional Experimental Results
+ Tables  8 – 12 report the design cells with the statistic of Section  7 , the confirmation cells, the predictions with their outcomes, and the training runs. The tables and figures after them are from the first study on the design cells (three shared-reward policies at updates 25, 88 and 150, one list of $256$ training prompts). They use the score with the nucleus recomputed at rescoring and the router draw that was logged, where Table  8 uses the exact expectation over the router’s draws; the five predictions of that study (P1–P5) were fixed before its data, and Table  14 gives their outcomes.
+ Signal 
+ $\widehat{\mu}$ 
+ update 25 
+ update 88 
+ update 150 
+ Winner-take-all (W), biased 
+ – 
+ 0.62 [0.57, 0.68] 
+ 0.68 [0.60, 0.78] 
+ 0.68 [0.61, 0.76] 
+ Plug-in removal 
+ learned 
+ 1.02 [1.00, 1.03] 
+ 1.09 [1.05, 1.12] 
+ 1.08 [1.05, 1.11] 
+ Plug-in removal (baseline only) 
+ agreement 
+ 0.91 [0.88, 0.94] 
+ 0.90 [0.86, 0.94] 
+ 0.91 [0.87, 0.95] 
+ Control variate only (CV) 
+ agreement 
+ 0.76 [0.73, 0.80] 
+ 0.79 [0.76, 0.82] 
+ 0.84 [0.81, 0.87] 
+ Hybrid 
+ learned 
+ 1.09 [1.06, 1.12] 
+ 1.11 [1.07, 1.15] 
+ 1.09 [1.06, 1.12] 
+ Hybrid (H) 
+ agreement 
+ 0.68 [0.63, 0.73] 
+ 0.69 [0.63, 0.75] 
+ 0.76 [0.70, 0.81] 
+ DR removal (DR, submitted) 
+ learned 
+ 2.00 [1.77, 2.25] 
+ 3.44 [2.90, 4.05] 
+ 8.09 [6.77, 9.55] 
+ DR removal 
+ agreement 
+ 0.92 [0.83, 1.02] 
+ 1.62 [1.32, 1.98] 
+ 3.40 [2.81, 4.07] 
+ Expected reward ∗ 
+ oracle 
+ 0.50 [0.46, 0.54] 
+ 0.56 [0.53, 0.59] 
+ 0.64 [0.61, 0.67] 
+ Plug-in removal ∗ 
+ oracle 
+ 0.84 [0.78, 0.89] 
+ 0.79 [0.74, 0.84] 
+ 0.79 [0.74, 0.85] 
+ Exact removal contribution (DRo) ∗ 
+ oracle 
+ 0.34 [0.30, 0.38] 
+ 0.35 [0.31, 0.39] 
+ 0.44 [0.39, 0.48] 
+ Table 8: Design cells: $\kappa(X)$ as in Table  3 , on the three shared-reward policies (seeds 1–3) and the one prompt list on which the hybrid signal was designed, pooled over seeds and agents. These cells use the score with the nucleus recomputed at rescoring (Appendix  G ). ∗ Oracle diagnostics. 
+ Signal 
+ $\widehat{\mu}$ 
+ update 25 
+ update 150 
+ both 
+ Shared reward (SR) 
+ – 
+ 1 
+ 1 
+ 1 
+ Winner-take-all (W), biased 
+ – 
+ 0.59 [0.56, 0.63] 
+ 0.60 [0.56, 0.64] 
+ 0.60 [0.57, 0.63] 
+ Plug-in removal 
+ learned 
+ 1.01 [1.00, 1.01] 
+ 1.10 [1.07, 1.12] 
+ 1.05 [1.04, 1.06] 
+ Plug-in removal (baseline only) 
+ agreement 
+ 0.90 [0.88, 0.92] 
+ 0.92 [0.89, 0.95] 
+ 0.91 [0.89, 0.93] 
+ Control variate only (CV) 
+ agreement 
+ 0.77 [0.75, 0.79] 
+ 0.88 [0.86, 0.89] 
+ 0.82 [0.80, 0.84] 
+ Hybrid 
+ learned 
+ 1.08 [1.06, 1.09] 
+ 1.13 [1.10, 1.16] 
+ 1.10 [1.09, 1.12] 
+ Hybrid (H) 
+ agreement 
+ 0.66 [0.63, 0.70] 
+ 0.80 [0.76, 0.83] 
+ 0.73 [0.70, 0.76] 
+ DR removal (DR, submitted) 
+ learned 
+ 1.90 [1.75, 2.07] 
+ 15.4 [13.7, 17.4] 
+ 8.44 [7.60, 9.38] 
+ DR removal 
+ agreement 
+ 0.72 [0.68, 0.76] 
+ 5.45 [4.84, 6.10] 
+ 3.01 [2.73, 3.31] 
+ Expected reward $\sum_{j}p_{j}R^{(j)}$ ∗ 
+ oracle 
+ 0.47 [0.45, 0.48] 
+ 0.71 [0.69, 0.73] 
+ 0.58 [0.57, 0.60] 
+ Plug-in removal ∗ 
+ oracle 
+ 0.80 [0.77, 0.82] 
+ 0.78 [0.74, 0.82] 
+ 0.79 [0.76, 0.81] 
+ Exact removal contribution (DRo) ∗ 
+ oracle 
+ 0.26 [0.25, 0.27] 
+ 0.48 [0.45, 0.51] 
+ 0.37 [0.35, 0.39] 
+ Table 9: Confirmation cells, all signals: $\kappa(X)$ as in Table  3 . ∗ Oracle diagnostics. 
+ Ratio to SR 
+ cells 
+ agent 1 
+ agent 2 
+ agent 3 
+ all 
+ Hybrid (H) 
+ update 25 
+ 0.57 [0.52, 0.62] 
+ 0.70 [0.67, 0.74] 
+ 0.70 [0.67, 0.73] 
+ 0.66 [0.63, 0.70] 
+ update 150 
+ 0.73 [0.67, 0.79] 
+ 0.93 [0.90, 0.96] 
+ 0.73 [0.68, 0.79] 
+ 0.80 [0.76, 0.83] 
+ both 
+ 0.65 [0.60, 0.70] 
+ 0.81 [0.78, 0.84] 
+ 0.71 [0.68, 0.75] 
+ 0.73 [0.70, 0.76] 
+ Control variate only 
+ update 25 
+ 0.77 [0.74, 0.79] 
+ 0.77 [0.75, 0.80] 
+ 0.76 [0.74, 0.78] 
+ 0.77 [0.75, 0.79] 
+ update 150 
+ 0.87 [0.85, 0.90] 
+ 0.89 [0.87, 0.90] 
+ 0.87 [0.86, 0.89] 
+ 0.88 [0.86, 0.89] 
+ both 
+ 0.82 [0.80, 0.84] 
+ 0.83 [0.81, 0.85] 
+ 0.81 [0.79, 0.83] 
+ 0.82 [0.80, 0.84] 
+ Baseline only 
+ update 25 
+ 0.80 [0.76, 0.85] 
+ 0.93 [0.91, 0.95] 
+ 0.94 [0.92, 0.96] 
+ 0.90 [0.88, 0.92] 
+ update 150 
+ 0.85 [0.80, 0.91] 
+ 1.04 [1.01, 1.07] 
+ 0.86 [0.82, 0.90] 
+ 0.92 [0.89, 0.95] 
+ both 
+ 0.83 [0.79, 0.87] 
+ 0.98 [0.97, 1.00] 
+ 0.90 [0.88, 0.93] 
+ 0.91 [0.89, 0.93] 
+ Exact removal ∗ 
+ update 25 
+ 0.18 [0.15, 0.20] 
+ 0.35 [0.33, 0.38] 
+ 0.25 [0.23, 0.27] 
+ 0.26 [0.25, 0.27] 
+ update 150 
+ 0.29 [0.23, 0.36] 
+ 0.98 [0.91, 1.04] 
+ 0.17 [0.14, 0.19] 
+ 0.48 [0.45, 0.51] 
+ both 
+ 0.24 [0.20, 0.27] 
+ 0.66 [0.62, 0.70] 
+ 0.21 [0.19, 0.23] 
+ 0.37 [0.35, 0.39] 
+ DR removal 
+ update 25 
+ 1.13 [0.97, 1.33] 
+ 2.78 [2.53, 3.07] 
+ 1.70 [1.59, 1.83] 
+ 1.90 [1.75, 2.07] 
+ update 150 
+ 4.05 [2.99, 5.52] 
+ 38.8 [34.1, 44.2] 
+ 2.43 [1.90, 3.05] 
+ 15.4 [13.7, 17.4] 
+ both 
+ 2.62 [2.07, 3.36] 
+ 20.5 [18.3, 23.0] 
+ 2.03 [1.78, 2.33] 
+ 8.44 [7.60, 9.38] 
+ H, seed 4 
+ update 25 
+ 0.59 [0.53, 0.65] 
+ 0.79 [0.76, 0.83] 
+ 0.65 [0.60, 0.71] 
+ 0.69 [0.65, 0.73] 
+ H, seed 4 
+ update 150 
+ 0.65 [0.56, 0.77] 
+ 1.00 [0.95, 1.06] 
+ 0.71 [0.64, 0.79] 
+ 0.80 [0.75, 0.86] 
+ H, seed 5 
+ update 25 
+ 0.56 [0.49, 0.64] 
+ 0.57 [0.51, 0.62] 
+ 0.79 [0.77, 0.83] 
+ 0.66 [0.62, 0.69] 
+ H, seed 5 
+ update 150 
+ 0.68 [0.58, 0.79] 
+ 0.88 [0.82, 0.94] 
+ 0.74 [0.69, 0.80] 
+ 0.77 [0.72, 0.82] 
+ H, seed 6 
+ update 25 
+ 0.57 [0.48, 0.65] 
+ 0.73 [0.68, 0.78] 
+ 0.63 [0.58, 0.68] 
+ 0.64 [0.60, 0.69] 
+ H, seed 6 
+ update 150 
+ 0.82 [0.75, 0.90] 
+ 0.90 [0.84, 0.95] 
+ 0.74 [0.66, 0.85] 
+ 0.82 [0.78, 0.87] 
+ Table 10: Confirmation cells per agent: $\kappa(X)$ restricted to one agent’s adapter, and H per seed and checkpoint (three prompt lists pooled). Agent 2 receives most of the router’s traffic. ∗ Oracle diagnostic. 
+ Accuracy gain over the frozen agent 
+ Paired difference to SR 
+ Signal 
+ seeds 
+ agent mean (sd) 
+ agent 1 
+ agent 2 
+ agent 3 
+ deployed 
+ mean 
+ 95% interval 
+ Shared reward (SR) 
+ 7 
+ $+$ 0.046 (0.012) 
+ $+$ 0.010 
+ $+$ 0.059 
+ $+$ 0.070 
+ 0.657 
+ – 
+ – 
+ Hybrid (H) 
+ 7 
+ $+$ 0.033 (0.047) 
+ $-$ 0.038 
+ $+$ 0.067 
+ $+$ 0.070 
+ 0.666 
+ $-$ 0.013 
+ [ $-$ 0.062, $+$ 0.035] 
+ DR removal (DR) 
+ 7 
+ $+$ 0.034 (0.025) 
+ $+$ 0.033 
+ $+$ 0.027 
+ $+$ 0.042 
+ 0.629 
+ $-$ 0.012 
+ [ $-$ 0.030, $+$ 0.005] 
+ Table 11: Training in the plain update: $500$ updates, same seeds for every signal, greedy accuracy on the $1{,}319$ GSM8K test problems. Gains are relative to the frozen agents ( $0.513$ , $0.613$ , $0.557$ ). Paired differences use a $t$ interval over seeds. On agent 1 DR gains more than H and SR; on agents 2 and 3 it gains less. 
+ System 
+ seeds 
+ Deployed 
+ Correct of 1,319 
+ $\Delta$ to SR (paired) [95%] 
+ Agent gain 
+ Frozen agent 1 (greedy) 
+ – 
+ 0.513 
+ 676 
+ – 
+ – 
+ Best frozen agent (agent 2) 
+ – 
+ 0.613 
+ 809 
+ – 
+ – 
+ Frozen agents, router after warm-up 
+ 3 
+ 0.593 
+ 801, 742, 803 
+ – 
+ 0 
+ Shared reward (SR) 
+ 3 
+ 0.601 
+ 772, 782, 823 
+ – 
+ $+$ 0.012 
+ DR removal, learned $\widehat{\mu}$ 
+ 3 
+ 0.599 
+ 763, 806, 803 
+ $-$ 0.001 [ $-$ 0.044, $+$ 0.042] 
+ $+$ 0.010 
+ DR removal, agreement $\widehat{\mu}$ 
+ 3 
+ 0.595 
+ 780, 792, 782 
+ $-$ 0.006 [ $-$ 0.060, $+$ 0.049] 
+ $+$ 0.008 
+ Winner-take-all (W) 
+ 2 
+ 0.606 
+ 786, 812 
+ $+$ 0.017 [ $-$ 0.060, $+$ 0.094] 
+ $+$ 0.016 
+ Table 12: Training in the GRPO form (first study): $150$ updates, standardized advantages, norm clip $1$ ; finished runs only. In these runs the adapters of agents 2 and 3 were trained in bf16 (Appendix  G ). No signal is separated from shared reward, and none exceeds the frozen agents with the router trained for $25$ updates by more than the seed-to-seed spread. 
+ Prediction 
+ Outcome 
+ Measured 
+ C1 
+ H $/$ SR $<1$ at updates 25 and 150 (interval excludes 1) and in every seed $\times$ checkpoint cell (primary) 
+ held 
+ 0.66 [0.63, 0.70]; 0.80 [0.76, 0.83]; cells 0.64–0.82 
+ C2 
+ DRo $<$ H $<$ SR $<$ DR at update 150; DR $/$ SR $>2$ 
+ held 
+ DRo $/$ H 0.61 [0.56, 0.65]; DR $/$ SR 15.4 
+ C3 
+ Router-noise term with $\widehat{\mu}$ over without: $0.45$ – $0.65$ (agreement), $\geq 0.95$ (learned) 
+ held 
+ 0.57; 1.12 
+ C4 
+ CV in $[0.70,0.90]$ ; baseline only in $[0.85,1.00]$ ; H below both; H with learned $\widehat{\mu}$ in $[1.00,1.20]$ 
+ held 
+ 0.820; 0.908; H 0.728; 1.101 
+ C5 
+ H $/$ SR falls with the agreement pool: $2>5>11$ completions; pool of 2 in $[0.90,1.15]$ 
+ held 
+ 1.09 / 0.81 / 0.73 
+ C6 
+ $X_{0.1}<$ H at both checkpoints; $X_{1}>$ H at update 150 
+ held 
+ $X_{0.1}/$ H 0.85, 0.93; $X_{1}/$ H 8.0 
+ C7 
+ Re-routed at $\tau=3$ : DR with full-pool agreement $<$ H; at the trained $\tau$ , update 150: $>$ H 
+ held 
+ 0.75 [0.72, 0.78]; 6.7 
+ C8 
+ Agent 1’s score mean on the recorded nucleus: interval contains 0, exact ratio $<0.01$ ; more nucleus flips than agent 3 
+ failed 
+ pilot cell: exact ratio 0.065 [0.003, 0.151]; flips 0.39% against 2.5% 
+ C9 
+ $\lVert\bar{u}_{\mathrm{W}}-\bar{u}_{\mathrm{S}}\rVert^{2}>0$ at update 150 (weak) 
+ failed 
+ 1.23 [-0.92, 5.30] 
+ C10 
+ H $/$ SR $<1$ on SVAMP and with Qwen2.5-3B-Instruct (direction only) 
+ held 
+ SVAMP 0.70 [0.59, 0.84] (SVAMP only: the other configuration failed its smoke test) 
+ C11 
+ GRPO form: H $/$ SR in $[1.4,2.2]$ ; plain form with norm clip 1: H $/$ SR $>1$ 
+ held 
+ 1.92 [1.83, 2.02]; 1.61 [1.57, 1.67] 
+ T1 
+ Training gain: H $-$ DR $>0$ (paired $t$ , one-sided $5\%$ ; primary) 
+ failed 
+ $-$ 0.001 [ $-$ 0.063, $+$ 0.060], $n=7$ , $p=0.517$ 
+ T2 
+ Training gain: SR $-$ DR $>0$ 
+ failed 
+ $+$ 0.012 [ $-$ 0.005, $+$ 0.030], $n=7$ , $p=0.070$ 
+ T3 
+ Training gain: H $-$ SR $\geq 0$ as a point estimate (not powered) 
+ failed 
+ $-$ 0.013 [ $-$ 0.062, $+$ 0.035], $n=7$ 
+ T4 
+ Order of gains is the inverse order of the measured second moments 
+ failed 
+ gains: SR $>$ DR $>$ H; second moments: H $<$ SR $<$ DR 
+ Table 13: Predictions for the confirmation cells (C1–C11) and for training in the plain update (T1–T4), committed before the data (PREDICTIONS_2.md in the code), with outcomes. Ratios are to shared reward unless stated; brackets are $95\%$ intervals. C8 was evaluated on the first confirmation cell with the uncentred score; after its failure the measured score was centred (Appendix  G ), a change made after seeing data. C11: standardization and clipping both fix the scale of every update, so a signal with a smaller second moment is scaled up again. C10 was decided on SVAMP alone, because the Qwen configuration failed one of the pipeline’s checks (Appendix  G ). T1–T4 are evaluated on all seeds for which the three signals finished; the first 5 seeds were analysed before the others were run. 
+ Prediction 
+ Outcome 
+ Evidence 
+ P1 
+ Unbiased signals share SR’s mean update; W’s differs 
+ failed 
+ unbiased signals off SR: none; W differs at $u\geq 88$ : no 
+ P2 
+ Form (a): DRo $<$ RL $\leq$ SR $<$ W; learned- $\widehat{\mu}$ DR $\geq$ SR, with the sign predicted by Prop.  4 (iii) 
+ failed 
+ $u{=}25$ : DRo 0.33, RL 1.02, W 0.62, DR 2.65; $u{=}88$ : DRo 0.36, RL 1.04, W 0.68, DR 3.50; $u{=}150$ : DRo 0.45, RL 1.04, W 0.69, DR 8.91 
+ P3 
+ Form (a): DRo $\leq$ DR-agree $\leq$ DR 
+ held 
+ DRo, DR-agree, DR: $u{=}25$ : 0.33, 1.25, 2.65; $u{=}88$ : 0.36, 2.82, 3.50; $u{=}150$ : 0.45, 2.73, 8.91 
+ P4 
+ Measured variance differences match the predicted noise and baseline terms 
+ held 
+ 15 of 15 checks within CI 
+ P5 
+ Higher form-(b) SNR trains faster (weak); W is the weakest arm 
+ failed 
+ SNR(b) order DR-agree, SR, DR; speed order DR, DR-agree, SR; W lowest: no 
+ Table 14: First study: predictions fixed before its data (PREDICTIONS.md in the code) with the evidence for each outcome. P5 uses the training runs that finished (Table  12 ). 
+ Check 
+ Difference 
+ Measured 
+ Predicted 
+ Measured $-$ predicted 
+ checkpoint $u=25$ 
+ T1 
+ tr Cov(DR) $-$ tr Cov(DRo) 
+ 14627 [8643, 24486] 
+ 10204 [8631, 11858] 
+ 4424 [-851, 13111] 
+ T1 
+ tr Cov(DR-agree) $-$ tr Cov(DRo) 
+ 5773 [3060, 9973] 
+ 3577 [2978, 4223] 
+ 2195 [-271, 6052] 
+ T2 
+ tr Cov(SR) $-$ tr Cov( $\overline{\mathrm{SR}}$ ) 
+ 3206 [2682, 3780] 
+ 3044 [2637, 3514] 
+ 162 [-283, 587] 
+ T3 
+ $\mathbb{E}[(\overline{\mathrm{SR}}{-}\cdot)^{2}]$ $-$ DRo, per completion 
+ 40354 [35906, 45042] 
+ 40694 
+ -340 [-990, 350] 
+ T3 
+ $\mathbb{E}[(\overline{\mathrm{PL}}{-}\cdot)^{2}]$ $-$ DRo, per completion 
+ 16911 [13197, 20637] 
+ 17364 
+ -453 [-1165, 244] 
+ checkpoint $u=88$ 
+ T1 
+ tr Cov(DR) $-$ tr Cov(DRo) 
+ 17514 [11164, 25376] 
+ 17570 [14720, 20556] 
+ -56 [-6035, 7945] 
+ T1 
+ tr Cov(DR-agree) $-$ tr Cov(DRo) 
+ 13740 [2642, 34632] 
+ 7209 [5506, 9186] 
+ 6531 [-4479, 26820] 
+ T2 
+ tr Cov(SR) $-$ tr Cov( $\overline{\mathrm{SR}}$ ) 
+ 2396 [1907, 2948] 
+ 2510 [2156, 2904] 
+ -113 [-465, 237] 
+ T3 
+ $\mathbb{E}[(\overline{\mathrm{SR}}{-}\cdot)^{2}]$ $-$ DRo, per completion 
+ 47431 [41718, 54175] 
+ 47551 
+ -120 [-1006, 751] 
+ T3 
+ $\mathbb{E}[(\overline{\mathrm{PL}}{-}\cdot)^{2}]$ $-$ DRo, per completion 
+ 19874 [16237, 23800] 
+ 19828 
+ 46 [-655, 796] 
+ checkpoint $u=150$ 
+ T1 
+ tr Cov(DR) $-$ tr Cov(DRo) 
+ 44765 [15180, 95344] 
+ 41778 [35175, 49288] 
+ 2987 [-27347, 52894] 
+ T1 
+ tr Cov(DR-agree) $-$ tr Cov(DRo) 
+ 12073 [3446, 25227] 
+ 16207 [12728, 19851] 
+ -4134 [-13212, 8221] 
+ T2 
+ tr Cov(SR) $-$ tr Cov( $\overline{\mathrm{SR}}$ ) 
+ 1781 [1417, 2183] 
+ 1947 [1677, 2238] 
+ -166 [-436, 110] 
+ T3 
+ $\mathbb{E}[(\overline{\mathrm{SR}}{-}\cdot)^{2}]$ $-$ DRo, per completion 
+ 52259 [46715, 58568] 
+ 52347 
+ -88 [-857, 655] 
+ T3 
+ $\mathbb{E}[(\overline{\mathrm{PL}}{-}\cdot)^{2}]$ $-$ DRo, per completion 
+ 18950 [15221, 22806] 
+ 19291 
+ -342 [-1115, 474] 
+ Table 15: Measured and predicted variance differences, form (a), pooled over seeds and agents. T1: outcome-model noise, predicted by $\mathbb{E}[\frac{1}{m^{2}}\sum_{s}\lVert\Psi_{s}-\frac{1}{m-1}\sum_{t\neq s}\Psi_{t}\rVert^{2}\mathrm{Var}(\zeta_{s}\mid A_{s})]$ . T2: router noise, predicted by the same expression with $\mathrm{Var}(\nu_{s}\mid A_{s})$ ; $\overline{\mathrm{SR}}=\sum_{j}p_{j}R^{(j)}$ is SR without router noise. 
+ Figure 3: Variance relative to SR against the outcome model’s mean squared error on the deployed candidate (DR, DR-agree, DRo). Top: form (a), the update the theory covers. Bottom: form (b), GRPO. The legend applies to both. Dotted: the error below which DR (blue) or DR-agree (orange) would match SR, extrapolated from the measured excess $\operatorname{tr}\operatorname{Cov}(\cdot)-\operatorname{tr}\operatorname{Cov}(\mathrm{DRo})$ along $\widehat{\mu}_{\lambda}=R+\lambda(\widehat{\mu}-R)$ , on which excess and error both scale as $\lambda^{2}$ ; one line per checkpoint. In the figure, S is SR and DRa is DR-agree. 
+ Cell (seed, checkpoint) 
+ Agent 1 
+ Agent 2 
+ Agent 3 
+ All agents 
+ seed 1, $u=25$ 
+ 0.039 [0.001, 0.080] 
+ 0.010 [-0.020, 0.040] 
+ -0.002 [-0.009, 0.005] 
+ 0.014 [-0.002, 0.030] 
+ seed 1, $u=88$ 
+ 0.035 [-0.031, 0.110] 
+ 0.050 [-0.033, 0.163] 
+ -0.002 [-0.008, 0.005] 
+ 0.027 [-0.011, 0.078] 
+ seed 1, $u=150$ 
+ 0.075 [-0.002, 0.157] 
+ 0.017 [-0.026, 0.065] 
+ 0.003 [-0.003, 0.011] 
+ 0.028 [0.001, 0.056] 
+ seed 2, $u=25$ 
+ 0.041 [-0.004, 0.083] 
+ -0.001 [-0.022, 0.019] 
+ -0.002 [-0.009, 0.006] 
+ 0.011 [-0.004, 0.026] 
+ seed 2, $u=88$ 
+ 0.045 [-0.017, 0.115] 
+ 0.010 [-0.025, 0.050] 
+ -0.001 [-0.007, 0.005] 
+ 0.016 [-0.006, 0.041] 
+ seed 2, $u=150$ 
+ 0.060 [-0.006, 0.132] 
+ 0.000 [-0.020, 0.022] 
+ -0.008 [-0.013, -0.001] 
+ 0.016 [-0.006, 0.041] 
+ seed 3, $u=25$ 
+ 0.036 [-0.020, 0.096] 
+ 0.017 [-0.016, 0.051] 
+ 0.001 [-0.005, 0.008] 
+ 0.017 [-0.000, 0.036] 
+ seed 3, $u=88$ 
+ 0.042 [-0.013, 0.099] 
+ -0.008 [-0.024, 0.009] 
+ -0.004 [-0.011, 0.003] 
+ 0.008 [-0.009, 0.028] 
+ seed 3, $u=150$ 
+ 0.140 [-0.015, 0.350] 
+ 0.015 [-0.009, 0.041] 
+ -0.001 [-0.010, 0.009] 
+ 0.051 [-0.002, 0.135] 
+ pooled, $u=25$ 
+ 0.014 [0.004, 0.025] 
+ pooled, $u=88$ 
+ 0.017 [0.002, 0.038] 
+ pooled, $u=150$ 
+ 0.031 [0.008, 0.063] 
+ Table 16: Score-mean check $\mathbb{E}_{H}\lVert\mathbb{E}[\Psi\mid H]\rVert^{2}/\mathbb{E}\lVert\Psi\rVert^{2}$ with $95\%$ bootstrap intervals over prompts (256 prompts, $m=4$ ); zero for the exact score. 
+ Figure 4: First study, GRPO form: test accuracy (1,319 problems) every 25 updates, mean over the finished seeds of each signal (Table  12 ). In the legend, S is SR and DRa is DR-agree. 
+ Appendix J Nine-Agent Teams
+ Registration.
+ The design, the hypotheses, the test, the estimates and every threshold were committed to the code repository ( PREDICTIONS_3.md ) before any data of this experiment existed. The measurements before training (Table  18 ) were added in a second commit before any training run. No team, copy or outcome is excluded.
+ Team.
+ Model, prompts, sampling settings and answer extraction are those of Section  7.2 and Appendix  G ; a copy of role $r$ is prompted and sampled exactly as agent $r$ there. Seats 1–3 hold role 1 and are not trained: at each update they contribute answers drawn without replacement from a fixed pool of $12$ answers per training problem, generated once by the untrained role-1 agent. Seats 4–6 are three copies of role 2 and seats 7–9 three copies of role 3. Each copy has its own LoRA adapter, its own AdamW optimizer and its own sampling seed; the three copies of a role start bit-identical. Within each role the three signals are assigned to the three copies by a random permutation drawn from a committed seed.
+ Router and signals.
+ For each of the $m=4$ slates the router picks one of the nine answers uniformly at random, independently of the answers and across slates, so $p_{j}=1/9$ , and after removing agent $i$ each remaining answer has probability $1/8$ . Only the picked answer is graded. For the copy in seat $i$ : SR is $G$ ; W is $\mathbf{1}_{\{I=i\}}G$ ; DR-agree is the removal estimate ( 20 ) with these probabilities and the agreement model,
+ $\text{DR-agree}_{i}=\frac{\widehat{\mu}_{i}}{9}-\sum_{j\neq i}\frac{\widehat{\mu}_{j}}{72}+\mathbf{1}_{\{I=i\}}\bigl(G-\widehat{\mu}_{i}\bigr)-\frac{1}{8}\,\mathbf{1}_{\{I\neq i\}}\bigl(G-\widehat{\mu}_{I}\bigr),$ 
+ where $\widehat{\mu}_{j}$ is the share of the prompt’s other answers ( $34$ or $35$ ) with answer $j$ ’s final number, and $0$ if answer $j$ has none. Every signal uses only the picked answer’s reward and the answers’ text. The three signals give the same expected update given the prompt, $\frac{1}{9}\operatorname{Cov}(\Psi,R^{(i)}\mid H)$ , which equals $\frac{1}{9}\nabla_{\theta_{i}}\mathbb{E}[R^{(i)}\mid H]$ for an exact score; the score used in training has a small conditional mean (prediction C8), whose extra term is the same for all three signals.
+ Update and outcome.
+ The update is ( 26 ) with the sequence-sum log-probability: no standardization, no length normalization, no gradient-norm clipping and no auxiliary loss. AdamW (betas $0.9$ and $0.999$ , no weight decay) takes one step per update, including updates whose four advantages are all zero; one prompt per update, $500$ updates. The outcome is the copy’s greedy accuracy on the $1{,}319$ GSM8K test problems after update $500$ minus the untrained agent’s accuracy for its role ( $809/1{,}319$ for role 2 and $735/1{,}319$ for role 3); no checkpoint is selected. A copy collapses if its gain is below $-0.05$ .
+ Learning rates and the test.
+ The $21$ team seeds were assigned to rates by a committed permutation: five teams each at $5\cdot 10^{-6}$ , $10^{-5}$ (the rate of Section  7.2 ) and $2\cdot 10^{-5}$ , which form the test, and three teams each at $4\cdot 10^{-5}$ and $8\cdot 10^{-5}$ , which map where training breaks and never enter the test. A block is the three copies of one role in one team, giving 30 blocks at the test rates. With $d_{b}$ the gain of the DR-agree copy minus that of the SR copy and $s_{b}$ the standard deviation of all gains in the block’s rate and role, the statistic is $T=\sum_{b}d_{b}/s_{b}$ , and the one-sided $p$ -value counts, exactly, the share of the $2^{30}$ sign patterns $e$ with $\sum_{b}e_{b}d_{b}/s_{b}\geq T$ . The test is exact under the null that exchanging the DR-agree and SR labels within a block changes no gain, whether or not the copies of a team interfere. The hypotheses were tested in a fixed order, each only if the previous one held: H1, DR-agree $>$ SR; H2, DR-agree $>$ W; H3, W $>$ SR. A binding futility check after the first six teams (continue if $T>0$ ) gave $T=12.2$ .
+ Results of the test.
+ H1 held: 24 of 30 differences are positive, mean $+$ 0.088, $p=7.5\cdot 10^{-5}$ . H2 failed: 21 of 30 positive, mean $+$ 0.023, $p=0.071$ . H3 was therefore not tested. The same statistic over all five rates, a declared sensitivity analysis, gives $p=1.3\cdot 10^{-6}$ for DR-agree $>$ SR. Table  17 gives the paired differences at each rate.
+ Learning rate 
+ Teams 
+ DR-agree $-$ SR 
+ DR-agree $-$ W 
+ W $-$ SR 
+ $5\cdot 10^{-6}$ 
+ 5 
+ $+$ 0.043 [ $+$ 0.024, $+$ 0.062] 
+ $+$ 0.025 [ $+$ 0.007, $+$ 0.044] 
+ $+$ 0.017 [ $-$ 0.005, $+$ 0.039] 
+ $10^{-5}$ 
+ 5 
+ $+$ 0.020 [ $-$ 0.054, $+$ 0.095] 
+ $-$ 0.016 [ $-$ 0.068, $+$ 0.036] 
+ $+$ 0.037 [ $-$ 0.005, $+$ 0.078] 
+ $2\cdot 10^{-5}$ 
+ 5 
+ $+$ 0.200 [ $-$ 0.029, $+$ 0.430] 
+ $+$ 0.059 [ $+$ 0.005, $+$ 0.113] 
+ $+$ 0.141 [ $-$ 0.105, $+$ 0.387] 
+ $4\cdot 10^{-5}$ 
+ 3 
+ $+$ 0.377 [ $+$ 0.121, $+$ 0.634] 
+ $+$ 0.034 [ $-$ 0.170, $+$ 0.238] 
+ $+$ 0.343 [ $+$ 0.266, $+$ 0.420] 
+ $8\cdot 10^{-5}$ 
+ 3 
+ $+$ 0.087 [ $-$ 0.286, $+$ 0.460] 
+ $+$ 0.063 [ $-$ 0.228, $+$ 0.353] 
+ $+$ 0.024 [ $-$ 0.059, $+$ 0.107] 
+ Table 17: Nine-agent teams: paired differences of accuracy gain within teams, mean over the team’s two roles, with $95\%$ $t$ intervals over teams. 
+ Best rate for each signal.
+ For each signal and each team, the best rate is chosen on the other $20$ teams (the rate with the highest mean gain; ties go to the lower rate), and the signal’s tuned gain is its mean gain over the teams run at their chosen rate: $+$ 0.028 for SR (best rate $10^{-5}$ ), $+$ 0.065 for W ( $10^{-5}$ ) and $+$ 0.083 for DR-agree ( $2\cdot 10^{-5}$ ). The difference DR-agree $-$ SR is $+$ 0.055, with a $95\%$ team-bootstrap interval [ $+$ 0.001, $+$ 0.200] ( $10{,}000$ resamples). By the reading fixed in advance, an interval above zero means that tuned DR-agree gains more than tuned SR. No best rate lies at an edge of the rates run, so the rule for adding rates was not triggered. Rate tolerance, an estimate also fixed in advance: DR-agree’s mean gain reaches tuned SR’s at three rates ( $5\cdot 10^{-6}$ , $10^{-5}$ and $2\cdot 10^{-5}$ ), SR’s only at $10^{-5}$ and W’s only at $10^{-5}$ .
+ Noise before and during training.
+ Before any training run, the noise of each signal was measured on $256$ fresh prompts with a shared-reward policy at update $25$ , for teams of three, six and nine agents built from merged sampling replicates under the uniform router (Table  18 ). Every prediction of this measurement held, and the gate it set for training (DR-agree $\leq 0.15$ and DR-agree $<$ W $<1$ for each role) passed. During training, the logged update norms give mean second-moment ratios to SR of 0.32 (W) and 0.12 (DR-agree) for role 2 and 0.27 and 0.08 for role 3, close to the values measured before training.
+ Role 
+ Agents 
+ W 
+ DR-agree 
+ H 
+ DRo ∗ 
+ 2 
+ 3 
+ 0.77 [0.71, 0.85] 
+ 0.41 [0.38, 0.44] 
+ 0.64 [0.56, 0.72] 
+ 0.16 [0.15, 0.18] 
+ 6 
+ 0.45 [0.40, 0.49] 
+ 0.15 [0.14, 0.17] 
+ 0.55 [0.48, 0.62] 
+ 0.04 [0.03, 0.05] 
+ 9 
+ 0.31 [0.28, 0.35] 
+ 0.09 [0.08, 0.10] 
+ 0.54 [0.47, 0.61] 
+ 0.02 [0.01, 0.02] 
+ 3 
+ 3 
+ 0.72 [0.66, 0.80] 
+ 0.37 [0.35, 0.40] 
+ 0.58 [0.52, 0.64] 
+ 0.16 [0.15, 0.18] 
+ 6 
+ 0.42 [0.38, 0.47] 
+ 0.13 [0.12, 0.15] 
+ 0.50 [0.44, 0.56] 
+ 0.04 [0.04, 0.04] 
+ 9 
+ 0.29 [0.26, 0.33] 
+ 0.08 [0.07, 0.09] 
+ 0.48 [0.43, 0.55] 
+ 0.02 [0.02, 0.02] 
+ Table 18: Gradient noise relative to shared reward, $\kappa(X)$ , under the uniform router, by number of agents, before training ( $95\%$ intervals over prompts). The removal estimate DR-agree gains most from more agents. ∗ Exact contribution, not a usable signal. 
+ Other routers and parameter groups.
+ The same measurement registered further predictions, and all held. Under a router that reads the answers (an $\epsilon$ -mixed softmax, $\tau=1$ and $\epsilon=0.2$ , over the number of other answers in the slate with the same final number), which deploys a correct answer more often than the uniform router (0.75 against 0.63), DR-agree’s noise relative to SR is 0.20 [0.17, 0.24] for role 2 and 0.16 [0.14, 0.17] for role 3 (predicted $\leq 0.30$ ). Under the learned router of Section  7.1 , not retrained, going from three to six agents lowers DR-agree’s noise from 0.66 to 0.18 at update $25$ and from 4.86 to 0.93 at update $150$ , and H’s from 0.64 to 0.51 and from 0.75 to 0.60 (agents pooled; with six agents the agreement model also sees more answers). In every LoRA parameter group DR-agree $<$ W $<1$ , and DR-agree’s ratio differs between groups by a factor of at most 1.08, so the reduction is nearly uniform across the coordinates that AdamW rescales (Section  5 ).
+ Checks and cost.
+ After each team, an independent implementation recomputed every trained advantage of all $500$ updates and six copies from the logged picks, rewards and answers (largest error $6.1\cdot 10^{-16}$ ). Before the teams, the signal code reproduced the logged signals of all $21$ runs of Section  7.2 , up to the rounding of their logged router scores, and a ten-update team passed the registered checks. Every team ran on one NVIDIA A40 (about four to five hours per team); the experiment cost about $\$55$ .
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( 
+ ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+ We gratefully acknowledge support from our major funders ,
+ member institutions , ,
+ and all contributors.
+ About · 
+ Help · 
+ Contact · 
+ Subscribe · 
+ Copyright · 
+ Privacy · 
+ Accessibility · 
+ Operational Status (opens in new tab) 

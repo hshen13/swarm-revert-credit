@@ -1,0 +1,1 @@
+BL-MAGRPO is still running, with update-5 rollouts saved. Arm L is staged to follow it, then the remaining baselines in registered order. Round 120 ends with `WAITING_GPU`. [STATE.md](/workspace/arr_swarm/STATE.md)

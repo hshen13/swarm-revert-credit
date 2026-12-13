@@ -1,0 +1,42 @@
+% Section 5. Sources: AMENDMENT_19/22/24 (server amend/), BASELINES_REPORT.md deviations table, claude_hops_more.py
+% (development hop counts 25/17/8), SMOKE_V3_REPORT.md (one-agent rows), A68 engine-age measurements
+% (TTFT 361-836 ms, decode step 79-194 ms) and A68 common-session timing (data/a68_timing.txt).
+\paragraph{Data and model.} Tasks are answerable MuSiQue questions~\citep{arx210800573}. Every method draws from the
+same fixed schedule: 16 training questions with four rollouts each per update, or 64 with one rollout for MAPPO and
+AT-GRPO. All evaluations use the same 50 development questions: 25 with two
+hops, 17 with three and 8 with four. Every checkpoint is also evaluated on 300 held-out questions with the split's
+hop mix (156, 94 and 50). The base model is Qwen3.5-9B~\citep{qwen35} (Qwen3.8-27B~\citep{qwen38} in
+Appendix~\ref{app:qwen38}) on one A800 GPU with 80\,GB.
+
+% Research mathematics. Sources: server OAI_MATH_REPORT.md (Amendments 29, 31, 32), data/oai_math/a32/*.jsonl
+% (sha256 files next to them), a32_labels.json, results/a31/calibration.json (c 20480, L 132096, v16 52.4, v1 73.7).
+\paragraph{Research mathematics.} We also pose open research problems from the 736 manuscripts, in 376 families,
+that an internal OpenAI model wrote~\citep{openaimath}. A fixed seed splits whole families into 100 training and 636
+held-out manuscripts, and each main result that states a single value gives one checked question
+(Appendix~\ref{app:math}): 14 for training and 94 held out, 25 of them with a value new in the manuscript. The swarm
+has 16 agents and four rounds on one board, each agent thinking for up to 20,480 tokens per round so that a question
+takes at most 30 minutes. At equal time one agent thinks for up to 132,096 tokens; at equal tokens 16 agents think
+independently and vote.
+
+\paragraph{Baselines.} We reimplemented ten multi-agent RL methods from their papers and official code and mapped each
+to the swarm (Appendix~\ref{app:baselines}): MAGRPO~\citep{arx250804652}, CCPO~\citep{arx260321563},
+SHARP~\citep{arx260208335}, MaxRL~\citep{arx260202710}, Dr.\,MAS~\citep{arx260208847}, MAPPO~\citep{arx210301955},
+COSAC~\citep{arx260417693}, C3~\citep{arx260306859}, AT-GRPO~\citep{arx251011062} and LEAD-RL~\citep{arx261117041}. GRPO
+on a single agent that sees all the evidence~\citep{arx240203300} completes the set. Every method starts from the base
+model and uses the same tasks, rollouts, clipped loss and 8 optimizer steps per update, for 8 updates or 4 GPU-hours,
+whichever comes first. With the one optimizer step per batch of most of these papers, four of
+five methods ended within two correct answers of the untrained swarm (Appendix~\ref{app:baselines}), so we fix the
+number of steps. We also report the untrained swarm and
+one agent that reads all the evidence, answering directly, with default thinking and with long thinking, in up to
+512, 1,024 and 8,192 output tokens.
+
+\paragraph{Measures.} EM and F1 are computed on the development set, with paired 95\% bootstrap intervals over
+questions. To expose the mechanism we label outputs with the dataset's hop annotations, which never enter training or
+the runtime. We count whether the last hop reaches the board, the relay fill $\rho$, and what a holder woken by the
+previous hop writes: the exact span, a longer value containing it, an echo of the value that woke it, another value,
+or \texttt{NONE}. Decoding slows by up to a factor of 2.5 as a serving engine ages, so timed checkpoints run in
+one session, each on a fresh engine; on the development set the one-agent references were timed separately.
+
+\paragraph{Sealed predictions.} Before each training run we derived predictions from Section~\ref{sec:theory} and
+wrote them, with ranges and a timestamp, to a read-only file. Appendix~\ref{app:predictions} lists every prediction
+and its outcome.

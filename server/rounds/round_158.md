@@ -1,0 +1,1 @@
+GPU memory was 29,613 MiB at 09:25 UTC. Zero of the three required checks were below 2 GiB. BL-ATGRPO-8 remains queued to resume from update 1, followed by BL-LEAD-8, BL-1GRPO, and common-session timing. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

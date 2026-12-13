@@ -1,0 +1,17 @@
+2026-12-02 (derivation v17), 174.27, code/.venv, CPU only, read-only.
+Optimizer steps per update (summary.json): A19 arms and L = 1 (single dict); O, OA, P, B, E, F = 8 (list of 8).
+KL to base (optimizer_step.mean_kl): DrMAS u1..u8 0, .004, .056, .195, .445, .394, .553, .514; LEAD u8 .0295; C3 u4 .0367; ATGRPO kl coef 0 (not logged).
+
+claude_drift_retro.py (wave-1 'writes VALUE'; share = sum A(1[b]-p)/sqrt(sum A^2 len)):
+ MAGRPO share u1..u8: -.300 .056 -.017 .125 .194 -.085 .018 .303 ; p_value .688 .634 .616 .555 .508 .476 .565 .565
+ DrMAS  share u1..u8: -.646 -.631 -.342 -.218 .034 .006 -.045 0 ; p_value .686 .613 .484 .265 .070 .012 .004 .000
+ ATGRPO share u1..u8: .132 .152 .105 .086 .097 .020 .015 0 ; p_value .711 .710 .767 .851 .952 .990 .997 1.000
+
+claude_relay_share.py (woken readers, sums over 8 updates; exact = value equals a gold alias, sent = longer value containing one):
+ MAGRPO exact share .105 (n 31), sentence .204 (n 119); wave-1 exact .291 (97), sentence .117 (112)
+ DrMAS  exact .016 (17), sentence .211 (63)
+ ATGRPO exact .282 (119), sentence .714 (391)
+
+claude_verbatim.py (final board; EM=1 split):
+ D0 a (base I8''''): EM 17 = verbatim 9 + only inside longer value 4 + not on board 4; EM=0 inside 3, verbatim 0
+ D0 b: EM 25 = 16 + 5 + 4 ; P u8: 24 = 21 + 2 + 1 ; B u8: 21 = 14 + 3 + 4 ; MAGRPO u8: 18 = 11 + 3 + 4 ; ATGRPO u8: 19 = 13 + 2 + 4 ; LEAD u8: 19 = 10 + 2 + 7

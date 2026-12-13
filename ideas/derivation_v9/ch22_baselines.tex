@@ -1,0 +1,163 @@
+\chapter{基线：最新论文里的做法放进同一套记号}\label{ch:baselines}
+
+\begin{essence}
+文献里的训练基线按功劳取什么信号分三类：团队结果、局部信号、反事实差分。
+
+取团队结果、不带价值网络的五种做法，每道题的期望更新都是 $w(J_x)\nabla J_x$，只差标量 $w$（命题~\ref{prop:bl:weights}）。它们用的是同一个信号，都受定理~\ref{thm:ceiling} 和定理~\ref{thm:within} 限制。
+
+取局部信号的一类上升的是信号自己的通过率；它与 $\nabla p_h$ 的差是检查器的误判率随策略的漂移（命题~\ref{prop:bl:local}）。
+\end{essence}
+
+\section{最新论文比的是什么}
+
+检索读了 $32$ 篇给多 agent 的语言模型系统做强化学习、并带实验的论文的主表，另有 $8$ 篇用 rubric 当奖励的论文。
+
+\begin{center}
+\small
+\begin{tabular}{p{0.44\textwidth}p{0.14\textwidth}p{0.32\textwidth}}
+\toprule
+被当作基线的做法 & 出现的篇数 & 例 \\
+\midrule
+未训练的单个 agent & 约 28 & \\
+未训练的同结构多 agent & 约 14 & \\
+单个 agent 的强化学习，多数是 GRPO & 约 14 & AT-GRPO、Dr.~MAS、M-GRPO \\
+多 agent 的 GRPO，团队奖励发给每个 agent & 8 & MAGRPO；LEAD-RL 的 Joint RL \\
+在成功轨迹上做监督微调 & 7 & MAPoRL、AgentFlow、LEAD-RL \\
+带价值网络的 PPO（MAPPO、IPPO） & 2 & C3、MARFT \\
+按 agent 分别归一化（Dr.~MAS） & 1 & OPSD4MAS；另有 3 篇采用 \\
+只训练主 agent & 2 & M-GRPO、LEAD-RL \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{同一种写法}
+
+每种做法都可以写成：对一批输出，沿 $\sum_i \xi_i\,\score(a_i\mid o_i)$ 走一步。差别全在系数 $\xi_i$。记 $Y_g$ 为第 $g$ 次 rollout 的团队结果，$\bar Y_x$、$\hat\sigma_x$ 为同一道题 $G$ 次 rollout 的均值和标准差，$k_x$ 为其中成功的次数。
+
+\begin{center}
+\small
+\begin{longtable}{p{0.27\textwidth}p{0.36\textwidth}p{0.29\textwidth}}
+\toprule
+做法 & 系数 $\xi_i$（输出 $i$ 属于 rollout $g$、题 $x$） & 信号；同谁比 \\
+\midrule
+\endhead
+\multicolumn{3}{l}{\emph{甲：团队结果}}\\
+MAGRPO（2508.04652）、Dr.~GRPO（2503.20783） & $Y_g-\bar Y_x$ & 结果；同题的 $G$ 次 \\
+RLOO（2402.14740）、Octopus（2611.06956） & $Y_g-\frac{1}{G-1}\sum_{g'\ne g}Y_{g'}$ & 结果；同题其余各次 \\
+GRPO（2402.03300）发给每个 agent & $(Y_g-\bar Y_x)/\hat\sigma_x$ & 结果；同题的 $G$ 次 \\
+MaxRL（2602.02710） & $Y_g/k_x$ & 结果；按成功次数归一 \\
+成功轨迹上的监督微调 & $\ind{Y_g=1}$ & 结果；不比 \\
+Dr.~MAS（2602.08847） & $(Y_g-\mu_k)/\sigma_k$，$\mu_k,\sigma_k$ 只取 agent $k$ 出场的步 & 结果；同一个 agent \\
+MAPPO（2103.01955） & 广义优势估计，价值网络看全局状态 & 结果；同价值网络比 \\
+\midrule
+\multicolumn{3}{l}{\emph{乙：局部信号}}\\
+AT-GRPO（2510.11062） & $(r-\bar r)/\text{归一}$，$r=\alpha r^{\text{队}}+r^{\text{局部}}$ & 环境当场给每个候选打分；同一观测下的若干候选 \\
+OPERA（2508.16438） & $r_i-\bar r$，$r_i$ 对照该角色的标注 & 数据集里各角色的标注；同题同角色 \\
+M-GRPO（2511.13288） & 子 agent：$0.1$ 格式 $+0.4$ 团队结果 $+0.5$ 裁判评分 & 模型裁判给子任务打分 \\
+MAPoRL（2502.18439） & 训练好的验证器对本条输出的评分，加后续各轮评分的折扣和 & 验证器；价值网络 \\
+LEAD-RL（2611.17041） & 团队优势，按裁判给每份报告的标签 $\{+1,0,-1\}$ 取舍 & 裁判看得到标准答案 \\
+RaR（2507.17746）、RLR$^3$（2605.30244）、DR Tulu（2511.19399） & 满足的 rubric 条目的加权比例，再做组内归一 & 模型裁判或确定性检查 \\
+\midrule
+\multicolumn{3}{l}{\emph{丙：反事实差分}}\\
+C3（2603.06859） & $\hat Q_j-$ 同一决策点其余备选的均值，$\hat Q_j$ 由存下的前缀重放下游得到 & 结果；同一决策点的备选 \\
+CCPO（2603.21563） & $R_{\text{合作}}-R_{\text{单独}}$ & 结果；去掉合作者 \\
+COSAC（2604.17693） & $\E[R\mid a_{\le k}]-\E[R\mid a_{<k}]$，用拟合的加性奖励模型 & 结果；自己出场之前 \\
+SHARP（2602.08335） & 团队结果 $+\bigl(R(\tau)-R(\tau\setminus m)\bigr)+$ 工具合法性，按 agent 归一 & 结果；屏蔽该 agent \\
+\midrule
+本稿（算法~\ref{alg:update}） & $u_i-\kappa_h/N_h$，$u_i=c_i/\sum_{j\in I_h}c_j$，$c_i=\Prob(t_i=1\mid\obs)$ & 这条输出对自己的角色做对的后验；同角色 \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{甲类：团队结果}
+
+\begin{proposition}[五种做法在每道题上的期望更新]\label{prop:bl:weights}
+固定一道题，$J_x=p\in(0,1)$，$G$ 次 rollout 独立，$S_g$ 是第 $g$ 次 rollout 里全部输出的得分函数之和。对下表的五种系数，$\E\bigl[\tfrac1G\sum_g \xi_gS_g\bigr]=w(p)\,\nabla J_x$：
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+系数 $\xi_g$ & $w(p)$ \\
+\midrule
+$Y_g-\bar Y_x$ & $(G-1)/G$ \\
+留一基线 & $1$ \\
+$(Y_g-\bar Y_x)/\hat\sigma_x$ & $\E\bigl[\sqrt{k(G-k)}\bigr]\big/\bigl(Gp(1-p)\bigr)\ \xrightarrow[G\to\infty]{}\ 1/\sqrt{p(1-p)}$ \\
+$G\,Y_g/k_x$ & $\bigl(1-(1-p)^G\bigr)/p\ \xrightarrow[G\to\infty]{}\ 1/p$ \\
+$\ind{Y_g=1}$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+$k\sim\Bin(G,p)$；结果全同的组里第三行的系数取零，$k_x=0$ 时第四行取零。
+\end{proposition}
+\begin{proof}
+$\E[S_g\ind{Y_g=1}]=\nabla J_x$，所以 $\E[S_g\mid Y_g=1]=\nabla J_x/p$，$\E[S_g\mid Y_g=0]=-\nabla J_x/(1-p)$。各次 rollout 独立，给定各次的结果后，成功的 $k$ 次各贡献 $\xi^{+}\nabla J_x/p$，失败的 $G-k$ 次各贡献 $-\xi^{-}\nabla J_x/(1-p)$，$\xi^{\pm}$ 是 $k$ 的函数。均值基线：$\xi^{+}=1-k/G$，$\xi^{-}=-k/G$，合计 $k(G-k)\nabla J_x/(Gp(1-p))$，而 $\E[k(G-k)]=G(G-1)p(1-p)$。除以标准差 $\sqrt{k(G-k)}/G$ 得第三行。按成功次数归一：$k\ge1$ 时成功的各次合计贡献 $G\nabla J_x/p$。在一个三个动作的策略上对 $G=2$ 到 $5$ 逐一枚举，五行都与闭式一致\chk{S28}。
+\end{proof}
+
+这五种做法在每道题上的期望方向都是 $\nabla J_x=J_x\bigl(\nabla\log s_x+\sum_{h}\nabla p_{h,x}/p_{h,x}\bigr)$，差别是给各道题的标量。$G$ 小的时候这些标量离极限很远\chk{S28}：$G=4$ 时标准差归一的 $w$ 对 $p\in[0.05,0.5]$ 都在 $1.62$ 到 $1.71$ 之间，几乎不随题变；按成功次数归一在 $p=0.05$ 时是 $3.71$，而 $1/p=20$。MaxRL 的目标 $\E_x\log J_x$ 是 $G\to\infty$ 的极限。
+
+表里另外两种不在命题之内。带价值网络的做法，价值估计有误差时期望方向不是 $\nabla J_x$。Dr.~MAS 是对同一个信号做逐 agent 的仿射变换；每个 agent 在每次 rollout 里只出场一次时它与 GRPO 相同，swarm 里 reader 每波都写，出场次数随运行而变，两者不同。
+
+方向对，受限的是信息量。五种做法的信号都是 $Y$：它对“角色 $h$ 做对没有”解释的方差比例至多是 $\odds(J)/\odds(p_h)$（定理~\ref{thm:ceiling}），同题对照能用的方差只有 $1-\icc$（定理~\ref{thm:within}）。换归一化不改变这两个量。
+
+MaxRL 与本稿最近。它按题取对数，对一道题 $\log J_x=\log s_x+\sum_h\log p_{h,x}$ 精确成立，不需要第~\ref{ch:logj}~章里“各角色的成功率在题与题之间不相关”那个条件。本稿上升的是 $L=\sum_h\log\E_x p_{h,x}$，按角色取对数。合起来的做法是：用角色功劳 $c_i$，在每道题、每个角色内部归一。它需要每道题的每个角色都有被验证为对的输出；$G$ 小、同题各次又高度相关时，多数题一个也没有。这是一个待比的变体。
+
+\section{乙类：局部信号}
+
+\begin{proposition}[局部信号上升的是什么]\label{prop:bl:local}
+设 $r_i\in\{0,1\}$ 是由 $(o_i,a_i)$ 和训练时可见的信息算出的信号，观测 $o_i$ 的分布不随 $\theta$ 变。$t_i$ 是这条输出对自己的角色是否做对，$p=\Prob(t_i=1)$，$\alpha=\Prob(r=1\mid t=1)$，$\beta=\Prob(r=1\mid t=0)$。则
+\[
+\E[r_i\,\score(a_i\mid o_i)]=\nabla_\theta\Prob(r=1)=(\alpha-\beta)\nabla_\theta p+p\,\nabla_\theta\alpha+(1-p)\nabla_\theta\beta .
+\]
+\end{proposition}
+\begin{proof}
+第一个等号是对策略求导。$\Prob(r=1)=p\alpha+(1-p)\beta$，再求导。
+\end{proof}
+
+第一项是想要的方向，乘了检查器的区分度 $\alpha-\beta$。后两项是误判率随策略的漂移：策略可以靠多写“通过检查但不对”的输出来抬高 $r$。定理~\ref{thm:critic} 对评论家写出的是同一类漂移项。乙类各做法的差别在于 $r$ 从哪里来：
+\begin{itemize}
+\item 机器检查。机检与“是否带来需要的事实”的相关、用它当奖励走一步的结果，见事实~\ref{fact:credits}；靠链接验证的卡片里误通过的是 $3/6$ 和 $4/10$（事实~\ref{fact:verify}）。
+\item 数据集的逐角色标注（OPERA）。区分度最高。本项目的规则是逐跳标注只用来度量，不进入记功，这一类不能用。
+\item 看得到标准答案的模型裁判（LEAD-RL），或不看答案的 rubric 裁判（RaR、DR Tulu）。
+\item 环境当场打分（AT-GRPO）。要求每个候选动作有可立即验证的分数。
+\end{itemize}
+本稿的 $c_i$ 也是局部信号。它与乙类的差别有三处：它被定义成后验概率并用已验证的样本校准，漂移项因此可估（命题~\ref{prop:calib}）；证据来自标准答案上的字符串运算，不占显卡；按角色归一，使各角色的权重是 $1/p_h$。
+
+\section{丙类：反事实差分}
+
+丙类用“换掉或去掉这条输出，团队结果变多少”当功劳，代价是额外的 rollout 或一个拟合的奖励模型。C3 式的同一决策点备选之差，期望方向与甲类相同，方差更小。
+
+在现在的结构上，丙类给不出靠前各角色需要的信号。若 $s$ 不依赖其余卡片，由 $J=p_Hs$（事实~\ref{fact:onefactor}）得 $\partial J/\partial p_h=0$（$h\ne H$），任何对 $\nabla J$ 无偏的功劳给靠前各角色做对的输出的期望都是零。实测里 $s$ 并非完全不依赖其余卡片，但依赖的方向不是奖励：去掉一张带着靠前各跳事实的卡片，回答者对标准答案的对数似然平均变化 $-0.50$ 和 $-0.94$ 奈特，为正的只占 $0.48$ 和 $0.52$（事实~\ref{fact:a2fail}）。丙类要在中间事实真的起作用之后，才对靠前各角色有信号。
+
+\section{在这张卡上各要多少}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.21\textwidth}p{0.14\textwidth}p{0.25\textwidth}p{0.28\textwidth}}
+\toprule
+做法 & 每题 rollout 数 & 额外的显卡调用 & 回放与共享 \\
+\midrule
+单个 agent 的 GRPO & $G\ge2$ & 无 & 结果全同的组系数为零；一条提示配 $G$ 条输出 \\
+多 agent GRPO、Dr.~MAS & $G\ge2$ & 无 & 同上；$G=4$ 时系数不为零的组是 $10/32$ \\
+MaxRL & $G\ge1$ & 无 & 至少一次成功的组，$13/32$ \\
+AT-GRPO & 每个（agent，轮）若干候选 & 每个候选当场打分 & 一条提示配全部候选，$c_0$ 大，命题~\ref{prop:G} 支持较多的候选 \\
+C3 & 备选数 $\times$ 下游重放 & 下游各角色的重放 & 从存下的前缀接着生成 \\
+模型裁判的 rubric、LEAD-RL & 同所配的优化器 & 每条被评的输出一次调用 & 裁判的提示里 rubric 是公共前缀 \\
+MAPPO & $G\ge1$ & 价值网络对每个状态一次前向 & \\
+Octopus & $G\ge2$ & 无 & 前缀树；反传经过被读的键值 \\
+本稿 & $G\ge1$ & 无，证据在 CPU 上取 & 前缀树；可用只在输出位置的适配器 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+“$10/32$”“$13/32$”出自事实~\ref{fact:icc} 的分组（$19$ 组全错，$10$ 组有对有错，$3$ 组全对）。用组基线的那次更新生成了 $128$ 次 rollout，其中 $40$ 次的系数不为零；那次运行仍然回放了全部。
+
+\section{要比的一组}
+
+每一类至少一个，全部在同一张卡上按相同的 GPU 秒数比，回放都用同一种实现。清单还没有登记到服务器。
+\begin{enumerate}
+\item 未训练：单个 agent 的三种设置；未训练的 swarm。
+\item 单个 agent 的 GRPO。
+\item swarm，团队结果发给每条输出：均值基线、标准差归一、Dr.~MAS 的逐 agent 归一、MaxRL 的按成功次数归一、成功轨迹上的监督微调。组基线那一格已经走过一步（事实~\ref{fact:credits}）。
+\item swarm，局部信号：机检当奖励（已走过一步）；AT-GRPO 式的同一观测多个候选；看得到标准答案的模型裁判（LEAD-RL 式）；不看答案的 rubric 裁判（RaR 式）。
+\item swarm，反事实：去掉一张卡的差分（已测过记功质量）。
+\item 本稿的更新，以及“每题每角色内部归一”的变体。
+\end{enumerate}

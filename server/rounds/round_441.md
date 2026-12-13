@@ -1,0 +1,1 @@
+SHARP seed 3 completed four updates in 3.331 GPU-hours. The remaining budget was too short for a fifth update. Its dev50 and H300 evaluations are running, and the detached chain will report X2 and start X3 after they finish. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

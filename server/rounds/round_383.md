@@ -1,0 +1,1 @@
+Round 383 is recorded in [STATE.md](/workspace/arr_swarm/STATE.md) with `WAITING_GPU`. Amendment 31’s initial Qwen3.5-9B runs are staged pending the A79 GPU release marker.

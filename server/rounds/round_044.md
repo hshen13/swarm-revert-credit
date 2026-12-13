@@ -1,0 +1,3 @@
+Gemma-4-12B completed the width-16 ArXivMath smoke. The swarm and one-agent reference each scored **5/30** exact matches. Every plan produced one part. Across three repeats, the reference took a median **25.7%** of the swarm’s wall time. All 60 checker calls completed without failure. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+Verified the report hashes and passed all 16 swarm CPU tests. Completed holds used **9.533 of 11 GPU-hours**. Gemma LiveCodeBench now holds the GPU lock, with P-1 part 11 staged. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

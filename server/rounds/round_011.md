@@ -1,0 +1,3 @@
+Resumed the detached Qwen smoke job with a 40,960-token coding context after APPS I3 exceeded the 16K window. The engine loaded successfully, and the retry is still running.
+
+All 16 swarm CPU tests passed. Completed rows are preserved in the [smoke report](/workspace/arr_swarm/SMOKE_REPORT.md). T2 scoring remains held under Q12, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

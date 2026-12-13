@@ -1,0 +1,47 @@
+S33  how many waves a relay needs
+   [pass] blind rates (0.38, 0.3): P(last hop posted in wave 1+j) = beta_(H-j) * prod (1-beta_i) q_i  (largest error 5.6e-17)
+   [pass] blind rates (0.38, 0.24, 0.3): P(last hop posted in wave 1+j) = beta_(H-j) * prod (1-beta_i) q_i  (largest error 1.1e-16)
+   [pass] blind rates (0.2, 0.42, 0.42, 0.4): P(last hop posted in wave 1+j) = beta_(H-j) * prod (1-beta_i) q_i  (largest error 1.7e-16)
+   blind first-wave rates measured at width 16 (A2); the guided rate q is not measured, two values are tried
+        Qwen3.5-9B   2 hops: q = 0.5: last hop on the board 0.433 (blind only 0.30); reader waves per task 1.70; ends after wave 1 0.30
+        Qwen3.5-9B   2 hops: q = 0.8: last hop on the board 0.513 (blind only 0.30); reader waves per task 1.70; ends after wave 1 0.30
+        Qwen3.5-9B   3 hops: q = 0.5: last hop on the board 0.435 (blind only 0.30); reader waves per task 1.80; ends after wave 1 0.30
+        Qwen3.5-9B   3 hops: q = 0.8: last hop on the board 0.564 (blind only 0.30); reader waves per task 1.86; ends after wave 1 0.30
+        Gemma-4-12B  2 hops: q = 0.5: last hop on the board 0.460 (blind only 0.40); reader waves per task 1.60; ends after wave 1 0.40
+        Gemma-4-12B  2 hops: q = 0.8: last hop on the board 0.496 (blind only 0.40); reader waves per task 1.60; ends after wave 1 0.40
+        Gemma-4-12B  3 hops: q = 0.5: last hop on the board 0.543 (blind only 0.40); reader waves per task 1.63; ends after wave 1 0.40
+        Gemma-4-12B  3 hops: q = 0.8: last hop on the board 0.646 (blind only 0.40); reader waves per task 1.66; ends after wave 1 0.40
+   [pass] with q = 0 the relay reduces to blind writing: P = beta_H, and every unfinished run stops after one empty wave
+S34  answerer submitted together with the next wave, or alone first
+   [pass] Qwen3.5-9B: together is faster iff P(answers) < 0.39; measured at wave 2: 0.52 -> alone, expected difference 0.103 s per decision
+   [pass] Gemma-4-12B: together is faster iff P(answers) < 0.65; measured at wave 2: 0.48 -> together, expected difference 0.124 s per decision
+S35  time of a task: arithmetic on measured constants (A30, A22b); the 'lean' rows are not measurements
+   Qwen3.5-9B: now, a task that ends right after wave 1 takes 2.18 s -> at most 3.8x (mean) / 2.2x (median) of one agent; each further wave adds 1.64 s
+        time before the first token against prompt tokens not served from cache, line through the two measured points: 0.224 s + 0.0519 ms per token
+        lean wave (cards of 8 tokens, later waves prefill only new cards, answerer in the batch): decoding 0.131 s, later wave before first token 0.244 s, final answerer call 0.310 s
+        lean, 1 reader wave(s): 0.91 s -> 9.0x (mean), 5.3x (median)
+        lean, 2 reader wave(s): 1.28 s -> 6.4x (mean), 3.8x (median)
+        lean, 3 reader wave(s): 1.66 s -> 5.0x (mean), 2.9x (median)
+        lean, 4 reader wave(s): 2.03 s -> 4.0x (mean), 2.4x (median)
+        5x needs a task time of 1.64 s (mean) or 0.96 s (median); now 4.43 / 2.93
+   Gemma-4-12B: now, a task that ends right after wave 1 takes 2.27 s -> at most 4.2x (mean) / 2.5x (median) of one agent; each further wave adds 1.17 s
+        time before the first token against prompt tokens not served from cache, line through the two measured points: 0.279 s + 0.0148 ms per token
+        lean wave (cards of 8 tokens, later waves prefill only new cards, answerer in the batch): decoding 0.191 s, later wave before first token 0.284 s, final answerer call 0.605 s
+        lean, 1 reader wave(s): 1.14 s -> 8.3x (mean), 5.1x (median)
+        lean, 2 reader wave(s): 1.62 s -> 5.9x (mean), 3.6x (median)
+        lean, 3 reader wave(s): 2.09 s -> 4.5x (mean), 2.8x (median)
+        lean, 4 reader wave(s): 2.57 s -> 3.7x (mean), 2.3x (median)
+        5x needs a task time of 1.89 s (mean) or 1.16 s (median); now 4.02 / 3.50
+   [pass] with today's wave cost even a one-wave task is slower than one fifth of one agent's median time (both models)
+   Qwen3.5-9B   2 hops, q = 0.5: 1.70 reader waves -> lean 1.17 s = 7.0x (mean), 4.1x (median)
+   Qwen3.5-9B   2 hops, q = 0.8: 1.70 reader waves -> lean 1.17 s = 7.0x (mean), 4.1x (median)
+   Qwen3.5-9B   3 hops, q = 0.5: 1.80 reader waves -> lean 1.21 s = 6.8x (mean), 4.0x (median)
+   Qwen3.5-9B   3 hops, q = 0.8: 1.86 reader waves -> lean 1.23 s = 6.7x (mean), 3.9x (median)
+   Gemma-4-12B  2 hops, q = 0.5: 1.60 reader waves -> lean 1.43 s = 6.6x (mean), 4.1x (median)
+   Gemma-4-12B  2 hops, q = 0.8: 1.60 reader waves -> lean 1.43 s = 6.6x (mean), 4.1x (median)
+   Gemma-4-12B  3 hops, q = 0.5: 1.63 reader waves -> lean 1.44 s = 6.6x (mean), 4.0x (median)
+   Gemma-4-12B  3 hops, q = 0.8: 1.66 reader waves -> lean 1.45 s = 6.5x (mean), 4.0x (median)
+   Qwen3.5-9B: runs ending at the answerer call of wave 2/3/4/5: 26/4/1/19; modelled mean 4.24 s (measured 4.43); share of the time in runs that go to the end 0.64
+   Gemma-4-12B: runs ending at the answerer call of wave 2/3/4/5: 24/4/0/22; modelled mean 3.91 s (measured 4.02); share of the time in runs that go to the end 0.65
+
+7 of 7 checks passed

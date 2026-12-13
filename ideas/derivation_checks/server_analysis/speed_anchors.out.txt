@@ -1,0 +1,21 @@
+A30  where the time goes
+   qwen35_9b B=16
+        reader wave 1: waves  50; before the first token 0.467 s; decoding 1.036 s; whole 1.503 s; longest output 59.5 tokens; all outputs 322 tokens; prompt tokens not served from cache 4685
+        reader later : waves  94; before the first token 0.548 s; decoding 1.089 s; whole 1.637 s; longest output 53.8 tokens; all outputs 544 tokens; prompt tokens not served from cache 6246
+        answerer: calls 113 (2.26 per task); wall 0.675 s (median 0.703); before its first token 0.610 s; decoding 0.066 s; output 4.3 tokens; prompt 249 tokens
+        answerer wall by situation: with a reader wave, answered: n=31, mean 0.802 s; with a reader wave, did not answer: n=63, mean 0.722 s; alone (after the last reader wave): n=19, mean 0.314 s
+        answerer gave the final answer when asked: wave 2: 26/50, wave 3: 4/24, wave 4: 1/20, wave 5: 19/19; all 50/113
+        posted card: output tokens median 39; share of its characters that is the quote, mean 0.88; an output that says NONE: tokens median 2
+        reader waves per task mean 2.88; runs with all 4 reader waves 20, of which answered right 3; task seconds mean: right 3.685 (n=11), wrong 4.637 (n=39)
+        one agent no_thinking : before the first token 0.284 s (median 0.241); prompt 2613 tokens; task seconds mean 0.432, median 0.330
+        one agent default     : before the first token 0.478 s (median 0.501); prompt 2622 tokens; task seconds mean 8.217, median 4.818
+   gemma4_12b B=16
+        reader wave 1: waves  50; before the first token 0.346 s; decoding 1.221 s; whole 1.567 s; longest output 48.7 tokens; all outputs 188 tokens; prompt tokens not served from cache 4567
+        reader later : waves  98; before the first token 0.308 s; decoding 0.863 s; whole 1.172 s; longest output 38.1 tokens; all outputs 220 tokens; prompt tokens not served from cache 1993
+        answerer: calls 120 (2.40 per task); wall 0.703 s (median 0.686); before its first token 0.382 s; decoding 0.321 s; output 18.1 tokens; prompt 186 tokens
+        answerer wall by situation: with a reader wave, answered: n=28, mean 0.713 s; with a reader wave, did not answer: n=70, mean 0.773 s; alone (after the last reader wave): n=22, mean 0.466 s
+        answerer gave the final answer when asked: wave 2: 24/50, wave 3: 4/26, wave 4: 0/22, wave 5: 22/22; all 50/120
+        posted card: output tokens median 39; share of its characters that is the quote, mean 0.90; an output that says NONE: tokens median 2
+        reader waves per task mean 2.96; runs with all 4 reader waves 22, of which answered right 2; task seconds mean: right 3.267 (n=12), wrong 4.262 (n=38)
+        one agent no_thinking : before the first token 0.444 s (median 0.433); prompt 2564 tokens; task seconds mean 7.251, median 5.228
+        one agent default     : before the first token 0.453 s (median 0.429); prompt 2573 tokens; task seconds mean 9.463, median 5.785

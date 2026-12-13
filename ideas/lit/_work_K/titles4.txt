@@ -1,0 +1,8 @@
+2510.03215	Cache-to-Cache: Direct Semantic Communication Between Large Language Models
+2511.20639	Latent Collaboration in Multi-Agent Systems
+2604.02460	Single-Agent LLMs Outperform Multi-Agent Systems on Multi-Hop Reasoning Under Equal Thinking Token Budgets
+2604.06370	ForkKV: Scaling Multi-LoRA Agent Serving via Copy-on-Write Disaggregated KV Cache
+2605.01566	Multi-Agent Reasoning Improves Compute Efficiency: Pareto-Optimal Test-Time Scaling
+2610.04686	When Debate Helps: Proposal Supply and Verification-Aware Readout in Multi-Agent Reasoning
+2610.23056	Thought Blocks: Non-Autoregressive Latent Communication for Multi-Agent Systems via Trajectory-to-State Compilation
+2611.27119	CTRL: Concurrent Training and Rollout for LLM Reinforcement Learning via GPU Co-Residency

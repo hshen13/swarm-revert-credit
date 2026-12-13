@@ -1,0 +1,1 @@
+The priority reproduction job still holds the GPU. The Qwen3.8 fit smoke remains staged, and E5b awaits both fit smokes and registered training predictions. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

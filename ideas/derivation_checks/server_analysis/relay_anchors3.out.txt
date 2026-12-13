@@ -1,0 +1,7 @@
+A29  agreement at the level of reader cards
+   qwen35_9b B=16, training rollouts: 512 (task, reader) pairs with 4 rollouts each; posted first-wave cards 427, of which carry a needed fact 132/427 (0.31)
+        same answer span from this reader in 1 of 4 rollouts: cards  100, carry a needed fact 13/100 (0.13)
+        same answer span from this reader in 2 of 4 rollouts: cards   90, carry a needed fact 18/90 (0.20)
+        same answer span from this reader in 3 of 4 rollouts: cards  105, carry a needed fact 33/105 (0.31)
+        same answer span from this reader in 4 of 4 rollouts: cards  132, carry a needed fact 68/132 (0.52)
+        share of the variance of 'carries a needed fact' explained by this count: 0.108

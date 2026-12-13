@@ -1,0 +1,3 @@
+Qwen’s Amendment 12 profiles set **four updates per arm**, or 32 optimizer steps. At the midpoint, arm O scored **10/50 exact matches** with and without gating, unchanged from update 0. The reader log-probability change averaged 0.223 nats per token. That estimate uses re-encoded text for 62 of 1,824 saved outputs. [TRAIN_A12_REPORT.md](/workspace/arr_swarm/TRAIN_A12_REPORT.md)
+
+All 53 CPU tests passed. Arm O’s third update is running in the detached chain. Pilot part 20, A6, and Gemma follow Qwen. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

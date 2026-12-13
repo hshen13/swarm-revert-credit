@@ -1,0 +1,1 @@
+Amendment 26 E5a is complete and reported. E5b is staged and awaits the main line’s registered training predictions. Stage 2B remains on hold under A49. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

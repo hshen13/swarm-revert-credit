@@ -1,0 +1,1 @@
+Amendment 33 X3 HotpotQA training closed for CCPO after six updates and 3.477 GPU-lock hours. Its update-6 checkpoint awaits evaluation. MAGRPO saved two updates and continues in the detached GPU chain. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

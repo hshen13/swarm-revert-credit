@@ -1,0 +1,17 @@
+# BL-COSAC (Amendment 24), recorded 2026-12-02 23:31Z: compute cap after 3 updates (24 optimizer steps); update 4
+# rollout saved, its training incomplete; no evaluation. Run on the server 2026-12-02 23:40Z.
+# amend/claude_a24_vchecks.py BL-COSAC
+u1: holder-exact n=53 sum=+1.1081 | mean w1 adv +0.0058 | batch EM 0.391 | holder-exact rate 0.340 (S 0.340)
+u2: holder-exact n=54 sum=+1.4653 | mean w1 adv +0.0042 | batch EM 0.344 | holder-exact rate 0.365 (S 0.432)
+u3: holder-exact n=57 sum=+0.6592 | mean w1 adv +0.0028 | batch EM 0.375 | holder-exact rate 0.396 (S 0.535)
+signs: + 3, - 0, 0 0
+mean holder-exact rate u2-u7: 0.380 (S 0.484); below S in 2/2 updates
+V5 (mean w1 advantage sign = sign of batch EM change): 1/2
+# amend/claude_contrast.py
+BL-COSAC u1: scale 0.0361 | exact n=53 mean +0.0209 | sentence n=22 mean +0.0114 | holder mean +0.0119 | r +0.2502 | r_within +0.1310 | exact share 0.340
+BL-COSAC u2: scale 0.0382 | exact n=54 mean +0.0271 | sentence n=26 mean -0.0027 | holder mean +0.0084 | r +0.4909 | r_within +0.3185 | exact share 0.365
+BL-COSAC u3: scale 0.0262 | exact n=57 mean +0.0116 | sentence n=14 mean -0.0008 | holder mean +0.0026 | r +0.3414 | r_within +0.0680 | exact share 0.396
+SUMMARY BL-COSAC: R +0.3705 | R_within +0.2247 over u1-u2 | exact share u1 0.340 -> mean u2-u2 0.365 (change +0.025)
+# W2 (sealed 19:43Z): change in [0.5*0.2247-0.05, 2*0.2247+0.05] = [0.062, 0.499]; observed +0.025 -> not held.
+# amend/claude_cumlaw.py (written after this arm; retro point for W4-W6)
+CUMLAW BL-COSAC: K=4 | C_K +0.518 | mean resid -0.022 | own c +0.558

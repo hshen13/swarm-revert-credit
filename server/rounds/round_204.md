@@ -1,0 +1,1 @@
+A68 timing and both reports are complete. Stage 2B remains on hold under A49 because the required small-base P-1 screens and P-5 R2 cost projections are incomplete. No GPU work is eligible. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+BL-ATGRPO-8 is running. Its first link started under the previous memory check while the outside GPU allocation was active. Subsequent A24 links and A68 timing require three readings below 2 GiB, 90 seconds apart, before starting. The queue order is preserved.
+
+[BASELINES_REPORT.md](/workspace/arr_swarm/BASELINES_REPORT.md) now attributes BL-C3-8’s out-of-memory error to the outside allocation and records one completed update with no evaluation. The queue check and six CPU tests passed. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

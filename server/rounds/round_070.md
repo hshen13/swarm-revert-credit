@@ -1,0 +1,3 @@
+Updated the [Stage C report](/workspace/arr_swarm/TRAIN_V4PP_REPORT.md) with Qwen’s four-update evaluations. O, GT, MX, and MC each scored 10/50 exact match, unchanged from initialization. The largest sampling-to-replay log-probability discrepancy was 16.542 for MC. The registered 16-update predictions remain untested.
+
+All 51 CPU tests passed, and 735 report input hashes verified. SF update 3 is running, with pilot part 20 staged after Qwen Stage C. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

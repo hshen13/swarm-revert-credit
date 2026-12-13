@@ -1,0 +1,101 @@
+===  a1.xml
+2611.32940v1 | 2026-11-24 | Dohoon Kim | Do Vision-Language Models Know Their Own Visual Weaknesses? Probing Capability-Level Metacognition
+2611.26856v1 | 2026-11-19 | Mirko Morello | Self-Supervised Learning with Recursive Quadrature Filters for Neural Time Series
+2611.20929v1 | 2026-11-16 | Nishant Jayesh Bhave | Transferable Neural CBFs via Generalized Closure
+2611.13543v1 | 2026-11-10 | Basavaraj R M | Sanity Checks for Attention Surgery: Null Models and Matched Interventions for Representation-Motivated Design
+2611.06696v1 | 2026-11-04 | Zihan Chen | You Know What You Will Like: People Predict Their Own Ratings Better Than Recommender Systems
+2610.22445v1 | 2026-10-15 | Tianyu Wu | Null Controls Are Necessary but Not Sufficient: Evaluating Acceptance Guards for Scientific Discovery and Interpretability
+2610.03898v1 | 2026-10-02 | Wensen Liu | MOSAIC-SV: Real-Time Adaptive Identification of Vessel Dynamics for the Control and Deployment of Aquatic Robots
+2609.36416v3 | 2026-09-29 | Jade Choghari | FineART: Fine-Grained Annotated Robotic Trajectory Dataset and Vision-Language-Action Model for Bimanual Manipulation
+2609.33886v2 | 2026-09-27 | Nicolas Yax | LLMs learn different forms of metacognition when trained to predict their own accuracy
+2609.08879v1 | 2026-09-08 | Mengmeng Ma | Medical AI Encodes a "Feeling of Error": Verifying Cancer Segmentation via Internal Concepts
+2608.27659v1 | 2026-08-27 | Omer Burak Iskender | Horizon-Dependent Tube MPC for Elliptical-Orbit Rendezvous Under Mass Uncertainty
+2608.11138v1 | 2026-08-11 | Minsoo Kim | Attention-Path Fragility as an Uncertainty Signal in Large Language Models
+2608.04779v1 | 2026-08-05 | Salman Sajad Wani | Constructive realization of self-referential prediction limits in quantum control: Resource bounds and Gödel-safe architectures
+2608.03958v1 | 2026-08-04 | Alexander Meulemans | A game theory for foundation models shows new paths to rational cooperation through similarity inference
+2608.02464v1 | 2026-08-03 | Sunny Dubey | Real-Time Detection and Repair of LLM Agent Failures
+2607.11958v1 | 2026-07-12 | MD Ibrahim Hossain Ridoy | Constructed Reality, Contested Priors: Decoupling and the Architecture of Cognitive Relapse Under the Free Energy Principle
+2608.12339v1 | 2026-06-03 | Eldad Yechiam | Mimicry without understanding: the origins of decision bias in large language models
+===  a2.xml
+===  a3.xml
+2611.28632v1 | 2026-11-21 | Enhao Cui | Self-prediction residuals improve single-pass detection of wrong-object boxes in grounded vision-language models
+2611.02476v2 | 2026-11-02 | Junzhe Liu | GigaSpeech 3: Scaling Multi-Dialect Arabic Speech Recognition with Weakly Labeled Data
+2610.38901v1 | 2026-10-28 | Aravind Venugopal | Geometric Time Score Estimators: Bridging Self-Predictive Representations and Generative Occupancy Models For Reinforcement Learning
+2610.33310v1 | 2026-10-23 | Ming-Chiang Chang | Exploring Joint-Embedding Predictive Architectures for Self-Supervised Representation Learning of Powder X-ray Diffraction Patterns
+2610.20592v1 | 2026-10-14 | Haoyuan Li | GeoThinker-$F$: Endogenous Predictive World Representations for Fast Spatial Intelligence
+2610.06545v1 | 2026-10-05 | Kaede Shiohara | Empirical Variational Autoencoder
+2610.04566v1 | 2026-10-03 | Luxia Ai | RiskFly: Frustum-Aligned Spatio-Temporal Risk Fields for One-Stage Agile Flight in Dynamic Clutter
+2609.18034v1 | 2026-09-16 | Wenyu Li | IRIS: Implicit Rendering Matters for Pose-Free Novel View Synthesis
+2609.17251v1 | 2026-09-15 | Eduardo Novaes Hering | Persistent Recurrent Memory Between Transformer Layers - Improves Language Model Generalization
+2609.09899v1 | 2026-09-09 | Phil Blandfort | Strangers to Themselves: What Language Models Say About Themselves Is Generic
+2608.24044v3 | 2026-08-25 | Kehan Wen | JEPA-x: Cross-Predictive Physics Grounding for Forecastable Latent Dynamics
+2608.15573v1 | 2026-08-16 | Yuchen Liu | Not All History Helps: Velocity-Aware Selective Memory for Long-Horizon End-to-End Autonomous Driving
+2608.12719v2 | 2026-08-13 | Haolong Chen | Error-Aware Reverse Auction Mechanism for Large Language Model Routing
+2608.09355v1 | 2026-08-10 | Zhe Li | Alpha as an Efficiency Signal: Visibility-Routed RGBA Image-to-Video Generation
+2608.05989v1 | 2026-08-06 | Xinwei Liu | Observation-Grounded Self-Predictive Reinforcement Learning for Visual Continuous Control
+2607.23565v1 | 2026-07-26 | Yuchao Mei | Anticipatory Risk-Guided Reinforcement Learning for Safe Flight Through Dynamic Clutter
+2606.21297v1 | 2026-06-19 | Xinwei Liu | NASDAQ: Normalized Observation Space Dynamics-Augmented Q-Learning
+2606.13848v1 | 2026-06-11 | Zacharias Veiksaar | Temporally Consistent Graph Q-Networks for Intelligent Network Control
+===  a4.xml
+2611.10483v1 | 2026-11-07 | Mengyu Wang | They Can See It but Not Say It: Iterative Self Knowledge Re-expression in Visual Reasoning Relative Pose Identification
+2610.34737v1 | 2026-10-26 | Zhenshuai Yin | LADDER: Diagnosing Domain-Level Self-Assessment Under Noisy Feedback
+2609.17019v1 | 2026-09-15 | Qinhong Lin | SKIP: a Self-knowledge-guided Step-wise Preference Learning Framework for Concise Reasoning
+2608.11030v1 | 2026-08-11 | Jian Zhang | Self-Knowledge Retrieval Augmented Generation Framework for Patent Matching
+2609.25021v1 | 2026-08-09 | Jędrzej Maczan | "As a Language Model...": Chat Template Switches LLM Self-Referential Voice and Activation Steering Reproduces It
+2608.02790v1 | 2026-08-03 | Amir Sabbaghziarani | Confident but Unreliable: A Behavioral Safety Audit of Vision-Language Models on Brain MRI
+2607.22034v1 | 2026-07-24 | M M Asif Ferdous | Small Vision-Language Models Know When They Are Wrong But Cannot Say So: A Two-Model Study of Stated versus Internal Confidence Under Realistic Image Degradation
+2607.17765v1 | 2026-07-20 | Jiacheng Ding | FIFA World Cup 2026 as a Contamination-Free Benchmark for LLM Forecasting Agents: Four Models, a Bookmaker, and 104 Matches
+===  a5.xml
+2611.27353v1 | 2026-11-20 | Marc Boëlle | WaXup: Weight Averaging of Experts as Data Augmentation for Robust Introspection
+2611.23365v1 | 2026-11-17 | Alex Lin Wang | Training Language Models for Introspective Oversight
+2611.15267v2 | 2026-11-11 | Dustin Rubin | A Closer Look at Language Model Introspection: Probing Information and Reporting
+2611.10123v3 | 2026-11-06 | Emilio Ferrara | All Quiet on the Neural Front: Language Models Do Not Report Injected Pain States
+2611.10089v1 | 2026-11-06 | Mahabubur Rahman Miraj | META-IR: Meta-Introspective Reasoning for Adaptive Safety Alignment in LLM
+2611.09014v1 | 2026-11-06 | Tina Khezresmaeilzadeh | Did I See It or Think It? Probing Reality Monitoring in Vision-Language Models with Concept Injection
+2611.06415v1 | 2026-11-04 | Jiaqi Deng | Entropogram-guided Visual Realignment Decoding: Capturing the Rhythm of Multimodal Reasoning
+2610.39923v1 | 2026-10-29 | Robert Pasternak | Prompts and probabilities in the linguistic assessment of language models: Evidence from semantic focus-sensitivity
+2610.38911v1 | 2026-10-28 | Zilu Tang | Interventional Training Reduces Causal Bypass in In-Context Introspection
+2610.33527v1 | 2026-10-24 | Minqian Liu | Implicit Beliefs as Scalable Process Rewards for Strategic Persuasion
+2610.29271v4 | 2026-10-21 | Ruqi Chen | ARCANA: A Benchmark for Abstraction and Analogical Reasoning
+2610.17495v1 | 2026-10-12 | Jonas Geiping | A Sense of Proprioception in Language Models
+2610.13651v1 | 2026-10-09 | Md Nazmul Islam Ananto | ToFu: Exploiting and Fuzzing the LLM-Orchestrator-Tool Trust Boundary
+2610.12667v1 | 2026-10-08 | Khoi-Nguyen Tran | perturber: A Stateless Service for Semantics-Preserving Text Perturbations
+2610.10962v1 | 2026-10-07 | Vincenzo Guarino | iAm.md: Robot Skill Self-Assessment through Agentic Introspection for Unknown Open-Vocabulary Domains
+2610.07186v1 | 2026-10-05 | David I. Atkinson | Identifying Introspection From the Inside
+2609.35591v3 | 2026-09-28 | Cameron Berg | Language Models Act on Hidden Valence
+2609.35108v1 | 2026-09-28 | Jiahong Zou | A mechanistic study of language model introspection
+2609.32103v1 | 2026-09-26 | Danial Ataee | LLM Unlearning Evaluation with TRIAGE
+2609.17708v1 | 2026-09-15 | Caiqi Zhang | Confidence Comes from Experience: Experiential Confidence Estimation from Reasoning to Agents
+2609.13975v1 | 2026-09-12 | Thomas Klassert | Introspective Uncertainty Estimation for LLM-Based Code Generation
+2609.01375v1 | 2026-09-01 | Md. Atabuzzaman | IntroConformal: Conformal Factuality Guarantees for Large Vision-Language Models via Introspective Signals
+2608.16118v1 | 2026-08-17 | Silvère Gangloff | Assessing LLMs' mathematical abilities requires understanding the various mechanisms of mathematical creativity
+2608.12816v2 | 2026-08-13 | Benjamin Collas | Fundamental Mathematics in the Age of AI -- The Residue, the Journey, and the Ecology
+2608.04347v2 | 2026-08-05 | Kotaro Yoshida | Introspecting Alignment Shifts Beyond Behaviors Implanted Through Fine-Tuning
+2608.01043v2 | 2026-08-02 | Haoyu Zhang | Decoy Images Amplify Caption-Mediated Defenses Against Encoded Jailbreaks
+2607.28801v1 | 2026-07-30 | Philipp D. Siedler | Benchmarks Are Not Monolithic: Sample-Level Auditing and Orchestration for LLM Evaluation
+2607.18553v4 | 2026-07-20 | Jan Kirin | Operational Proto-Introspection in Looped Language Models: Reading Correctness Before the Answer
+2607.16623v2 | 2026-07-18 | Hiroyuki Chuma | How to Build Marcus's Algebraic Mind: From Minsky's Emotion-Machine Viewpoint
+2607.04277v2 | 2026-07-05 | Jiang Zhang | Self-Reference in Large Language Models: The Introspection Threshold for Recursive Self-Improvement
+2607.03640v2 | 2026-07-03 | Taras Kutsyk | Revealing Hidden Model Behaviors with Task-Specific Self-Reports
+2606.32038v2 | 2026-06-30 | Zifan Carl Guo | Introspective Coupling: Self-Explanation Training Tracks Behavioral Change Despite Fixed Supervision
+2606.23671v5 | 2026-06-22 | Quang Minh Nguyen | Can LLMs Reliably Self-Report Adversarial Prefills, and How?
+2606.22565v1 | 2026-06-21 | Zhuoran Jin | Look Light, Think Heavy: What Multimodal Chain-of-Thought Reasoning Can and Cannot Do
+2606.19527v1 | 2026-06-17 | Martin Kolář | Emergent Alignment
+2607.05410v1 | 2026-06-10 | Dexter Hadley | CANONIC: Governance Is Compilation
+2606.02282v2 | 2026-06-01 | Iñaki Dellibarda Varela | POIROT: Agents as their own auditors for failure attribution in large language model multi-agent systems
+===  a6.xml
+2608.30980v1 | 2026-08-31 | Siqi Zeng | Evaluating and Improving LLM Self-Modeling
+2607.12254v2 | 2026-07-14 | Chengshuai Yang | Self-Aware Recursively Self-Improving Agents for Personal Singularity: A Goal-, Scope-, Tool-, and Benchmark-Driven Multi-Agent Architecture
+2606.23700v2 | 2026-06-04 | Arush Tagade | Self-Modeling Interventions can Modulate Emergent Misalignment
+===  a7.xml
+2606.14211v1 | 2026-06-12 | Yinglun Zhu | Closing the Reflection Gap: A Free Calibration Bonus for Agentic RL
+===  a8.xml
+2611.08644v1 | 2026-11-05 | Nima Vahdat | Decision Context: Persistent Behavioral Learning for AI Agents
+2610.28340v1 | 2026-10-20 | Atharva Thakur | DeclineCraft: A RAG Abstention Benchmark for Jointly Measuring Combined Retrieval and Parametric Knowledge
+2610.27702v1 | 2026-10-20 | Sahil Kale | Beyond Calibration: Temporal LLM Confidence Assessment Across Languages and Local Settings
+2609.27067v1 | 2026-09-22 | Abdulrahman AlRabah | ChipMEM: Verification-Grounded Memory for EDA Agents
+2608.20316v2 | 2026-08-20 | Adam Fisch | Pandora's AI Model Routing Box: Efficient Allocation with Costly Value Estimation
+2607.11414v2 | 2026-07-13 | Richard Zhe Wang | Confidently Wrong: Detecting Hallucinations in Financial Question Answering from LLM Internal States
+2609.17534v1 | 2026-07-10 | Victoria Popa | Faking Good and Faking Bad in LLMs: Response Distortion Across Dark Triad Personality Traits
+2606.05414v2 | 2026-06-03 | Avinash Baidya | When Evidence is Sparse: Weakly Supervised Early Failure Alerting in Dialogs and LLM-Agent Trajectories
+2606.09863v1 | 2026-06-01 | Laksh Advani | From Confident Closing to Silent Failure: Characterizing False Success in LLM Agents

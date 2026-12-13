@@ -1,0 +1,17 @@
+% Limitations: each boundary stated once, with its consequence.
+The ablations, added seeds and HotpotQA runs use one base model; Qwen3.8-27B repeats only the comparison with
+CCPO. Every trained method is evaluated on 50 development and 300 held-out MuSiQue questions, and five of them also
+on HotpotQA. The one-agent references write at most 512 or 1,024 tokens, and default thinking reaches that limit on
+22\% of held-out questions with Qwen3.5-9B and 36\% with Qwen3.8-27B. On research mathematics only the untrained runtime is
+evaluated, and 69 of its 94 held-out values were known before the manuscript that states them. Paired intervals span $\pm0.10$ to $\pm0.16$ in EM on the 50 and about
+$\pm0.06$ on the 300. Three seeds each of revert credit, CCPO and SHARP resolve the difference
+from CCPO; those from SHARP, MAGRPO, MaxRL and LEAD-RL stay unresolved, and the relay measures carry that
+comparison. Revert credit is exact only under closed reads. In our runtime, removing a card changes the
+next-wave output of 22.7\% of the readers it did not wake, and for 13\% of posted cards an identical card that the
+runtime suppressed as a duplicate would take the card's place. The rescored board omits both effects. On 300
+uniformly drawn held-out cards, rescored and rerun credit agree in sign on 79\% of those with nonzero rerun credit
+and give gradients with cosine 0.37; on the duplicate cards they agree in sign only half the time. The
+synchronized score needs the gold answer's aliases during training, as an EM reward does. It gives no credit for right
+answers that the board does not carry, which lowers accuracy on tasks where the last hop never reaches the board. On
+the development set the one-agent references were timed outside the common session, so that speed comparison rests on
+gaps larger than the factor of 2.5 by which engine age changes wall-clock time.

@@ -1,0 +1,12 @@
+arm BL-MAPPO
+u1: holder-exact n=48 sum=+3.6815 | mean w1 adv -0.1109 | batch EM 0.359 | holder-exact rate 0.327 (S 0.340)
+u2: holder-exact n=54 sum=+14.5839 | mean w1 adv -0.0213 | batch EM 0.359 | holder-exact rate 0.367 (S 0.432)
+u3: holder-exact n=46 sum=+14.8280 | mean w1 adv +0.0409 | batch EM 0.328 | holder-exact rate 0.313 (S 0.535)
+u4: holder-exact n=41 sum=+14.4687 | mean w1 adv -0.0324 | batch EM 0.359 | holder-exact rate 0.279 (S 0.557)
+u5: holder-exact n=38 sum=+13.7175 | mean w1 adv -0.0232 | batch EM 0.328 | holder-exact rate 0.266 (S 0.639)
+u6: holder-exact n=41 sum=+8.5160 | mean w1 adv -0.0404 | batch EM 0.391 | holder-exact rate 0.287 (S 0.574)
+u7: holder-exact n=46 sum=+13.2289 | mean w1 adv -0.0050 | batch EM 0.359 | holder-exact rate 0.322 (S 0.596)
+u8: holder-exact n=38 sum=+20.5310 | mean w1 adv +0.0201 | batch EM 0.344 | holder-exact rate 0.266 (S 0.340)
+signs: + 8, - 0, 0 0
+mean holder-exact rate u2-u7: 0.306 (S 0.555); below S in 6/6 updates
+V5 (mean w1 advantage sign = sign of batch EM change): 2/6

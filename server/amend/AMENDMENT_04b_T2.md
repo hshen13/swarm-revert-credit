@@ -1,0 +1,12 @@
+**T2 is redefined (author, 2026-11-26: hard, unsaturated math problems from 2026). This replaces the T2 rule of A14 and the MATH level 5 task of CODEX_GOAL; no T2 training run exists yet.** The post-cap and single-agent-cap rules of A14 stay.
+
+All sets below are public, ungated MathArena datasets on Hugging Face (checked by the main line on 2026-11-26). Pin each revision and record its licence; evaluation only, no problem text in `code/`, reports or releases.
+
+- **Training and development: `MathArena/arxivmath-training`** (2,605 research-level final-answer questions written from arXiv papers; cc-by-4.0, with a licence per row that must be recorded). Development 200 and training pool the rest, by seed 20261126. Before splitting, remove every row whose `paper_id` also occurs as a source in any ArXivMath test set below, and report how many were removed.
+- **Test, main: the monthly ArXivMath releases of 2026**: `MathArena/arxivmath-0126`, `-0226`, `-0326`, `-0426`, `-0526`, `-0626`, `-0826`, `-0926`, `-1026` (about 47 questions each; use every 2026 month that exists). All questions are test. Report each month, the pooled set, and for each base the pooled months that come after that base's release date (from `plan/models.json`).
+- **Test, also:** `MathArena/aime_2026` and `MathArena/hmmt_feb_2026` (already prepared), and `MathArena/smallmath` (600 questions, six difficulty levels of 100; report by level).
+- **Scoring:** answers are LaTeX expressions, so string match is not enough. Use MathArena's own answer parsing and equivalence check: clone `github.com/eth-sri/matharena` at a pinned commit into `ext/`, read its licence and the checker's entry points first, and call the checker from our scorer (no model-written code is executed by it; if it does execute generated code, stop and ask). If the licence does not allow research use, ask.
+- **Seed-score rule for T2 only:** these problems are meant to be far from saturated, so the lower limit is 0.05 in place of 0.20; the upper limit stays 0.80. P-1 reports, for every base, I0, I1-tok and I5 on the development split, on each test set and on each SmallMath level. If qwen35_9b is below 0.05 on the development split under I0, write a question with the numbers and go on with T1 and T4.
+- **Out of reach** on these sets is the headline number for math: problems with no correct answer among the untrained base's I1-tok samples.
+- MATH level 5 is dropped (seed 0.86). DeepMath is not used. HiddenBench stays test-only for T1.
+- Stage 2B order on qwen35_9b: T1, then this T2, then T4.

@@ -1,0 +1,14 @@
+Language-model agents that split a problem and work at the same time can share one GPU: each wave of agents decodes
+as one batch, reuses one prompt cache and exchanges short notes, called cards, through a shared board. Training such a
+swarm with reinforcement learning is the obstacle: under published multi-agent credit rules it ends within four
+correct answers of its untrained score on 50 development questions. Two properties of the swarm explain this. Team outcomes centered within a task carry almost no
+signal once most tasks end the same way in every rollout. A reward based on the final answer also accepts cards that
+the swarm's router cannot use, so one shared policy drifts toward cards that stop the relay from one agent to the
+next. Both arise because the credit is computed apart from the runtime. Revert credit lets the runtime compute it. Each
+posted card is scored by removing it together with every card the router's records show it caused, then rescoring the
+board with the router's acceptance rule applied to the answer. The credit is unbiased when nothing outside a card's
+consequences depends on the card, it carries no outcome noise, and it rewards the cards the router uses. Predictions derived from this analysis were sealed before each training run. On multi-hop question
+answering, revert credit teaches readers to post the exact spans the runtime uses more often than any rule compared; it needs both card removal and the acceptance rule to do so, and most of its gain arrives in the
+first wave. On held-out
+MuSiQue questions the trained swarm of a small open model comes within 0.04 exact match of the same model's default
+reasoning in a quarter of the time.

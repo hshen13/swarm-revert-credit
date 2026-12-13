@@ -1,0 +1,62 @@
+\chapter{样本量与学习动态}\label{ch:dynamics}
+
+\begin{essence}
+一次运行里角色 $h$ 的输出成为可用正样本的概率：整条轨迹筛选是 $J$，倒推验证是 $p_hQ_h$，拼接是 $p_hQ_h^{(G)}$，事后构造是 $\chi_h$。
+倒推验证相对整条轨迹筛选的倍数是 $1/(s\prod_{j<h}p_j)$：最后一个角色得益最大，第一个角色只得到 $1/s$。
+\end{essence}
+
+\section{一次运行留下多少可用的正样本}
+
+设定同第~\ref{ch:erasure}~章：假设~\ref{assume:product} 和假设~\ref{assume:indep} 成立，$\needed$ 是全部 $H$ 个角色，每个角色每次运行都有一条输出，验证从最后一个角色往前倒推。$C_j$ 同第~\ref{ch:pooling}~章。
+
+\begin{corollary}[四种来源的样本率]\label{prop:complexity}
+一次运行里角色 $h$ 的输出成为可用正样本的概率：整条轨迹筛选（只留团队答对的运行）是 $J=s\prod_jp_j$；倒推验证和 $G$ 次 rollout 拼接后的验证，是 $p_h$ 乘上命题~\ref{prop:rates} 设计 (2)、(3) 的概率，即 $p_hQ_h$ 和 $p_hQ_h^{(G)}$，$Q_h^{(G)}=\prod_{j>h}\Prob(C_j=1)$（不独立时按定理~\ref{thm:frailty}）；事后构造是覆盖率 $\chi_h$（定义~\ref{def:invertible}）。前三项满足
+\begin{equation}\label{eq:ch18:order}
+J\;\le\;p_hQ_h\;\le\;p_hQ_h^{(G)}\;\le\;p_h,\qquad
+\frac{p_hQ_h}{J}=\frac{1}{s\prod_{j<h}p_j},\qquad
+\frac{Q_h^{(G)}}{Q_h}=\prod_{j>h}\frac{\Prob(C_j=1)}{p_j}.
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+由假设~\ref{assume:product}，$Y=1$ 时每个角色都做对，被留下的运行里角色 $h$ 的输出一定是正样本，概率是 $J$。验证事件只涉及后面的角色，与这条输出自己的 $t_h$ 独立，所以后两项是乘积。不等式来自 $s\le1$、$p_j\le1$ 和 $\Prob(C_j=1)\ge p_j$。
+\end{proof}
+
+比值 $1/(s\prod_{j<h}p_j)$ 只含角色 $h$ 之前的角色和最后一步。倒推验证解决的是“前面的人没做对，连累我拿不到功劳”，解决不了“后面的人没做对，没人能验证我”；后一半要靠拼接和事后构造。后面的角色读了本角色的输出再写时，通过率要换成备注~\ref{ch09:rem:reads} 里的两个条件概率。
+
+拼接的收益受组内相关限制（事实~\ref{fact:icc}、事实~\ref{fact:pool}）。未被覆盖的部分按 $G^{-\alpha}$ 下降，不按几何级数下降（备注~\ref{ch10:rem:decay}），式~\eqref{eq:ch18:order} 的第三个比值远小于独立公式的值。靠加大 $G$ 换验证通过率代价很高，所以探索放在题与题之间（第~\ref{ch:explore}~章）。
+
+对第一个角色，倒推验证不增加正样本；两种估计量的方差比较见命题~\ref{prop:snr} 之后的讨论和引理~\ref{lem:appa:first}。
+
+\section{各角色拿到证据的先后}
+
+把每个角色看成一个独立的 logit $\vartheta_h$，$p_h=1/(1+e^{-\vartheta_h})$，步长为 $\eta$。命题~\ref{prop:snr} 的三个估计量的均值给出平均场方程：
+\begin{equation}\label{eq:ch18:mf}
+\text{只看结果：}\ \dot\vartheta_h=\eta\,J\,(1-p_h),\qquad
+\text{倒推验证：}\ \dot\vartheta_h=\eta\,Q_h\,p_h(1-p_h),\qquad
+\text{本地：}\ \dot\vartheta_h=\eta\,p_h(1-p_h).
+\end{equation}
+第~\ref{ch:update}~章的更新在角色内归一，一阶上三种证据给出的漂移都是 $\dot\vartheta_h=\eta\,(1-p_h)$（推论~\ref{cor:weights}），其中没有 $J$，也没有 $Q_h$。归一之后 $Q_h$ 进的是样本数：$N$ 次运行里角色 $h$ 的已验证正样本期望为 $N\,p_hQ_h$，只留团队答对的运行时为 $N\,J$；一条都没有的概率分别是 $(1-p_hQ_h)^{N}$ 和 $(1-J)^{N}$。归一的权重要有正样本才算得出来，所以先后指的是哪个角色先有足够的已验证正样本。
+
+只看结果时，所有角色共用一个因子 $J$，它起步时最小，要等所有角色一起变好才变大。倒推验证时各角色各有一个因子 $Q_h$，$Q_H=1$，$Q_h=p_{h+1}Q_{h+1}$：最后一个角色从第一步起就有本地的证据，它变好之后 $Q_{H-1}=p_H$ 变大，倒数第二个角色的证据才多起来，依次往前。
+
+\begin{prediction}
+\begin{itemize}
+\item $H=4$，各角色从 $p=0.3$ 起步，$s=1$，$\eta=1$：式~\eqref{eq:ch18:mf} 的起步值，只看结果时每个角色都是 $0.3^{4}\times0.7=0.00567$，倒推验证时第四、三、二、一个角色依次是 $0.21$、$0.063$、$0.0189$、$0.00567$；$N=32$ 次运行里一条已验证正样本都没有的概率，只留团队答对的运行是 $(1-0.0081)^{32}=0.77$，倒推验证时第四个角色是 $(1-0.3)^{32}\approx10^{-5}$，第一个角色是 $0.77$。
+\item 玩具模拟\chk{S14}：每个角色一个 logit，从 $p=0.3$ 起步，每次更新用 $32$ 次运行，对每个角色算估计量在这一批里的均值 $m$ 和方差 $v$，令 $z=m/\sqrt{v/32}$，更新 $\vartheta_h\leftarrow\vartheta_h+0.3\tanh(0.5z)$；下表是 $\prod_hp_h$ 第一次达到 $0.5$ 时已做过的更新次数（$15$ 个种子的中位数，上限 $3000$ 次）。
+\begin{center}
+\begin{tabular}{crrr}
+\toprule
+$H$ & 只看结果 & 倒推验证 & 本地 \\
+\midrule
+2 & 7 & 6 & 6 \\
+3 & 10 & 8 & 8 \\
+4 & 18 & 10 & 9 \\
+6 & 53 & 14 & 11 \\
+8 & 145 & 17 & 12 \\
+\bottomrule
+\end{tabular}
+\end{center}
+玩具假设各次运行之间独立、每个角色一个参数、$s=1$、验证不出错。
+\end{itemize}
+\end{prediction}

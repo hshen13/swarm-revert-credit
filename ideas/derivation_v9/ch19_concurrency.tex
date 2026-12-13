@@ -1,0 +1,108 @@
+\chapter{并发：一波里同时写}\label{ch:onegpu}\label{ch:concurrency}
+
+\begin{essence}
+按拟合的两项模型，一波的解码时间是 $W\max_i\ell_i+\omega\sum_i\ell_i$。本波时间的梯度可以用 $D_i=W(\ell_i-m_{-i})^{+}+\omega\ell_i$ 当功劳无偏地估计；按 token 数罚只对应第二项。
+
+被丢弃的波里的输出：用团队结果记功时是纯噪声，用“对自己的角色做对没有”记功时是有效样本。
+\end{essence}
+
+\section{同一波的输出互不可见}
+
+第 $w$ 波开始时的全部历史记作 $\mathcal{H}_w$：题目、各 reader 的证据、上一波结束时的黑板。这一波的 $b$ 条输出同时采样，
+\begin{equation}\label{eq:conc:indep}
+\Prob(a_1,\dots,a_b\mid \mathcal{H}_w)=\prod_{i=1}^{b}\pol(a_i\mid o_i),\qquad o_i=(x,\ \text{reader } i \text{ 的证据},\ \text{上一波的黑板}).
+\end{equation}
+
+\begin{lemma}[同一波里的基线]\label{lem:conc:baseline}
+设 $\beta_i$ 是 $\mathcal{H}_w$ 和同一波其余输出 $a_{-i}$ 的函数。则 $\E[\beta_i\,\score(a_i\mid o_i)\mid \mathcal{H}_w]=0$。
+\end{lemma}
+\begin{proof}
+由式~\eqref{eq:conc:indep}，给定 $\mathcal{H}_w$ 时 $a_i$ 与 $a_{-i}$ 独立，所以 $\E[\beta_i\,\score(a_i\mid o_i)\mid \mathcal{H}_w,a_{-i}]=\beta_i\,\E[\score(a_i\mid o_i)\mid o_i]=0$。
+\end{proof}
+
+串行的多 agent 系统里，后一个 agent 的输入含有前一个的输出，“其余 agent 的输出”不能当基线。并发的一波里可以。
+
+\section{本波时间的功劳}
+
+把事实~\ref{fact:wavefit} 的拟合当作模型。与 reader 的输出长度无关的部分（首字前的时间、拟合里的常数）并入 $T_0$：
+\begin{equation}\label{eq:conc:T}
+T_w=T_0+W\max\bigl(\max_i \ell_i,\ \ell_{\text{答}}\bigr)+\omega\sum_i \ell_i ,
+\end{equation}
+$\ell_{\text{答}}$ 是同一波里回答者输出的长度，第一波没有回答者时取零。记 $m_{-i}=\max(\max_{j\ne i}\ell_j,\ \ell_{\text{答}})$。
+
+\begin{proposition}[本波时间的梯度]\label{prop:timecredit}
+在式~\eqref{eq:conc:T} 的模型下，记
+\begin{equation}\label{eq:conc:D}
+D_i \;=\; W\,\bigl(\ell_i-m_{-i}\bigr)^{+}+\omega \ell_i ,
+\end{equation}
+即拿掉第 $i$ 条输出后这一波少用的时间。则
+\[
+\nabla_\theta\,\E[T_w\mid \mathcal{H}_w]\;=\;\E\Bigl[T_w\sum_{i}\score(a_i\mid o_i)\Bigm| \mathcal{H}_w\Bigr]
+\;=\;\E\Bigl[\sum_{i}D_i\,\score(a_i\mid o_i)\Bigm| \mathcal{H}_w\Bigr].
+\]
+\end{proposition}
+\begin{proof}
+第一个等号是对式~\eqref{eq:conc:indep} 求导；回答者是冻结的，不贡献得分函数。$T_w-D_i$ 只依赖 $a_{-i}$ 和回答者的输出，由引理~\ref{lem:conc:baseline} 它乘以 $\score(a_i\mid o_i)$ 的期望为零。
+\end{proof}
+
+两种写法期望相同，方差不同。长度取 $1$ 到 $5$ 的小例子里，两者各减去自己的常数基线后，用 $T_w$ 的方差是用 $D_i$ 的 $1.14$、$2.78$、$5.22$ 倍（$K=2,4,6$）\chk{S21}。这只是示意。
+
+\begin{corollary}[按 token 数罚漏掉的一项]\label{cor:tokenpenalty}
+给每条输出记 $-\eta_T\,\ell_i$ 的功劳，得到 $-\eta_T\nabla_\theta\E[\sum_i \ell_i]$。与 $-\nabla_\theta\E[T_w]$ 相比，它没有 $W\,\nabla_\theta\E[\max(\max_i \ell_i,\ell_{\text{答}})]$ 这一项。
+\end{corollary}
+
+漏掉的一项占一波解码时间的份额见事实~\ref{fact:wavefit}；输出的长度与它是否延长这一波的相关见事实~\ref{fact:marginal}。两个梯度的方向差多少没有在语言模型上测过；小例子里夹角余弦是 $0.98$、$0.90$、$0.86$（$K=2,4,6$）\chk{S21}。
+
+\begin{proposition}[哪些 token 花时间]\label{prop:tokentime}
+设同一波各条输出的长度独立同分布，分布函数为 $F$，上限为 $\ell_{\max}$，不计回答者。则
+\[
+\E\bigl[\max_i \ell_i\bigr]=\sum_{t=1}^{\ell_{\max}}\bigl(1-F(t-1)^{K}\bigr),
+\]
+一条输出的第 $t$ 个 token 的期望边际时间是
+\begin{equation}\label{eq:conc:tok}
+\omega+W\,F(t-1)^{K-1}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+$\Prob(\max_i \ell_i\ge t)=1-F(t-1)^K$，对 $t$ 求和\chk{S21}。第 $t$ 个 token 让这条输出多写一步，花 $\omega$；它让这一波多一步，当且仅当其余 $K-1$ 条都短于 $t$。
+\end{proof}
+
+各 reader 的长度分布并不相同（持有支持段落的写得长，其余多数写 \texttt{NONE}）。$\prod_jF_j\le\bigl(\tfrac1{K-1}\sum_jF_j\bigr)^{K-1}$，所以拿合并的分布代入式~\eqref{eq:conc:tok} 得到的是上界：$K=16$ 时第 $32$ 个 token 至多 $1.05$ 毫秒（\qwen）和 $1.76$ 毫秒（\gemma），第 $63$ 个至多 $3.95$ 毫秒和 $9.43$ 毫秒\meas{A21}。时间的梯度集中在长输出的尾部；写到 $60$ 个 token 以上的输出里格式不合的一类占多数（事实~\ref{fact:timing}），这一类按角色记功本来就是错的。
+
+把时间放进目标 $J-\eta_T\,\E[T]$ 时，算法~\ref{alg:update} 的损失加上一项 $\eta_T\sum_i(D_i-\bar D)\log\pol(a_i\mid o_i)$，$\bar D$ 是这一批 $D_i$ 的均值；$\eta_T$ 把秒换成答对率，本稿不定它的值。
+
+式~\eqref{eq:conc:D} 只管本波的解码时间。$K=16$ 时第一波之后的时间占每题时间的 $0.66$ 和 $0.61$（事实~\ref{fact:tokenspeed}）。一条输出通过改变黑板来改变后面有几波，这部分时间本稿不另设功劳项：最后一跳的事实早上板会缩短运行，角色记功已经奖励它；一张让回答者提早答错的卡片也缩短运行，时间项不应当奖励它。
+
+\section{被丢弃的波}
+
+\begin{proposition}[丢弃的输出能不能用来训练]\label{prop:discard}
+设第 $i$ 条输出写在被丢弃的波里（事实~\ref{fact:discard}）。
+\begin{enumerate}[label=(\roman*)]
+\item 团队结果 $Y$ 在给定其余一切时与 $a_i$ 独立。只由 $Y$ 和与 $a_i$ 无关的量算出的功劳 $u_i$ 有 $\E[u_i\,\score(a_i\mid o_i)]=0$，方差为正。
+\item $\E[\ind{t_i=1}\,\score(a_i\mid o_i)\mid o_i]=\nabla_\theta\Prob(t_i=1\mid o_i)$，与这一波是否被采用无关。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 回答者的输入是上一波的黑板，不含 $a_i$，运行在这一波结束，所以 $Y$ 不依赖 $a_i$，再用引理~\ref{lem:conc:baseline}。(ii) 是对 $\pol(a_i\mid o_i)$ 求导\chk{S27}。
+\end{proof}
+
+用团队结果记功的方法应当像现在这样丢掉这些输出。第 (ii) 条说的是逐条输出的成功率 $\Prob(t_i=1\mid o_i)$：一条被丢弃的输出改变不了它所在那次运行的结果，但它是策略在一个真实出现过的观测上的样本，可以进入第~\ref{ch:update}~章的角色样本集；功劳 $c_i$ 是 $\ind{t_i=1}$ 的后验估计时，替换的理由见定理~\ref{thm:em}。加入它们会改变样本集里观测的构成（后面各波的比重变大）。这 $1584$ 条里有多少属于已认出角色的 reader，没有数过。
+
+\section{重复卡片}
+
+重复卡片几乎都是 reader 在后面的波里重发自己已上板的卡（事实~\ref{fact:dupself}），不是同一波里互相看不见造成的。重发的卡不带来新事实，机检就能判定它对自己的角色是错的，不需要标准答案，$c_i=0$。它不能反过来当作“应当写 \texttt{NONE}”的正样本：这个 reader 的证据里可能还有另一条需要的事实。
+
+\section{并发换来的速度去了哪里}
+
+以下都按均值（事实~\ref{fact:tokenspeed}）。$K=16$ 的 swarm 解码时每秒写出的 token 是单个 agent 默认设置的 $6.47$ 倍（\qwen）和 $3.75$ 倍（\gemma），每题时间却只短到 $1/1.86$ 和 $1/2.35$。差距的来源：
+\begin{itemize}
+\item swarm 每题写出的 token 是单个 agent 的 $2.68$ 倍和 $1.40$ 倍，其中 $26\%$ 和 $27\%$ 写在被丢弃的波里；
+\item 首字前的时间和回答者的调用，$K=16$ 时合计约 $2.0$ 秒，是每题时间的 $45\%$ 和 $51\%$。
+\end{itemize}
+token 速度本身低于 $16$ 倍，是因为一波要等最长的一条，平均每步只有 $7.84$ 和 $7.70$ 条在写（事实~\ref{fact:marginal}）。训练能动的是输出的条数和长度、几波结束；首字前的时间和回答者的调用属于运行结构。
+
+第~\ref{ch:budget}~章的预算取 $8$ 次 rollout 一起提交时的生成代价，每次 $2.07$ 秒；单独跑一次是 $4.43$ 秒（事实~\ref{fact:slots}）。
+
+\begin{openitem}
+$\omega$ 在 swarm 的请求里是每个 token $0.88$ 毫秒；宽度探针里同样并发下每多一条序列每步只多约 $0.1$ 毫秒。差别的原因没有查。
+\end{openitem}

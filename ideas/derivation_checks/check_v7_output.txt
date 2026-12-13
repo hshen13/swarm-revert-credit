@@ -1,0 +1,95 @@
+1. Same number of calls, two ways to use them (perfect per-part check, n tries)
+   p     K    n   whole task n times   each part up to n times
+   0.5    4   4        0.2275               0.7725
+   0.5    8   4        0.0155               0.5967
+   0.5   16   4        0.0001               0.3561
+   0.7    4   4        0.6666               0.9680
+   0.7    8   4        0.2114               0.9370
+   0.7   16   4        0.0132               0.8780
+   0.9    4   4        0.9860               0.9996
+   0.9    8   4        0.8948               0.9992
+   0.9   16   4        0.5595               0.9984
+
+2. Accept-or-redo with an imperfect check (false accept alpha, false reject beta)
+   odds after acceptance 19.8333 = prior odds x likelihood ratio 19.8333; part right 0.70 -> 0.9520; acceptance per try 0.625
+   K   unchecked p^K   checked   rounds (parts in parallel)   whole-task attempts until all parts right
+    4      2.40e-01    0.8214          2.62                                4.2
+    8      5.76e-02    0.6747          3.27                               17.3
+   16      3.32e-03    0.4552          3.95                              300.9
+   32      1.10e-05    0.2072          4.64                            90544.6
+   64      1.22e-10    0.0429          5.34                       8198330821.0
+   Rubric items needed so that the whole task is right with probability 0.9 (each item passes a right part 0.9 and a wrong part 0.3):
+   one item: log likelihood ratio of a pass 1.099 nats, KL 0.794, Chernoff information 0.244
+   K =   4: 3 items per part
+   K =   8: 4 items per part
+   K =  16: 4 items per part
+   K =  32: 5 items per part
+   K =  64: 6 items per part
+   K = 256: 7 items per part
+
+3. Gradient estimators for the sub-agents (exact mean and variance; policy (0.35, 0.25, 0.25, 0.15))
+  K = 4
+   rubric exact
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.000   variance / team variance  1.0000
+     posterior credit                                           relative bias  0.000   variance / team variance  0.0518
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.0518
+   rubric calibrated, parts noisy
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.000   variance / team variance  0.4013
+     posterior credit                                           relative bias  0.000   variance / team variance  0.0301
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.6240
+   rubric coarse (sees clear / unclear only)
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.941   variance / team variance  0.0155
+     posterior credit                                           relative bias  0.843   variance / team variance  0.0108
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.9721
+   rubric fooled by type 3
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.782   variance / team variance  0.2159
+     posterior credit                                           relative bias  0.711   variance / team variance  0.0175
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.8923
+   rubric uninformative
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  1.000   variance / team variance  0.0000
+     posterior credit                                           relative bias  0.901   variance / team variance  0.0099
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  1.0000
+  K = 8
+   rubric exact
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.000   variance / team variance  1.0000
+     posterior credit                                           relative bias  0.000   variance / team variance  0.0033
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.0033
+   rubric calibrated, parts noisy
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.000   variance / team variance  0.2139
+     posterior credit                                           relative bias  0.000   variance / team variance  0.0016
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.7877
+   rubric coarse (sees clear / unclear only)
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.941   variance / team variance  0.0025
+     posterior credit                                           relative bias  0.930   variance / team variance  0.0002
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.9927
+   rubric fooled by type 3
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  0.803   variance / team variance  0.0606
+     posterior credit                                           relative bias  0.797   variance / team variance  0.0005
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  0.9580
+   rubric uninformative
+     team outcome                                               relative bias  0.000   variance / team variance  1.0000
+     rubric product as reward                                   relative bias  1.000   variance / team variance  0.0000
+     posterior credit                                           relative bias  0.989   variance / team variance  0.0001
+     team outcome minus what the rubric says about the others   relative bias  0.000   variance / team variance  1.0000
+
+4. Rubric fitted from team outcomes only (likelihood P(Y=1 | parts) = product of scores)
+   K = 2: population fit max error 6.0e-07; 4000 tasks (1300 successes): fitted [0.96 0.72 0.19 0.05] against truth [0.95 0.7  0.2  0.05]
+   K = 4: population fit max error 1.2e-05; 4000 tasks (424 successes): fitted [0.95 0.7  0.2  0.05] against truth [0.95 0.7  0.2  0.05]
+   K = 6: population fit max error 1.9e-05; 4000 tasks (122 successes): fitted [0.97 0.65 0.17 0.05] against truth [0.95 0.7  0.2  0.05]
+
+5. Training on 'passed the rubric' against training on the outcome (exact expected updates, 400 steps)
+   reward = coarse rubric, re-calibrated on the policy every step: part right 0.700, whole task p^8 = 0.058
+   reward = fixed rubric that scores type 3 highest: part right 0.000, whole task p^8 = 0.000; law for the log-odds of precision holds to 2.7e-06
+   reward = outcome (what the corrected estimator follows in expectation): part right 1.000, whole task p^8 = 1.000
+
+6. Gradient of 'right given accepted' under accept-or-redo
+   formula E[psi * s * (t/precision - 1)]/q against finite differences: max abs diff = 6.9e-11

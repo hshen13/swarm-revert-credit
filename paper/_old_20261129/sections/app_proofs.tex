@@ -1,0 +1,63 @@
+% Appendix A: statements and proofs. Each identity is also checked numerically by exact enumeration
+% (derivation_checks/check_v11.py ... check_v14.py; the section numbers S1-S35 are given in brackets).
+\section{Proofs}
+\label{app:proofs}
+
+\paragraph{Baselines within a wave.} If $\beta_i$ is a function of $\mathcal{H}_w$ and of the other outputs $a_{-i}$ of
+the same wave, then $\mathbb{E}[\beta_i\nabla_\theta\log\pi_\theta(a_i\mid o_i)\mid\mathcal{H}_w]=0$. By
+Equation~\ref{eq:wave}, $a_i$ and $a_{-i}$ are independent given $\mathcal{H}_w$, so the inner expectation over $a_i$ of
+the score is zero for each value of $a_{-i}$.
+
+\paragraph{Theorem~\ref{thm:relay}.} By the interface assumption $\mathbb{E}[Y\mid\mathcal{H}_{<i},a_i]$ depends on $a_i$
+only through $z_i=g(a_i)$, so $U_i=\bar U(\mathcal{H}_{<i},z_i)$. Then
+$\mathbb{E}[U_i\nabla\log\pi(a_i\mid o_i)\mid\mathcal{H}_{<i}]=\sum_z\bar U(z)\sum_{a:g(a)=z}\nabla\pi(a\mid o_i)
+=\sum_z\bar U(z)\nabla\Pr(z_i=z\mid o_i)$. The probabilities sum to one, so their gradients sum to zero, and subtracting
+$\bar U(\varnothing)$ gives Equation~\ref{eq:local}. Summing over outputs and taking expectations gives $\nabla J$ by the
+policy-gradient identity. Without the assumption, write $U_i$ as its mean within the class of right outputs plus a
+deviation; the deviation contributes
+$\mathbb{E}[\mathbf{1}\{z_i\text{ right}\}(U_i-\bar U(\text{right}))\nabla\log\pi]$, whose norm is at most
+$\Pr(\text{right})\,\mathrm{sd}(U_i\mid\text{right})\,(\mathbb{E}[\|\nabla\log\pi\|^2\mid\text{right}])^{1/2}$ by
+Cauchy--Schwarz. [S29]
+
+\paragraph{First order of Equation~\ref{eq:loss}.} With $u_i=\kappa_h c_i/(N_h\hat p_h)$ on sampled outputs and
+$\hat p_h=n_h/N_h$, the gradient of the sampled part at $\theta'=\theta$ is
+$\frac{\kappa_h}{N_h}\sum_{i\in S_h}\frac{c_i-\hat p_h}{\hat p_h}\nabla\log\pi(a_i\mid o_i)$. If $c_i=t_i$ and
+membership of $S_h$ does not depend on the output, this tends to
+$\kappa_h\,\mathbb{E}[t\nabla\log\pi]/p_h=\kappa_h\nabla p_h/p_h$. [S19]
+
+\paragraph{Information in the team outcome.} Let $t$ and $Y$ be binary with $Y=1$ only if $t=1$, $\Pr(t=1)=p$,
+$\Pr(Y=1)=J$. The best predictor of $t$ from $Y$ is $\mathbb{E}[t\mid Y]$, which is $1$ if $Y=1$ and
+$(p-J)/(1-J)$ if $Y=0$. Its variance divided by $p(1-p)$ is $\mathrm{odds}(J)/\mathrm{odds}(p)$, and no function of $Y$
+explains more. [S3]
+
+\paragraph{Within-task variance.} If rollouts of a task share a success rate $\lambda_x$ with mean $\bar p$ and between-task
+variance $\rho\bar p(1-\bar p)$, then $\mathbb{E}[\lambda_x(1-\lambda_x)]=(1-\rho)\bar p(1-\bar p)$: a baseline built from
+the same task removes the between-task part and keeps at most a share $1-\rho$. [S2]
+
+\paragraph{Gate.} Posting a card with posterior $c$ of being right changes the expected outcome by
+$c\Delta^{+}-(1-c)\Delta^{-}$, positive exactly when $c>\Delta^{-}/(\Delta^{+}+\Delta^{-})$. [S30]
+
+\paragraph{Time credit.} Write the wave time as $T=T_0+W\max_j\ell_j+\omega\sum_j\ell_j$. $T-D_i$ depends only on the
+other outputs of the wave, a valid baseline by the first paragraph, so
+$\mathbb{E}[\sum_iD_i\nabla\log\pi(a_i)]=\mathbb{E}[T\sum_i\nabla\log\pi(a_i)]=\nabla\mathbb{E}[T]$. A per-token credit
+$\eta\ell_i$ gives $\eta\nabla\mathbb{E}[\sum_i\ell_i]$ and misses $W\nabla\mathbb{E}[\max_j\ell_j]$. [S21]
+
+\begin{proposition}[Prefix-tree replay]\label{prop:tree}
+For a causal network with deterministic forward, computing every node of the prefix tree once, attending to itself and
+its ancestors with position equal to its depth, gives each node the same hidden states as every sequence through it,
+hence the same loss and gradient as replaying sequence by sequence.
+\end{proposition}
+\noindent By induction over layers: layer zero depends on the token and its position; a node's state at layer $k+1$ is a
+function of the layer-$k$ states of itself and its ancestors, which are those of any sequence through it. Shared nodes
+receive the sum of the adjoints of their branches. [S23]
+
+\paragraph{Rollouts per task.} With $M$ tasks and $G$ rollouts each, the variance of the mean gradient is $(A+V/G)/M$.
+Minimising it at fixed cost $M(c_0+Gc_1)$ gives $Ac_1=Vc_0/G^2$; if $c_0=0$ the product $(A+V/G)(Gc_1)$ grows with $G$.
+[S22]
+
+\paragraph{Outcome rules differ by a scalar per task.} Fix a task with $J_x=p$ and $G$ independent rollouts, and let $S_g$
+be the sum of the scores of rollout $g$. Since $\mathbb{E}[S_g\mid Y_g=1]=\nabla J_x/p$ and
+$\mathbb{E}[S_g\mid Y_g=0]=-\nabla J_x/(1-p)$, every credit that depends on the outcomes alone gives an expected update
+$w(p)\nabla J_x$: $w=(G-1)/G$ for the group mean baseline, $\mathbb{E}[\sqrt{k(G-k)}]/(Gp(1-p))$ when the advantage is
+divided by the group standard deviation, $(1-(1-p)^G)/p$ for the success-normalised credit, with $k\sim\mathrm{Bin}(G,p)$.
+[S28]

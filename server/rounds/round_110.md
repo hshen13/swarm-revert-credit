@@ -1,0 +1,3 @@
+Arm E stopped after update 1. The synchronous vLLM retry exceeded the registered repeatability limit: 2 of 20 pairs differed by more than 0.01, against a limit of 1 of 20. The checkpoint and partial update-2 data are saved. The update-4 and update-8 evaluations were not reached. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md)
+
+All 33 focused CPU tests passed. Qwen T2 variance collection resumed from 18 saved tasks in a detached GPU job. [State](/workspace/arr_swarm/STATE.md)

@@ -1,0 +1,1 @@
+Round 115 found no eligible GPU work. Arm E stopped at its repeatability gate, variance collection is closed, and A49 still holds Stage 2B. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

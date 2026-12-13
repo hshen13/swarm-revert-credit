@@ -1,0 +1,68 @@
+\chapter{多跳问答上的落地}\label{ch:qa}
+
+\begin{essence}
+结构不变、只训练 reader 时，答对率不超过回答者的选中率 $s$。
+后一跳看到前一跳再写时，$P_h=\beta_h+(1-\beta_h)\,\mu_h\,q^{\Gamma}_h\,P_{h-1}$，$J=s'P_H$：任何一条引导链接为零，更早的跳就不进入结果。
+\end{essence}
+
+\section{角色、键、值、正确输出}
+
+一道 $H$ 跳的题由 $H$ 条事实组成。第 $h$ 条事实由一个段落支持，它把一个键 $k_h$ 映到一个值 $v_h$（$v_h$ 就是第~\ref{ch:erasure}~章的 $v_h^{\star}$）。单链的题里，$k_1$ 出现在题目里，$k_h=v_{h-1}$，$v_H=\gold$。开发集在用的 $50$ 道题里，两跳 $25$ 道，三跳和四跳的单链 $21$ 道，另有 $4$ 道不是单链\meas{A7}。不是单链时依赖关系是一张有向无环图，定理~\ref{thm:logj} 的分解照样成立，倒推验证沿着图的边走。
+
+把段落分给 $K$ 个 reader 之后，角色按证据定义。
+\begin{itemize}
+\item 角色 $h$：证据份里有第 $h$ 条事实所在段落的 reader。它的正确输出集合 $\Zset_h(x)$ 是通过机检并带着第 $h$ 条事实的卡片（同第~\ref{ch:object}~章）；带键的格式下收紧为值等于 $v_h$、引文出自自己证据份的卡片。
+\item 证据份里没有任何所需段落的 reader：正确输出集合是 $\{\texttt{NONE}\}$。
+\end{itemize}
+训练时不知道谁是哪个角色，角色按证据来认（算法~\ref{alg:update} 第 2 步）。
+
+\section{每个角色的证据从哪里来}
+
+\begin{center}
+\begin{tabular}{p{0.20\textwidth}p{0.36\textwidth}p{0.18\textwidth}p{0.16\textwidth}}
+\toprule
+对象 & 证据来源 & 数据 & 状态 \\
+\midrule
+最后一跳 & 构造：含标准答案的句子（命题~\ref{prop:construct}） & 事实~\ref{fact:construct} & 没有训练过 \\
+最后一跳，策略自己写的 & 答案片段等于标准答案即为已验证 & 事实~\ref{fact:verify}、\ref{fact:pool} & 已量 \\
+更早的跳 & 候选卡片，按与已验证的后一块是否一致来筛 & 事实~\ref{fact:pool}、\ref{fact:keys}、\ref{fact:verify} & 没有运行过 \\
+没有被验证的卡片 & 评论家（定理~\ref{thm:critic}） & 事实~\ref{fact:verify} & 没有校准过 \\
+没有所需证据的 reader & 整条链验证完之后的弃权目标 & 事实~\ref{fact:pool} & 没有训练过 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+更早的跳的筛选要求卡片带键字段，理由和上限见第~\ref{ch:erasure}~章末。
+
+\section{一个批次里有多少可用的样本}
+
+按事实~\ref{fact:icc} 和事实~\ref{fact:pool} 的那个批次做算术：$32$ 道题、每题 $4$ 次 rollout、$K=16$，其中更早的事实共 $42$ 个题与跳的配对。只留团队答对的 rollout，$32-19=13$ 道题能提供样本。按角色分开取，最后一跳至多 $0.562\times32=18$ 道题，更早的事实至多 $0.714\times42=30$ 个配对；这两个数按逐跳标注数，是上限。不读标注时认得出的，是答案卡和链接验证到的较前卡片（事实~\ref{fact:verify}）。构造最后一跳的目标，约 $0.97\times32=31$ 道题；$0.97$ 量自两跳题（事实~\ref{fact:construct}），用到含三跳、四跳题的批次上是外推。
+
+\section{只改 reader 的策略能到哪里}
+
+现在的结构里 $J=p_H\cdot s$（事实~\ref{fact:onefactor}），回答者是冻结的。只训练 reader 时，即使 $p_H=1$，答对率也只到 $s$。
+
+$s$ 可能受两件事影响，都与 reader 有关。一是黑板上的其他卡片（事实~\ref{fact:rivals}）。二是答案片段取错：带最后一跳事实的卡片里有一部分引文里有答案、片段却不是答案（事实~\ref{fact:verify}）。构造出的目标按定义没有第二个问题。
+
+要让更早的跳影响结果，结构要改成“后一跳的 reader 看到前一跳的结果再写”。这样的结构多出三个量。
+\begin{enumerate}
+\item 引导情形下的成功率 $q^{\Gamma}_h$（式~\eqref{eq:c12:factor}）。
+\item 键匹配率 $\mu_h$：前一张卡片的值与后一张卡片的键对得上的概率，上限见事实~\ref{fact:keys}。
+\item 碰撞：别的 reader 的证据份里也有这个键，并且发了卡片。
+\end{enumerate}
+记第 $h$ 块在黑板上的概率为 $P_h$，盲写时它上板的概率为 $\beta_h$。忽略碰撞时，
+\begin{equation}\label{eq:qa:recursion}
+P_h=\beta_h+(1-\beta_h)\,\mu_h\,q^{\Gamma}_h\,P_{h-1},\qquad P_1=\beta_1,\qquad J=s'\cdot P_H,
+\end{equation}
+其中 $s'$ 是新结构下回答者的选中率。$q^{\Gamma}_h=0$ 时 $P_H=b_H$，就是现在量到的 $J=p_H\cdot s$。$q^{\Gamma}_h>0$ 之后，第一跳的盲写率才通过 $\partial P_H/\partial b_1=\prod_{i\ge2}(1-b_i)\,m_i\,q^{\Gamma}_i$ 进入结果。
+
+按定义~\ref{def:needed}，给定各块在不在板上，结果仍只取决于最后一块，$\needed$ 还是 $\{H\}$；更早的跳通过 $\Prob(t_h=1\mid t_{h-1})$ 起作用，假设~\ref{assume:indep}(b) 在这里按设计不成立。只有 $\beta_h=0$（$h\ge2$）时 $P_H=\beta_1\prod_{i\ge2}\mu_i\,q^{\Gamma}_i$，才是第~\ref{ch:object}~章的连乘式，其中的 $p_h$ 读作前一块在板上时的条件成功率。后一跳读前一跳的卡片，定理~\ref{thm:erasure} 的独立前提也不成立：倒推验证的信息量要按备注~\ref{ch09:rem:reads} 的式子算。
+
+\paragraph{报告。}任何结果都要和同一个基础模型答对率最高的单 agent 行放在一起报告，并同时给出时间（事实~\ref{fact:oneagent}）。\gemma{} 最好的一行是记录里名为 \texttt{no\_thinking} 的设置，不是默认设置。
+
+\begin{openitem}
+\begin{itemize}
+\item 式~\eqref{eq:qa:recursion} 里的 $q^{\Gamma}_h$、$\mu_h$、碰撞率和 $s'$ 都没有量过；重试时的数据来自第一波已经失败的 reader，有选择偏差，不能当作 $q^{\Gamma}_h$ 的估计。
+\item 式~\eqref{eq:qa:recursion} 假设盲写与引导两次尝试独立；同一种观测下的重复尝试不独立（第~\ref{ch:explore}~章），换了观测之后是否独立要量。
+\end{itemize}
+\end{openitem}

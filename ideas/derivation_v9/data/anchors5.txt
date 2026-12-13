@@ -1,0 +1,31 @@
+A20  outputs in discarded waves
+   qwen35_9b B=2            outputs used 270, discarded 54 (0.167 of all outputs); check of the discarded ones {'duplicate': 24, 'quote_outside_share': 17, 'posted': 9, 'format': 4}
+   qwen35_9b B=4            outputs used 400, discarded 168 (0.296 of all outputs); check of the discarded ones {'quote_outside_share': 93, 'duplicate': 40, 'posted': 15, 'format': 10, 'none': 6, 'answer_outside_quote': 4}
+   qwen35_9b B=8            outputs used 744, discarded 336 (0.311 of all outputs); check of the discarded ones {'quote_outside_share': 235, 'duplicate': 43, 'posted': 25, 'format': 18, 'none': 9, 'answer_outside_quote': 6}
+   qwen35_9b B=16           outputs used 1808, discarded 496 (0.215 of all outputs); check of the discarded ones {'quote_outside_share': 377, 'duplicate': 48, 'none': 28, 'posted': 19, 'format': 18, 'answer_outside_quote': 6}
+   gemma4_12b B=4           outputs used 480, discarded 120 (0.200 of all outputs); check of the discarded ones {'none': 68, 'duplicate': 20, 'posted': 15, 'quote_outside_share': 11, 'format': 4, 'answer_outside_quote': 2}
+   gemma4_12b B=16          outputs used 1920, discarded 448 (0.189 of all outputs); check of the discarded ones {'none': 246, 'quote_outside_share': 156, 'duplicate': 29, 'posted': 11, 'format': 6}
+   training qwen35_9b B=16  outputs used 4064, discarded 1584 (0.280 of all outputs); check of the discarded ones {'quote_outside_share': 1216, 'duplicate': 122, 'none': 94, 'format': 77, 'posted': 56, 'answer_outside_quote': 19}
+A21  where a token costs wall time
+   qwen35_9b B=2            wave-1 outputs 100; P(all 1 others ended before token t), independent draws:  t=8: 0.030  t=16: 0.180  t=32: 0.320  t=48: 0.620  t=56: 0.740  t=60: 0.760  t=63: 0.780
+   qwen35_9b B=4            wave-1 outputs 200; P(all 3 others ended before token t), independent draws:  t=8: 0.000  t=16: 0.082  t=32: 0.176  t=48: 0.381  t=56: 0.562  t=60: 0.593  t=63: 0.603
+   qwen35_9b B=8            wave-1 outputs 400; P(all 7 others ended before token t), independent draws:  t=8: 0.000  t=16: 0.026  t=32: 0.064  t=48: 0.255  t=56: 0.434  t=60: 0.527  t=63: 0.590
+   qwen35_9b B=16           wave-1 outputs 800; P(all 15 others ended before token t), independent draws:  t=8: 0.000  t=16: 0.003  t=32: 0.015  t=48: 0.114  t=56: 0.185  t=60: 0.233  t=63: 0.281
+   gemma4_12b B=4           wave-1 outputs 200; P(all 3 others ended before token t), independent draws:  t=8: 0.180  t=16: 0.180  t=32: 0.287  t=48: 0.493  t=56: 0.636  t=60: 0.705  t=63: 0.754
+   gemma4_12b B=16          wave-1 outputs 800; P(all 15 others ended before token t), independent draws:  t=8: 0.022  t=16: 0.022  t=32: 0.052  t=48: 0.189  t=56: 0.351  t=60: 0.420  t=63: 0.454
+A22  two-term wave time
+   qwen35_9b B=2            wave-1 decode time: measured mean 0.606 s, median 0.640; two-term model mean 0.540, median 0.563; share of the longest-output term 0.93; corr 0.99
+   qwen35_9b B=4            wave-1 decode time: measured mean 0.634 s, median 0.746; two-term model mean 0.548, median 0.670; share of the longest-output term 0.89; corr 0.98
+   qwen35_9b B=8            wave-1 decode time: measured mean 0.791 s, median 0.763; two-term model mean 0.629, median 0.690; share of the longest-output term 0.86; corr 0.67
+   qwen35_9b B=16           wave-1 decode time: measured mean 1.036 s, median 1.069; two-term model mean 0.736, median 0.769; share of the longest-output term 0.78; corr 0.78
+   gemma4_12b B=4           wave-1 decode time: measured mean 0.940 s, median 1.044; two-term model mean 0.816, median 0.972; share of the longest-output term 1.00; corr 0.97
+   gemma4_12b B=16          wave-1 decode time: measured mean 1.221 s, median 1.350; two-term model mean 0.885, median 1.109; share of the longest-output term 0.99; corr 0.98
+A22b least-squares fit of  decode time = W*(longest-1) + w*(tokens-count)  on all waves of a base (no intercept)
+   qwen35_9b: waves 583; W = 10.91 ms per step of the longest output, w = 0.882 ms per token; R2 0.786
+        B=2 : measured mean 0.586 s, fitted 0.610 s; share of the longest-output term 0.88
+        B=4 : measured mean 0.600 s, fitted 0.633 s; share of the longest-output term 0.82
+        B=8 : measured mean 0.791 s, fitted 0.799 s; share of the longest-output term 0.72
+        B=16: measured mean 1.071 s, fitted 0.995 s; share of the longest-output term 0.61
+   gemma4_12b: waves 298; W = 19.07 ms per step of the longest output, w = 0.769 ms per token; R2 0.916
+        B=4 : measured mean 0.770 s, fitted 0.795 s; share of the longest-output term 0.92
+        B=16: measured mean 0.984 s, fitted 0.924 s; share of the longest-output term 0.79

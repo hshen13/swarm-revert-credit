@@ -1,0 +1,182 @@
+\chapter{补充推导}\label{app:proofs}
+
+正文里只给了结论或只写了一两步的代数，在这里补全。五节互相独立。
+
+\section{三个估计量的二阶矩与信噪比}
+
+设定同命题~\ref{prop:snr}。各角色独立，$t_j\sim\Bern(p_j)$；给定各 $t_j$，$Y\sim\Bern(s\prod_jt_j)$；$J=s\prod_jp_j$。角色 $h$ 用 logit 参数，得分函数是 $t_h-p_h$。记 $p=p_h$，$Q=Q_h=\prod_{j>h}p_j$，$E=\prod_{j>h}t_j$。一个估计量 $g$ 的信噪比定义为 $\mathrm{SNR}^{2}=(\E g)^{2}/\Var(g)$，$n=1/\mathrm{SNR}^{2}$ 是均值盖过单个回合噪声所需的回合数。
+
+\begin{lemma}[只看结果的估计量]\label{lem:appa:out}
+$g=(Y-J)(t_h-p)$。则
+\[
+\E g=J(1-p),\qquad \Var(g)=(1-p)\,J\,\bigl[(1-p)-J(3-4p)\bigr],\qquad
+\mathrm{SNR}^{2}=\frac{J(1-p)}{(1-p)-J(3-4p)} .
+\]
+结论只用到两件事：$\Prob(Y=1)=J$，以及 $Y=1$ 时必有 $t_h=1$。别的角色怎样组合成 $Y$ 不影响结论。
+\end{lemma}
+
+\begin{proof}
+$Y=1$ 时 $t_h=1$，所以 $\E[Yt_h]=J$，$\E g=\E[Yt_h]-p\,\E Y-J\,\E t_h+Jp=J-pJ$。
+
+$(Y,t_h)$ 只有三种取值。$Y=1,t_h=1$ 的概率是 $J$，此时 $g=(1-J)(1-p)$。$Y=0,t_h=1$ 的概率是 $p-J$，此时 $g=-J(1-p)$。$Y=0,t_h=0$ 的概率是 $1-p$，此时 $g=Jp$。于是
+\begin{align*}
+\E g^{2}&=J(1-J)^{2}(1-p)^{2}+(p-J)J^{2}(1-p)^{2}+(1-p)J^{2}p^{2}\\
+&=(1-p)^{2}J\,[\,1-2J+pJ\,]+(1-p)J^{2}p^{2}.
+\end{align*}
+减去 $(\E g)^{2}=J^{2}(1-p)^{2}$：
+\begin{align*}
+\Var(g)&=(1-p)^{2}J\,[\,1-3J+pJ\,]+(1-p)J^{2}p^{2}\\
+&=(1-p)J\,\bigl\{(1-p)-3J+3pJ+pJ-p^{2}J+p^{2}J\bigr\}\\
+&=(1-p)J\,\bigl\{(1-p)-J(3-4p)\bigr\}.
+\end{align*}
+相除即得信噪比。
+\end{proof}
+
+\begin{lemma}[倒推验证的估计量]\label{lem:appa:ver}
+$g=E\,(t_h-p)^{2}$。则
+\[
+\E g=Q\,p(1-p),\qquad \Var(g)=Q\,p(1-p)\bigl[1-(3+Q)\,p(1-p)\bigr],\qquad
+\mathrm{SNR}^{2}=\frac{Q\,p(1-p)}{1-(3+Q)\,p(1-p)} .
+\]
+$Q=1$ 时是本地估计量 $g=(t_h-p)^{2}$，$\mathrm{SNR}^{2}=p(1-p)/(1-2p)^{2}$。
+\end{lemma}
+
+\begin{proof}
+$E$ 只涉及 $h$ 之后的角色，与 $t_h$ 独立，取值 $0$ 或 $1$，$\E E=\E E^{2}=Q$。$\E(t_h-p)^{2}=p(1-p)$，
+$\E(t_h-p)^{4}=p(1-p)^{4}+(1-p)p^{4}=p(1-p)\bigl[(1-p)^{3}+p^{3}\bigr]$，而 $(1-p)^{3}+p^{3}=1-3p(1-p)$。所以
+\[
+\Var(g)=Q\,p(1-p)\bigl[1-3p(1-p)\bigr]-Q^{2}p^{2}(1-p)^{2}=Q\,p(1-p)\bigl[1-(3+Q)p(1-p)\bigr].
+\]
+$Q=1$ 时方括号是 $1-4p(1-p)=(1-2p)^{2}$。
+\end{proof}
+
+$p=1/2$ 时本地估计量的方差为零，因为 $(t_h-\tfrac12)^{2}$ 恒等于 $\tfrac14$。核对脚本在这一点打印的回合数是 $0.0$\chk{S4}。
+
+\begin{lemma}[第一个角色，最后一步不出错]\label{lem:appa:first}
+设 $h=1$，$s=1$。则两个估计量的均值相同，都是 $J(1-p)$，并且
+\[
+\Var\bigl(g^{\text{验证}}\bigr)-\Var\bigl(g^{\text{结果}}\bigr)=-(1-p)\,J\,(2-3p)\,(p-J).
+\]
+$Q<1$ 时 $p>J$，所以倒推验证的估计量方差更小当且仅当 $p<2/3$。
+\end{lemma}
+
+\begin{proof}
+$h=1$，$s=1$ 时 $J=pQ$，引理~\ref{lem:appa:ver} 的均值 $Qp(1-p)=J(1-p)$。把 $Qp=J$ 代入它的方差：
+$\Var(g^{\text{验证}})=J(1-p)\bigl[1-3p+3p^{2}-J+pJ\bigr]$。引理~\ref{lem:appa:out} 给出
+$\Var(g^{\text{结果}})=J(1-p)\bigl[1-p-3J+4pJ\bigr]$。两式相减，方括号之差为
+$-2p+3p^{2}+2J-3pJ=-(2-3p)(p-J)$。
+\end{proof}
+
+\begin{datacheck}
+三条引理与精确枚举一致\chk{S4}。例：$H=4$，各 $p_j=0.3$，$s=1$，$J=0.0081$。引理~\ref{lem:appa:out} 给 $n=\bigl[0.7-0.0081\times1.8\bigr]/(0.0081\times0.7)=120.9$。第一个角色 $Q=0.027$，引理~\ref{lem:appa:ver} 给 $n=\bigl[1-3.027\times0.21\bigr]/(0.027\times0.21)=64.3$。最后一个角色 $Q=1$，$n=0.16/0.21=0.8$。枚举打印的是 $120.9$、$64.3$、$0.8$。$p=0.7$ 时第一个角色的验证估计量需要 $4.1$ 个回合，多于结果估计量的 $3.5$ 个，与引理~\ref{lem:appa:first} 在 $p>2/3$ 时的符号一致。
+\end{datacheck}
+
+\section{贝塔二项模型的恒等式}
+
+一道题上某个角色的成功率 $\lambda$ 因题而异，$\lambda\sim\BetaD(\alpha,\beta)$；给定 $\lambda$，这道题的各次 rollout 独立，每次以概率 $\lambda$ 成功。命题~\ref{prop:betabin}、定理~\ref{thm:frailty} 和命题~\ref{prop:explore} 用到下面几条。
+
+\paragraph{矩与组内相关。}$p=\E\lambda=\alpha/(\alpha+\beta)$，$\Var(\lambda)=\alpha\beta/\bigl((\alpha+\beta)^{2}(\alpha+\beta+1)\bigr)$。同一道题两次 rollout 的结果 $y_1,y_2$ 满足 $\Cov(y_1,y_2)=\E\lambda^{2}-p^{2}=\Var(\lambda)$，$\Var(y_1)=p(1-p)=\alpha\beta/(\alpha+\beta)^{2}$，所以
+\[
+\icc=\frac{\Var(\lambda)}{p(1-p)}=\frac{1}{\alpha+\beta+1},\qquad \alpha=p\Bigl(\frac1\icc-1\Bigr),\quad \beta=(1-p)\Bigl(\frac1\icc-1\Bigr).
+\]
+后两式是用均值和组内相关反解参数，脚本的矩拟合用的就是它们。
+
+\paragraph{全错、全对与有对有错。}对正整数 $G$，
+\[
+\E(1-\lambda)^{G}=\frac{\mathrm{B}(\alpha,\beta+G)}{\mathrm{B}(\alpha,\beta)}=\prod_{i=0}^{G-1}\frac{\beta+i}{\alpha+\beta+i},\qquad
+\E\lambda^{G}=\prod_{i=0}^{G-1}\frac{\alpha+i}{\alpha+\beta+i}.
+\]
+$G$ 次全错的概率是第一式，全对的概率是第二式，有对有错的概率是 $1$ 减去两者之和。乘积式来自 $\mathrm{B}(\alpha,\beta+G)/\mathrm{B}(\alpha,\beta)=\frac{\Gamma(\beta+G)}{\Gamma(\beta)}\cdot\frac{\Gamma(\alpha+\beta)}{\Gamma(\alpha+\beta+G)}$ 和 $\Gamma(x+G)/\Gamma(x)=\prod_{i<G}(x+i)$。
+
+\begin{prediction}
+团队结果的拟合 $\BetaD(0.214,0.669)$ 在 $G=2,8,16$ 时给出的有对有错的比例是 $0.172$、$0.427$、$0.518$\chk{S2}。这三个数是模型值，没有实测；$G=4$ 时模型给 $0.313$，实测 $0.312$\meas{A13}。
+\end{prediction}
+
+\paragraph{拼接覆盖率与边际收益。}$G$ 次里至少一次成功的概率是
+\[
+C(G)=1-\prod_{i=0}^{G-1}\frac{\beta+i}{\alpha+\beta+i}.
+\]
+多采一次带来的增量是
+\[
+C(G+1)-C(G)=\E\bigl[\lambda(1-\lambda)^{G}\bigr]=\frac{\mathrm{B}(\alpha+1,\beta+G)}{\mathrm{B}(\alpha,\beta)}=\bigl(1-C(G)\bigr)\cdot\frac{\alpha}{\alpha+\beta+G},
+\]
+最后一步用了 $\mathrm{B}(\alpha+1,\beta+G)/\mathrm{B}(\alpha,\beta+G)=\alpha/(\alpha+\beta+G)$。各次独立时增量是 $(1-C(G))\cdot p$，每次都吃掉剩余部分的固定比例 $p$；贝塔二项模型下吃掉的比例是 $\alpha/(\alpha+\beta+G)$，随 $G$ 按 $1/G$ 缩小。
+
+\paragraph{剩余部分按幂次下降。}由 $\Gamma(\beta+G)/\Gamma(\alpha+\beta+G)\sim G^{-\alpha}$，
+\[
+1-C(G)=\frac{\Gamma(\alpha+\beta)}{\Gamma(\beta)}\cdot\frac{\Gamma(\beta+G)}{\Gamma(\alpha+\beta+G)}\;\sim\;\frac{\Gamma(\alpha+\beta)}{\Gamma(\beta)}\,G^{-\alpha}\qquad(G\to\infty).
+\]
+独立时剩余部分是 $(1-p)^{G}$，按几何级数下降。$\alpha$ 很小时幂次下降非常慢。拟合出的 $\alpha$ 是 $0.238$（最后一跳）和 $0.260$（靠前各跳）；覆盖率的拟合值、实测值和独立公式的值列在第~\ref{ch:pooling}~章定理~\ref{thm:frailty} 之后的表里，这里不重印。
+
+\paragraph{同一角色的其余候选。}已知一个候选是错的，同一道题其余 $G-1$ 个候选里至少一个对的概率是
+\[
+1-\frac{\E(1-\lambda)^{G}}{\E(1-\lambda)}=1-\prod_{i=1}^{G-1}\frac{\beta+i}{\alpha+\beta+i}.
+\]
+这是命题~\ref{prop:ch16:recomb} 里的 $\varrho$ 在各次 rollout 不独立时的形式。它不超过独立时的 $1-(1-p)^{G-1}$，因为对 $X=1-\lambda$ 有 $\E X^{G}\ge(\E X)^{G}$。直观上，一个候选错了，说明这道题多半难，其余候选也多半错。
+
+\paragraph{从分组数据估计组内相关。}每组 $n$ 次。组内样本方差（除以 $n$ 的那种）的期望是
+\[
+\E\Bigl[\frac1n\sum_{i}(y_i-\bar y)^{2}\Bigr]=\frac{n-1}{n}\,\E[\lambda(1-\lambda)]=\frac{n-1}{n}\,(1-\icc)\,p(1-p),
+\]
+组均值的方差是 $\Var(\bar y)=\icc\,p(1-p)+(1-\icc)\,p(1-p)/n$。由前者得 $\hat\icc=1-\frac{n}{n-1}\cdot\frac{W}{p(1-p)}$，$W$ 是各组组内方差的平均；由后者得 $\hat\icc=\bigl(\Var(\bar y)-p(1-p)/n\bigr)\big/\bigl(p(1-p)(1-1/n)\bigr)$。各组等长时两式恒等：$0/1$ 数据的总方差分解为 $p(1-p)=W+\Var(\bar y)$，把 $\Var(\bar y)=p(1-p)-W$ 代入后一式就得到前一式。脚本对两种指标用了不同的汇总量，算的是同一个估计：团队结果从组内方差 $0.0645$ 和总方差 $0.1835$ 出发（$n=4$\meas{A13}），得 $\hat\icc=0.53$；两种事实上板的指标从直方图出发，得 $0.65$ 和 $0.69$\chk{S2}。
+
+\section{组内方差的恒等式}
+
+\begin{lemma}\label{lem:appa:within}
+设一道题的成功率 $\lambda$ 服从任意分布，$p=\E\lambda\in(0,1)$；给定 $\lambda$，同一道题的各次 rollout 条件独立，每次以概率 $\lambda$ 成功。记 $\icc=\Var(\lambda)/(p(1-p))$。则 $\icc$ 是同一道题两次 rollout 结果的相关系数，并且
+\[
+\E\bigl[\lambda(1-\lambda)\bigr]=(1-\icc)\,p(1-p).
+\]
+\end{lemma}
+
+\begin{proof}
+条件独立给出 $\E[y_1y_2]=\E[\lambda^{2}]$，所以 $\Cov(y_1,y_2)=\E\lambda^{2}-p^{2}=\Var(\lambda)$；又 $\Var(y_i)=p(1-p)$，相关系数就是 $\icc$。这一步不依赖 $\lambda$ 的分布形状。于是 $\E[\lambda(1-\lambda)]=p-\E\lambda^{2}=p-p^{2}-\Var(\lambda)=p(1-p)-\icc\,p(1-p)$。
+\end{proof}
+
+左边是同一道题内部的结果方差的平均，也就是组基线能利用的全部方差；右边说明它是总方差的 $1-\icc$。这是定理~\ref{thm:within} 的核心一步。脚本在 $200$ 个随机混合分布上核对了这个恒等式，最大偏差 $1.6\times10^{-15}$\chk{S2}。
+
+\section{对手卡片下的选中概率}
+
+设黑板上有 $R$ 张不需要的卡片时，回答者选中需要的那张的概率取 $1/(1+\omega R)$ 的形式，$\omega>0$ 是一张对手卡片相对于需要的卡片的分量。$R\sim\Bin(n,f)$：$n$ 个不持有需要事实的 reader 各以概率 $f$ 发出一张卡片。
+
+积分恒等式本身是第~\ref{ch:critic}~章的引理~\ref{ch11:lem:luce}。这里补上 $\omega=1$ 的闭式和单调性。
+
+\begin{lemma}\label{lem:appa:luce}
+\[
+\E\Bigl[\frac{1}{1+\omega R}\Bigr]=\int_{0}^{1}\bigl(1-f+f\,z^{\omega}\bigr)^{n}\,dz ,
+\qquad
+\omega=1\ \text{时等于}\ \frac{1-(1-f)^{n+1}}{(n+1)\,f}.
+\]
+它对 $f$ 严格递减。
+\end{lemma}
+
+\begin{proof}
+对 $R\ge0$ 有 $\int_0^1z^{\omega R}\,dz=1/(1+\omega R)$。取期望并交换次序（被积函数非负）：$\E[z^{\omega R}]$ 是二项分布的概率母函数在 $z^{\omega}$ 处的值，等于 $(1-f+f\,z^{\omega})^{n}$。$\omega=1$ 时被积函数的原函数是 $(1-f+fz)^{n+1}/\bigl((n+1)f\bigr)$，代入上下限即得。对 $f$ 求导得 $n\int_0^1(1-f+fz^{\omega})^{n-1}(z^{\omega}-1)\,dz<0$。
+\end{proof}
+
+\begin{datacheck}
+求和式与积分式在五组参数上相差不超过 $4.0\times10^{-9}$，这是数值积分的误差\chk{S13}。例：$n=15$，$f=0.119$，$\omega=1$，两式都给 $0.45604$。
+\end{datacheck}
+
+\begin{openitem}
+$1/(1+\omega R)$ 是一个假设的函数形式。已有记录里“最后一跳的卡片在板上时，答对比例随其余卡片数下降”只有很弱的迹象，而且两个模型不一致\meas{A4}。$\omega$ 没有拟合，引理~\ref{lem:appa:luce} 只说明：在这种形式下，多发一张不需要的卡片总是降低选中概率。
+\end{openitem}
+
+\section{接力链上的两个恒等式}
+
+严格的接力：每一波至多前进一跳，轮到第 $h$ 跳时，它的持有者每一波以概率 $v_h$ 写对，各波独立。记 $T$ 为走完 $H$ 跳所需的波数。
+
+\begin{lemma}\label{lem:appa:relay}
+各 $v_h=v$ 时，$\Prob(T\le W)=\Prob\bigl(\Bin(W,v)\ge H\bigr)=\sum_{k=H}^{W}\binom{W}{k}v^{k}(1-v)^{W-k}$。
+一般情形下 $T$ 是 $H$ 个独立几何变量之和，$\E T=\sum_{h}1/v_h$，$\Var(T)=\sum_h(1-v_h)/v_h^{2}$。
+\end{lemma}
+
+\begin{proof}
+把每一波看成一次伯努利试验，成功即前进一跳。走完 $H$ 跳等于出现第 $H$ 次成功。第 $H$ 次成功出现在前 $W$ 次试验之内，当且仅当前 $W$ 次试验里至少有 $H$ 次成功。前 $W$ 次试验的成功次数服从 $\Bin(W,v)$。一般情形下，第 $h$ 跳的等待波数是参数 $v_h$ 的几何变量，均值 $1/v_h$，方差 $(1-v_h)/v_h^{2}$，各跳独立，相加即得。
+\end{proof}
+
+\begin{datacheck}
+用状态递推直接算 $\Prob(T\le W)$，与二项尾和比较，四组参数的最大偏差是 $5.6\times10^{-17}$\chk{S15}。例：$H=4$，$W=4$，$v=0.8$ 时为 $0.4096$；$H=4$，$W=8$，$v=0.5$ 时为 $0.6367$。
+\end{datacheck}
+
+这条引理的两个前提在已有数据上都不成立，引用它时要带上这两条限制。第一，各波独立不成立：第一波没上板的事实，重试时上板的比例只有百分之几（事实~\ref{fact:retry}），成功与否主要由题决定，不由波次决定。第二，接力要求持有者在看得到前一跳结果的情形下动手，而这种情形在保存的运行里，对最后一跳的持有者、宽度 16，只出现过 $14$ 次和 $0$ 次\chk{S15}（事实~\ref{fact:guided}），$v_h$ 没有可用的估计。引理描述的是各波独立的理想情形。重试之间相关时，只有一跳的情形可以比较：$W$ 波之内上板的概率是 $\E[1-(1-\lambda)^{W}]$，由 $1-(1-\lambda)^{W}$ 对 $\lambda$ 的凹性，它不超过独立时的 $1-(1-\E\lambda)^{W}$。多于一跳时没有这样的一般不等式。

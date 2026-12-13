@@ -1,0 +1,3 @@
+A6 finished on all three large bases. Gemma-4-31B scored 1/50 exact match with I8‴ at 2.236 seconds median per task. Its default one-agent reference scored 27/50. A6 used 2,453 of 5,400 GPU-lock seconds, including the failed startup before the retry. [Verified A6 report](/workspace/arr_swarm/SMOKE_V4PP_REPORT.md#gemma4_31b)
+
+The Gemma-4-12B adapter check is running with the reduced 24,576-token context. If it passes, the detached chain runs padding and D0. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

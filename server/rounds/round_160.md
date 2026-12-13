@@ -1,0 +1,1 @@
+The GPU passed all three readiness checks. BL-ATGRPO-8 resumed from update 1 at 15:29 UTC. The detached chain will continue with BL-LEAD-8, BL-1GRPO, and A68 timing in order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

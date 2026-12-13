@@ -1,0 +1,31 @@
+S29  relay of two readers: gradient for the earlier reader, by what the later reader is shown
+   only checked content shown: |exact - sum over contents| 7.2e-11; |exact - right/wrong form| 2.3e-04; spread inside the wrong class 0.0003, inside the right class 0.0000
+   [pass] only checked content shown: exact = right/wrong form + spread inside each class
+   [pass] only checked content shown: the sum over contents is exact
+   [pass] only checked content shown: no spread inside the right class (one right content)
+   [pass] only checked content shown: the right/wrong form is not exact when wrong contents differ in value
+   [pass] only checked content shown: gradient for reader 2 = (how often the state occurs) x (local gradient of writing the right card there)
+   wording shown: |exact - sum over contents| 4.3e-02; |exact - right/wrong form| 4.3e-02; spread inside the wrong class 0.0244, inside the right class 0.0606
+   [pass] wording shown: exact = right/wrong form + spread inside each class
+        spread inside the right class 0.0606 <= P(right) * sd(U | right) * sqrt(E|score|^2 | right) = 0.0931
+   [pass] wording shown: the usability term is within its bound
+   [pass] wording shown: gradient for reader 2 = (how often the state occurs) x (local gradient of writing the right card there)
+S30  posting rule from the three values: post iff P(right) > dW / (dR + dW)
+   [pass] values right 0.61, wrong 0.3, nothing 0.4: threshold 0.323
+   [pass] values right 0.9, wrong 0.1, nothing 0.5: threshold 0.500
+   [pass] values right 0.7, wrong 0.65, nothing 0.66: threshold 0.200
+S31  the on-policy signal of a state is q(1-q) times a bounded vector
+   [pass] grad q = q(1-q) (E[score | right] - E[score | wrong]) on 360 random softmax policies
+   [pass] |E[score | right] - E[score | wrong]| <= 2 * (bound on |score|): largest 1.414, bound 2.828
+S32  arithmetic on measured counts (A28, A29, A2)
+   reader cards, same reader and observation in 4 rollouts (A29): base rate 0.309; share of variance explained by the agreement bin 0.108
+   one agent, multi-hop QA, 13 calls per question (A28): base rate 0.430; share of variance explained by the agreement bin 0.234
+   one agent, multi-hop QA, 103 calls per question (A28): base rate 0.455; share of variance explained by the agreement bin 0.145
+   one agent, mathematics, 4 samples (A28): base rate 0.210; share of variance explained by the agreement bin 0.122
+   one agent, mathematics, 4 samples, without the unparsable bin: base rate 0.232; share of variance explained by the agreement bin 0.097
+   16 slots, last-hop fact posted in the first wave: 16 shares x 1 attempt (measured) against 4 shares x 4 attempts
+   (4 x 4 = beta-binomial with the measured width-4 first-wave rate and an assumed same-state correlation; arithmetic, not a measurement)
+        Qwen3.5-9B: 16 x 1 measured 0.30;  4 x 4 with rho 0.5: 0.230, rho 0.65: 0.193, rho 0.8: 0.160;  independent 0.400
+        Gemma-4-12B: 16 x 1 measured 0.40;  4 x 4 with rho 0.5: 0.505, rho 0.65: 0.440, rho 0.8: 0.379;  independent 0.760
+
+13 of 13 checks passed

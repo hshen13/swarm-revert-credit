@@ -1,0 +1,3 @@
+Amendment 24 BL-MaxRL completed all eight updates and 64 optimizer steps. Its final development evaluation reached 16/50 exact match, 0.483 F1, and relay fill of 4/36. U1–U4 and F2 passed. F5 failed, with positive holder-exact credit in 7 of 8 updates.
+
+Both reports reproduced from the saved results. BL-DrMAS-r2 is running, and the A68 timing session remains staged after Amendment 24. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+Fixed the vLLM speed probe and verified it on GPU. The detached Qwen speed smoke resumed from the saved E0/E1 repeats and is running E2–E4. All 16 swarm CPU tests passed.
+
+Qwen ArXivMath I2 is held under A16 after four checker timeouts in 16 comparisons. The [smoke report](/workspace/arr_swarm/SMOKE_REPORT.md) records the failure, and [Q14](/workspace/arr_swarm/QUESTIONS.md) asks how broadly to apply the hold. The detached chain continues independent smoke. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

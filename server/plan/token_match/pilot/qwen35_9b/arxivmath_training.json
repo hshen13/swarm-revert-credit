@@ -1,0 +1,12 @@
+{
+  "model": "qwen35_9b",
+  "dataset": "arxivmath_training",
+  "provisional": false,
+  "problems": 200,
+  "mean_i0_tokens": 5969.65,
+  "mean_i5_tokens": 21240.35,
+  "i0_completion_cap": 8192,
+  "samples": 4,
+  "i0_source": "results/pilot/seed/qwen35_9b/arxivmath_training/I0.json",
+  "i5_source": "results/pilot/seed/qwen35_9b/arxivmath_training/I5_a.json"
+}

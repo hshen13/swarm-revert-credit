@@ -1,0 +1,19 @@
+A10. groups of rollouts of one training task (B = 16, untrained adapter)
+   qwen35_9b: 32 training tasks, rollouts per task {4: 32}, hops {2: 23, 3: 8, 4: 1}
+        last hop     posted per rollout 0.445;  rollouts (of 4) that post it, per task-hop: {0: 14, 2: 6, 3: 3, 4: 9};  intraclass correlation 0.65
+             pooled over G=1: at least one rollout posts it 0.445;  independence would give 0.445
+             pooled over G=2: at least one rollout posts it 0.531;  independence would give 0.692
+             pooled over G=4: at least one rollout posts it 0.562;  independence would give 0.905
+        earlier hops posted per rollout 0.565;  rollouts (of 4) that post it, per task-hop: {0: 12, 1: 5, 2: 3, 3: 4, 4: 18};  intraclass correlation 0.69
+             pooled over G=1: at least one rollout posts it 0.565;  independence would give 0.565
+             pooled over G=2: at least one rollout posts it 0.643;  independence would give 0.811
+             pooled over G=4: at least one rollout posts it 0.714;  independence would give 0.964
+        G=1: every hop fact present somewhere in the pooled board 0.195;  last-hop fact present 0.445
+        G=2: every hop fact present somewhere in the pooled board 0.260;  last-hop fact present 0.531
+        G=4: every hop fact present somewhere in the pooled board 0.281;  last-hop fact present 0.562
+        EM per rollout 0.242;  tasks with at least one correct rollout 13/32 (0.41)
+        wave-1 output of one reader on one task: identical check result and span in all rollouts 86/512 (0.17);  distinct results mean 2.22 of 4
+        answer-anchored verification with G=1: gold earlier hop: verified 11/98 (0.11);  gold last hop: verified 36/64 (0.56);  other card: verified 26/388 (0.07)
+        answer-anchored verification with G=4: gold earlier hop: verified 13/98 (0.13);  gold last hop: verified 39/64 (0.61);  other card: verified 43/388 (0.11)
+   gemma4_12b: no training rollouts saved
+A12. pooling across widths on the development items

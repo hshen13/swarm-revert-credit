@@ -1,0 +1,1 @@
+A68 timing and both reports are complete. Stage 2B remains on hold under A49. With no eligible GPU work, [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

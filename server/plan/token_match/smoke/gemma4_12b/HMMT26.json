@@ -1,0 +1,12 @@
+{
+  "model": "gemma4_12b",
+  "dataset": "HMMT26",
+  "provisional": true,
+  "problems": 8,
+  "mean_i0_tokens": 4675.25,
+  "mean_i5_tokens": 15029.625,
+  "i0_completion_cap": 8192,
+  "samples": 3,
+  "i0_source": "results/smoke/inference/gemma4_12b/qualified/HMMT26_I0.json",
+  "i5_source": "results/smoke/inference/gemma4_12b/qualified/HMMT26_I5.json"
+}

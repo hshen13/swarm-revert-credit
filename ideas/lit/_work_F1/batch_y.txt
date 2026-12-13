@@ -1,0 +1,184 @@
+=== y1 200 ['predict*', 'harness'] total 24
+2611.34778 | November 2026 | Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents
+2611.30673 | November 2026 | Optimising VLM Harnesses to Localise Errors in Generated Videos
+2611.30365 | November 2026 | mini-psych-agent: Evaluating Human-Like Behavior in LLM Agents through Interactive Psychological Environments
+2611.30240 | November 2026 | TriSegAgent: Context-Efficient 3D Annotation with MLLMs via Tri-Planes
+2611.30120 | November 2026 | AxE: Benchmarking Agent-Environment Generalization of Video World Models via Grounded Events
+2611.29519 | November 2026 | Layer-Level Control of Language Model Execution in Agent Frameworks
+2611.29501 | November 2026 | MAWAM: Joint Imagination for Collaborative Robot Manipulation with a Multi-Agent World Action Model
+2611.27725 | November 2026 | A Cognitive Agentic AI Framework for Interactive Process Analysis and Optimization
+2611.27529 | November 2026 | Fix Where It Fails: Root-Cause-Guided Agentic Harness Optimization for Scene Graph Generation
+2611.27286 | November 2026 | Belief-State Management Meets Rubric Rewards for Agentic Forecasting
+2611.26762 | November 2026 | Harnessing Dephasing for Quantum Reservoir Computing with a Minimum Complexity Architecture: Applications to Nonlinear Time-Series Prediction
+2611.26607 | November 2026 | Bio-PM-Guided Synthetic IMU Generation
+2611.24651 | November 2026 | Piccolo: Co-Evolving Decision Models and Data through Recursive Self-Improvement
+2611.23910 | November 2026 | MLE Agents: Autonomous ML Engineering in Large-scale Recommendation Systems
+2610.24744 | October 2026 | ReTRACE: Feedback-Guided LLM Agent in a Chemistry Harness for Retrosynthesis Planning
+2610.16450 | October 2026 | CivWorldBench: Evaluating Language World Models in Structured Multi-Agent Sandbox Worlds
+2609.34654 | September 2026 | A General Harness for Protein Foundation Model Fitness Prediction
+2609.32495 | September 2026 | Hearsay: Who Can Audit the Record a Deployed Agent Harness Writes?
+2609.11076 | September 2026 | SaltBench: A Referee-Gated Protocol for Measuring Method Effects in Machine-Checked Software Work
+2608.00101 | August 2026 | Agentic Coding in the Wild: Characterizing GitHub Copilot Traces at Production Scale
+2606.26185 | June 2026 | Necessary, Not Sufficient, and No Longer Available: Grader Non-Determinism After the Withdrawal of Sampling Controls
+2606.04320 | June 2026 | OpenRFM: Democratizing Frontier Predictive Intelligence on Relational Data
+2604.25850 | April 2026 | Agentic Harness Engineering: Observability-Driven Automatic Evolution of Coding-Agent Harnesses
+2507.01994 | July 2025 | Curated Collaborative AI Edge with Network Data Analytics for B5G/6G Radio Access Networks
+=== y2 200 ['predict*', 'fine-tun*', 'before'] total 0
+=== y3 200 ['themselves', 'predict*'] total 16
+2611.34179 | November 2026 | Familiar Words, Unfamiliar Minds: Conventionalization without Calibration in the Vocabulary of Mind
+2611.34166 | November 2026 | Cell-Type-Specific Expression Is Hard to Predict from Bulk, but It Is Still Useful
+2611.32851 | November 2026 | Path-probability gradients for optimizing force fields against dynamical observables
+2611.32050 | November 2026 | Do Clinician-Scored Examples Help LLMs Code ADOS-2 from Hour-Long Transcripts?
+2611.31673 | November 2026 | Medical Image Segmentation Is Now Just Another Coding Task
+2611.31621 | November 2026 | Self-Improving Long-Horizon Reasoning by Learning Summaries from Local Continuations
+2611.29592 | November 2026 | Rethinking Closed-Ended Medical VLM Evaluation: From Stable Wrongness to Counterfactual Answer Sensitivity
+2611.28819 | November 2026 | Improving semantic equivalence in research-level math formalization
+2611.27446 | November 2026 | GenPA: Image Generators as Efficient Robot Policies
+2611.25387 | November 2026 | TuringSpace: Grounding Spatial Intelligence in Action with Interactive CAPTCHAs
+2611.22820 | November 2026 | Pixel is All You Need
+2606.07562 | June 2026 | The Montparnasse Algorithm for RNA Design
+2602.08786 | February 2026 | On the Meta-Design of Allocation Problems
+2511.00073 | November 2025 | Benchmarking Geospatial Foundation Models Against a Supervised Baseline for Fine-Grained Alpine Habitat Change Detection with Very High-Resolution Imagery and LiDAR
+2510.05606 | October 2025 | Fractal basin geometry and the limits to predictability and reproducibility in deep learning
+2502.16759 | February 2025 | Can Explanations Improve Recommendations? Evidence from Prediction-Informed Explanations
+=== y4 200 ['other models', 'predict*'] total 138
+2611.34821 | November 2026 | LoopTitan: What Does Parameter Revisit Buy a Mixture-of-Experts?
+2611.34687 | November 2026 | Evacuation Traffic Prediction for Dynamic Transportation Networks over Multiple Hurricanes: A Generalized Graph Learning Approach
+2611.34560 | November 2026 | M$^{2}$AdaptVLA: Multimodal Memory-Augmented Vision-Language-Action Model with Predictive Test-Time Adaptation
+2611.34493 | November 2026 | Auditing Identity and Timing Signals in Operational Logs
+2611.34419 | November 2026 | Decision-Focused Learning for Multistage Stochastic Programs, with Application to Power Network Repair Scheduling
+2611.34254 | November 2026 | Crucible: Evaluating LLM Agents in Executable Chemistry Research Environments
+2611.34202 | November 2026 | SimFusion: Multi-Fidelity Simulation-based Testing of Automated Driving Systems
+2611.34162 | November 2026 | Modality-Shift Contrastive Decoding for Temporally Grounded Audio-Visual Understanding
+2611.34105 | November 2026 | What Makes a Gavagai? Learning Visual Concepts from One Positive and Few Negatives
+2611.34054 | November 2026 | CARE-WM: Same-Horizon Self-Conditioning with Constraint-Adaptive Regularization for Latent World Models
+2611.33946 | November 2026 | Should Service Requirements Be Scalarized or Constrained When Minimizing Costs? A Case Study on HVAC Control
+2611.33788 | November 2026 | InterGenEHR$^+$: An Interactive Framework for Natural Language-Conditioned Generation of Longitudinal Patient Trajectories
+2611.33671 | November 2026 | Look at What Matters: Learning Lesion Prototypes from Severity Labels for Domain-Generalized Diabetic Retinopathy Grading
+2611.33571 | November 2026 | Trigger-Invariant Contrastive Unlearning for Backdoor Removal
+2611.33394 | November 2026 | Confidence scores for gated automation of large language models
+2611.33316 | November 2026 | What Does RL Post-Training Teach Text-to-Image Models? A Skill-Wise Analysis of Flow-GRPO
+2611.33304 | November 2026 | The Platonic Representation Hypothesis in Jacobian-Space: Language and Vision Models Agree Approximately Up to a Rotation
+2611.33252 | November 2026 | MonoQPM: Splitting Features into Concepts for Inherent Interpretability and Predictive Performance
+2611.33135 | November 2026 | BriConstrain: Geometrically Constrained Decoding for Autoregressive Brick Assembly Generation
+2611.33062 | November 2026 | Understanding Clipping In Zeroth-Order Optimization
+2611.32975 | November 2026 | Estimating GPU Roofline Arithmetic Intensity with Off-the-Shelf LLMs and Compiler Artifacts
+2611.32722 | November 2026 | AG-WAM: Attention-Guided World Action Model for Accurate and Efficient Robot Manipulation
+2611.32474 | November 2026 | Progressive Reliable Supervision for Black-Box Universal Domain Adaptation
+2611.32348 | November 2026 | Explaining intersectional segregation in multi-attribute social networks
+2611.32286 | November 2026 | Reproducing the Speech Labels of Qwen3-Omni's Talker: Mimi in bf16, and a Last-Frame Pitfall
+2611.32118 | November 2026 | Monte Carlo Tree Search for Classifier Chains
+2611.32019 | November 2026 | PFedHASNet: A Personalized Federated Hybrid Analog-Spike Network for Multi-Subject Motor Imagery EEG Decoding
+2611.31833 | November 2026 | Not All Interpretation Methods Are Created Equal: Tiered Evaluation of AI Interpretability
+2611.31780 | November 2026 | VISOR: A Vision-Language Selector for Multimodal Time-Series Forecasting
+2611.31684 | November 2026 | CROSS-Calib: Selective Channel Calibration for Ultrasound Reconstruction
+2611.31604 | November 2026 | Adapt, Label, Distill: Foundation-Model Supervision for Efficient Object Detection
+2611.31440 | November 2026 | Directed brain-body graphs across timescales
+2611.31240 | November 2026 | Pruning Autonomous Driving VLAs: What to Preserve for Reasoning and Action
+2611.31211 | November 2026 | Verifying the Outputs of PDE Solvers: From Finite Elements to Neural Surrogates
+2611.31139 | November 2026 | Deneb-Vritra: Descriptions, Edges and Names Examined by Blocking Via Restoring Token Representations and Attention
+2611.30854 | November 2026 | How Do Deep Networks Encode and Selectively Use Information? Shared Encoding and Conditional Signed Readout in Vision and Language Models
+2611.30777 | November 2026 | AvatarAnyone: Agentic Reconstruction of Mesh-Based Layered Avatars from YouTube Video
+2611.30600 | November 2026 | JaxNaviSim: A GPU-Accelerated, Data-Driven Simulator and Learning Benchmark for Maritime Navigation
+2611.30289 | November 2026 | Temporal Leakage Distorts the TGB Node Affinity Leaderboard: A Point-in-Time Audit
+2611.30078 | November 2026 | RadarOSV: Unified 3D Scene and Motion Perception from mmWave Radars
+2611.30007 | November 2026 | One Latent World for Heterogeneous LiDARs: A Scan Pattern Agnostic 4D World Model via Direct Ray Decoding
+2611.29877 | November 2026 | Towards Agentic Video Corpus Moment Retrieval
+2611.29773 | November 2026 | S1Arena-MM: Which Multimodal Decisions Can Be Left to System 1?
+2611.29470 | November 2026 | GraphSeer: Multimodal Knowledge Graph Relational Image Retrieval with MLLMs
+2611.29462 | November 2026 | MoR4Rec: Mixture-of-Recursion for Sequential Recommendation
+2611.29416 | November 2026 | Optimal Labelling Designs for Sequential Decisions on Language Model Updates
+2611.29368 | November 2026 | SAE-Audit: Clinical-Trial Prediction via Inference-Time Optimization of Black-Box LLMs Audited by Sparse Autoencoder Evidence
+2611.29364 | November 2026 | SleepXA: Composing Pretrained Neural and Cardiac Foundation Models for Sleep Representation Learning
+2611.29288 | November 2026 | Robust Concept Erasure in Text-to-Image Models via Simulating Brain Functional Localization
+2611.29236 | November 2026 | Complementary Geometry in Gaussian Splatting
+2611.29142 | November 2026 | RAVEC: Reward-Aligned Visual Evidence Correction
+2611.29120 | November 2026 | When Can a Rewiring Control Test LLM Weight Readers? C2 and an Eligibility Protocol
+2611.29008 | November 2026 | Mirrored Min-of-K Training
+2611.28842 | November 2026 | Learning How a Body Moves: Few-Shot Body Inference for Visual World Models of Animated Characters
+2611.28726 | November 2026 | Seeing Is Not Planning: Spatiotemporal Planning and Plan Repair in Multimodal LLMs
+2611.28549 | November 2026 | Analyzing Atypical Local Features in Museum Artifacts using Generative Image Inpainting
+2611.28177 | November 2026 | Don't Test Where You Trained: Geographic Overlap Inflates End-to-End Driving Scores
+2611.28128 | November 2026 | Robust Trajectory Prediction Under Sensing and V2X Noise: Evaluation and Mitigation Strategies
+2611.27932 | November 2026 | Interactive Semi-Parametric On-Track Learning for Vehicle Dynamics in Autonomous Racing
+2611.27751 | November 2026 | Budgeted Subset Selection with a Transferable Learned Value Model
+2611.27610 | November 2026 | Circular Predictive Coding Unlocks Effective Depth
+2611.27545 | November 2026 | Epistemic Social Learning: Latent Behavioral Structure under Endogenous Multi-Agent Interaction
+2611.27543 | November 2026 | On the Limits of Observability for Evaluating Coverage in Machine Unlearning
+2611.27515 | November 2026 | Beyond a Single Human Demonstration: Learning from Scored Trajectory Alternatives for End-to-End Driving
+2611.27339 | November 2026 | Unimodal Shortcuts and Joint Scene-Intent Dependence in Vision-Language Safety Representations
+2611.27290 | November 2026 | EgoLAM: Learning Latent Actions from Hand and Head Motion
+2611.27215 | November 2026 | Neural Defend Ranks #1 in Global Audio Deepfake Detection Benchmark - ARCAS on the Podonos Independent Leaderboard
+2611.27169 | November 2026 | Which Data-Center Load Models Can Be Trusted? An Evidence-Graded Review of Dynamic Modeling and Validation for Large Computational Loads
+2611.27035 | November 2026 | Mind the Delta: Early Pruning of RTL Variants for Agentic Hardware Optimization
+2611.27015 | November 2026 | Ruby: State-of-the-Art Potency Prediction across Discovery Regimes Using Learned Structural Representations
+2611.26777 | November 2026 | The Bell Experiment, Monadically
+2611.26521 | November 2026 | The Window Lever: Longer Observation Windows Outweigh the Observed Effects of Data, Capacity, and Architecture in Customer Behavior Forecasting
+2611.26493 | November 2026 | SGAR: Feed-Forward 3D Reconstruction via Sparse Geometry-Guided Attention
+2611.26412 | November 2026 | How to Effectively Manage the Energy in Residential Systems: Development and Comparison of Methods
+2611.26369 | November 2026 | From Benchmarks to the Bench: Preference, Correspondence and Selectivity in Bidirectional Drug-Target Screening
+2611.26366 | November 2026 | World Models Favor Learned Priors over Visual Evidence
+2611.26359 | November 2026 | Learning from Context: Leave-One-Out Prediction in Jump Diffusions
+2611.26332 | November 2026 | Rigel-Ladon: An Option-Count Law for a One-Pass Decision Encoder, Tested on Held-Out Option Counts and Held-Out Schemas
+2611.26108 | November 2026 | Pareto-Optimal and Strategyproof Data-Sharing Between Competitors
+2611.26062 | November 2026 | GenSPARQL: A Generative Extension of SPARQL for Incomplete Knowledge Graphs
+2611.26018 | November 2026 | Does the Workspace Do the Work? A Causal Protocol for Verifying Global-Workspace Computation in a Language Model
+2611.25808 | November 2026 | Language models represent more about emphasis than they can tell you
+2611.25713 | November 2026 | Interpreting DeepStack-Style Vision-Language Models: Do Input or Deeper-Layer Visual Tokens Drive Answers?
+2611.25639 | November 2026 | LG-FiLM: Local-Global Mixture-of-Experts Modulation for RAW-to-RGB Reconstruction
+2611.25593 | November 2026 | Characterizing Age-Conditioned Affective Reasoning in Vision-Language Models
+2611.25292 | November 2026 | Cross-Question Reliable Reinforcement Learning
+2611.24904 | November 2026 | ShadowTransfer: A Geographic Transfer Benchmark for Overhead Shadow Detection
+2611.24696 | November 2026 | Improving Zero-shot 3D Semantic Mapping in Offroad with Geometric Priors
+2611.24363 | November 2026 | Transferable Named Sparse Features for Morphology-based Gleason Grading
+2611.24173 | November 2026 | Dual-Actuation Emulation of Scaled Relative Orbital Dynamics on a Free-Flyer
+2611.24085 | November 2026 | LEDGE: An Efficient Simulator for Distributed LLM Serving on Heterogeneous Edge Devices
+2611.23158 | November 2026 | MoE--LoRA Methods for Multilingual Adaptation: A Systematic Empirical Study
+2611.22449 | November 2026 | Find, Count and Fix Wrong Labels from a Trained Model, without Clean Labels or Shared Data
+2611.22098 | November 2026 | Every Measurement, Every Direction, All at Once: Multimodal Flow Matching for Molecules and Spectra
+2611.20000 | November 2026 | What Matters for Cross-Modal Alignment
+2611.18148 | November 2026 | Certificate-Based Verification of Pulsed Field Ablation Models
+2611.17794 | November 2026 | Federated Physics-Informed Thermal Field Prediction Across Unseen Geometries in Distributed Additive Manufacturing
+2611.17658 | November 2026 | Imitation Policies Learn a Proprioceptive Anchor: A Predictive Law for Perception Noise and Its Closed-Loop Cost
+2611.14116 | November 2026 | Visual Similarity in Adult Word Extension and Artificial Word Learning
+2611.09373 | November 2026 | Calibrated Uncertainty Quantification on TDC ADMET: What Can Be Resolved Across 22 Datasets?
+2611.08904 | November 2026 | MotionCore: A Latent Neural Simulator for Video Generation with Rigid-Body Dynamics
+2611.04571 | November 2026 | Ground-Wing: A Parametric 3D Wing-in-Ground-Effect Dataset for Benchmarking Neural Surrogate Models
+2610.41835 | October 2026 | ReuScope: Auditing Data Reuse and Evaluation Sensitivity in Capsule Vision 2024
+2610.41111 | October 2026 | An Empirical Study on Learning Rooftop Solar Potential from Satellite Imagery Directly Without Explicit Geometry
+2610.36673 | October 2026 | Atom as an Agent: Emergent Order by Collective Predictive Coding
+2610.33014 | October 2026 | The Social World Model Evaluation Gap
+2610.31683 | October 2026 | Training language models on first-person reactions can instil the beliefs behind them
+2610.29172 | October 2026 | Conditional Flow Models Convert Epistemic Uncertainty into Apparent Aleatoric Variance
+2610.12847 | October 2026 | When Generative Models Act as Simulators
+2609.37024 | September 2026 | Language as the Interface: Foundation-Model Contrastive Learning Links Transcriptomes and Electrophysiology
+2609.35591 | September 2026 | Language Models Act on Hidden Valence
+2609.31996 | September 2026 | Can Circuit Alignment Predict OOD Generalization?
+2609.27917 | September 2026 | When Does Reallocating a Sampling Budget Pay? Instance-wise Allocation for Neural Routing Solvers
+2609.24352 | September 2026 | Few-Shot Demonstrations Elicit the Use of In-Context World Representations in LLMs
+2609.09788 | September 2026 | Fairness Auditing After Model Updating: Reliability of Paired Disparity Comparisons
+2609.06912 | September 2026 | From Synthetic Priors to Model Behavior: Structural Coverage in Tabular Foundation Models
+2609.02448 | September 2026 | Adapting a Foundation Model for Lunar Surface Height Estimation
+2608.27821 | August 2026 | How do features act in an individual prediction? Separating standalone and interaction effects with a case-based taxonomy
+2608.24104 | August 2026 | qshap: Fast Shapley Decomposition of $R^2$ for Gradient-Boosted Trees
+2608.14613 | August 2026 | Do LLM Agents Negotiate Rationally? A Mechanism-Design Framework for Verifiable Multi-Agent Interaction over A2A/MCP
+2608.10535 | August 2026 | Multi Interests for Joint Search-Recommendation Modeling
+2608.03921 | August 2026 | The Transformer Revolution, Part 1: Dynamic Processing through Output-Weight Interconnections
+2608.00608 | August 2026 | From field-scale to large-scale spectral libraries: Tabular foundation models in soil spectroscopy
+2608.00437 | August 2026 | Distilling Reasoning Traces into Advisory Prompts for Software Engineering Tasks
+2606.27510 | June 2026 | The Curse of Multiple Mediators: Hidden Interaction Effects in Activation Patching
+2606.07700 | June 2026 | EssentialGIN: a new approach for gene essentiality prediction based on graph isomorphism neural networks
+2605.10850 | May 2026 | Verification Mirage: Mapping and Repairing the Reliability Boundary of Self-Verification in Medical VQA
+2605.05951 | May 2026 | HaM-World: Soft-Hamiltonian World Models with Selective Memory for Planning
+2604.09244 | April 2026 | 2D or 3D? Rethinking Token Pruning in 3D VLAs with Cross-Modal Correlation Awareness
+2604.08015 | April 2026 | Component-Adaptive and Lesion-Level Supervision for Improved Small Structure Segmentation in Brain MRI
+2604.07126 | April 2026 | RankFormer: A Propose-then-Select Transformer for Multi-Agent Multimodal Trajectory Prediction
+2604.00533 | April 2026 | Biologically Inspired Coordination of Parameter Selection and Update Strength for Language Model Adaptation
+2512.23889 | December 2025 | How Large Language Models Misrepresent American Climate Opinions
+2511.05963 | November 2025 | Next-Latent Prediction Transformers Learn Compact World Models
+2508.03471 | August 2025 | Learned Adaptive Indexing with Updatable Learned Index
+2503.07425 | March 2025 | Collision Risk Estimation via Loss Prediction in End-to-End Autonomous Driving
+2501.10533 | January 2025 | A Unified Comparative Study with Generalized Conformity Scores for Multi-Output Conformal Regression
+2210.01293 | October 2022 | ThinkSum: Probabilistic reasoning over sets using large language models
+=== y5 200 ['self-report*'] total 0
+=== y6 200 ['calibrat*', 'own', 'accuracy'] total 0

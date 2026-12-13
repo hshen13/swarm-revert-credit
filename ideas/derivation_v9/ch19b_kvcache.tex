@@ -1,0 +1,99 @@
+\chapter{KV cache：能共享什么，更新时怎么共享}\label{ch:kvcache}
+
+\begin{essence}
+一次更新回放的 token 里 $93\%$ 是提示。把这次更新的全部序列排成前缀树，token 数是原来的 $1/3.51$，损失和梯度不变。
+
+适配器只作用在输出位置时，提示的键值与适配器无关，反传只经过输出 token。
+
+运行时的前缀缓存按 $528$ 个 token 的整块复用，分工之后每个 reader 的提示比一块短，命中 $7\%$。
+\end{essence}
+
+\section{三种共享}
+
+两条序列能共享的是它们的公共前缀。swarm 的序列之间有三种（事实~\ref{fact:prompt}）：
+
+\begin{center}
+\begin{tabular}{p{0.40\textwidth}p{0.22\textwidth}p{0.26\textwidth}}
+\toprule
+哪两条序列 & 公共前缀 & 占提示的比例 \\
+\midrule
+同一次 rollout 的两个 reader & 系统提示和题目 & $46/257=0.18$ \\
+同一个 reader 的相邻两波 & 直到上一波的黑板 & $0.68$ \\
+同一道题两次 rollout 里的同一个 reader，第一波 & 整条提示 & $1.00$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+分工就是各 reader 读不同的证据，所以 agent 之间能共享的最少。后两种共享在运行时几乎没有兑现：缓存只复用从开头起完整的块，而提示比一块短。宽度越大，每个 reader 的证据越短。把块调小、把同题的几次 rollout 错开提交，是引擎的设置，这里不展开。生成只占一次更新的五分之一（第~\ref{ch:budget}~章），占大头的是回放。
+
+\section{回放的前缀树}
+
+一次更新要对一批（观测，输出）对计算
+\begin{equation}\label{eq:kv:loss}
+\mathcal{L}(\theta)=-\sum_i \xi_i\log\pol(a_i\mid o_i),
+\end{equation}
+$\xi_i$ 是第 $i$ 条输出的系数（算法~\ref{alg:update} 里，采样的输出是 $u_i-\kappa_h/N_h$，构造的输出是 $u_i$）。把每条序列 $o_i a_i$ 看成从根出发的一条路径，全体序列合成一棵前缀树 $\mathcal{T}$：两条序列共用它们公共前缀上的结点。
+
+\begin{theorem}[前缀树上的回放与逐条回放相同]\label{thm:tree}
+设网络是因果的，前向是确定的（不用随机失活）：位置 $t$ 的各层状态只依赖位置 $1,\dots,t$ 的 token 和它们的位置编号。在 $\mathcal{T}$ 上做一次前向：每个结点只对自己和自己的祖先做注意力，位置编号取结点的深度。则
+\begin{enumerate}[label=(\roman*)]
+\item 每个结点的各层状态，等于经过它的任何一条序列逐条计算时在该位置的状态；
+\item 由此算出的 $\mathcal{L}(\theta)$ 与逐条计算的是 $\theta$ 的同一个函数，所以 $\nabla_\theta\mathcal{L}$ 相同；
+\item 按 token 计的运算（投影、前馈层）的次数是 $|\mathcal{T}|$，逐条计算是 $\sum_i|o_ia_i|$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) 对层数归纳。第 $0$ 层的状态是 token 嵌入加位置编码，只依赖结点的 token 和深度。设第 $k$ 层成立。结点 $v$ 第 $k+1$ 层的状态是它自己和祖先的第 $k$ 层状态的函数，这个集合和各自的深度，与任何一条经过 $v$ 的序列里“位置不超过 $v$”的 token 一致。(ii) 式~\eqref{eq:kv:loss} 的每一项是某条路径上输出位置的对数概率，由 (i) 两种算法给出同一个函数。共用的结点在反传时收到各分支传回的伴随量之和。(iii) 每个结点只算一次。
+\end{proof}
+
+第 (iii) 条不含注意力。把树摊平成一条序列再加掩码，注意力的代价是 $|\mathcal{T}|^2$ 量级；要让每个结点的注意力代价等于它的深度，需要沿分支复用键值的实现。在一个两层的小网络上核对：$6$ 条序列共 $42$ 个 token，前缀树 $19$ 个结点，损失和方向导数的差不超过 $2\times10^{-10}$\chk{S23}。
+
+事实~\ref{fact:replay} 的倍数由两步得到：每次 rollout 排一棵树是 $1/1.82$（同一个 reader 的前后两波共用前缀，$16$ 个 reader 共用 $46$ 个 token）；每道题的 $4$ 次 rollout 合成一棵再到 $1/3.51$（第一波的提示只算一次）。
+
+这不是新做法。一条提示配多条输出的情形，Prefix Grouper（arXiv:2506.05433）、DualKV（arXiv:2605.15422）、PrefixFlow（arXiv:2606.01143）各自给了实现和等价性的论证；树形的情形有 Tree Training（arXiv:2511.00413）和 AReaL-DTA（arXiv:2602.00482）；多 agent 的情形有 Octopus（arXiv:2611.06956）。这里需要的是树形的一类：同一条提示下有几条输出，输出之后又接着不同的黑板。
+
+\section{适配器只作用在输出位置}
+
+普通的适配器改变每个位置的计算，提示位置的键值随 $\theta$ 变。前缀树上的反传仍要经过提示部分，每次更新之后缓存的键值全部作废。
+
+\begin{definition}[只作用在输出位置的适配器]\label{def:gate}
+序列的每个位置标为“提示”或“输出”。提示位置用基座权重计算；输出位置用基座权重加适配器计算。输出位置对提示位置做注意力时，读的是基座权重算出的键值。
+\end{definition}
+
+Activated LoRA（arXiv:2504.12397）在推理上提出了这种适配器：激活点之前的键值与基座完全相同。ICaRus（arXiv:2603.13281）让所有位置的键值都由基座算。
+
+\begin{proposition}[梯度只经过输出位置]\label{prop:gate}
+在定义~\ref{def:gate} 的策略类里：
+\begin{enumerate}[label=(\roman*)]
+\item 提示位置各层的键值不依赖 $\theta$；
+\item $\nabla_\theta\log\pol(a\mid o)$ 的反传只经过输出位置，提示部分是一次不存中间量的前向；
+\item 一条提示的键值在每次更新之后仍然有效，并且与任何用基座权重读同一条提示的调用相同；
+\item 这是该策略类里的精确策略梯度，采样和回放用的是同一个策略。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 由因果性，提示位置的状态只依赖提示位置的计算，它们不含 $\theta$\chk{S24}。(ii) $\log\pol(a\mid o)$ 通过提示键值对 $\theta$ 的偏导由 (i) 为零，剩下的路径都在输出位置。(iii) 由 (i)。(iv) 定义里采样和回放的计算相同。
+\end{proof}
+
+与定理~\ref{thm:tree} 合用时，结点的“提示/输出”标记是结点身份的一部分。两种做法各省多少秒，见第~\ref{ch:budget}~章的表。
+
+代价是策略类变小了：适配器不能改变证据怎么被读进去，只能改变读完之后怎么写。Activated LoRA 报告有时需要更大的秩，ICaRus 报告每个输出 token 的计算约为两倍。在这个任务上容量够不够，没有测过。检索范围内没有找到用这种适配器来省强化学习反传的工作。
+
+黑板上的卡片是采样出来的文本，不论用哪种适配器，reader 的损失都传不回写卡的那个 agent 的计算。Octopus 让读者直接读写者的键值，才多出这条路径，代价是反传要经过写者。只作用在输出位置的适配器去掉的是 reader 自己读提示时对 $\theta$ 的依赖。
+
+普通适配器加上“把提示的键值当常数”不属于命题~\ref{prop:gate}：它丢掉了经过提示的那条路径，是另一个估计量。小网络上它与精确梯度的夹角余弦是 $0.60$ 到 $0.74$\chk{S24}，只是示意。
+
+\section{提示里先放什么}
+
+\begin{proposition}[证据在前还是黑板在前]\label{prop:order}
+设每个 reader 的证据长 $S$，一波新增的黑板内容长 $\Delta$，指令长 $I$，宽度 $K$。后一波在前缀树上新增的结点数：
+\[
+\text{证据在前：}\ K(\Delta+I),\qquad \text{黑板在前：}\ \Delta+K(S+I).
+\]
+证据在前更少，当且仅当 $(K-1)\Delta<KS$。
+\end{proposition}
+\begin{proof}
+证据在前时，每个 reader 的提示到上一波黑板为止不变，新增的是 $\Delta$ 和指令。黑板在前时，题目和黑板是 $K$ 个 reader 的公共前缀，新增的 $\Delta$ 只算一次，其后的证据和指令各算一次\chk{S25}。
+\end{proof}
+
+这是回放的账；运行时的缓存还受块粒度限制。现在是证据在前。宽度加大而总证据不变时 $S$ 变小，不等式会反过来。黑板在前、适配器又只作用在输出位置时，回答者和所有 reader 共用题目和黑板的键值。

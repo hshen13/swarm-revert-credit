@@ -1,0 +1,3 @@
+S-s2 completed update 7. A CUDA error interrupted update 8 during alias scoring, and the training-forward fallback exceeded A60’s 0.001-nat tolerance.
+
+Link 5 is running from the saved update-8 rollouts. The eager scorer now preserves completed submissions and retries unfinished aliases in smaller batches. All 14 targeted CPU tests passed. [Job log](/workspace/arr_swarm/logs/a25_e4_S-s2_link5.log) · [State](/workspace/arr_swarm/STATE.md)

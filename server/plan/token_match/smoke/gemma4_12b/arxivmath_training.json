@@ -1,0 +1,12 @@
+{
+  "model": "gemma4_12b",
+  "dataset": "arxivmath_training",
+  "provisional": true,
+  "problems": 8,
+  "mean_i0_tokens": 955.5,
+  "mean_i5_tokens": 9323.75,
+  "i0_completion_cap": 8192,
+  "samples": 10,
+  "i0_source": "results/smoke/inference/gemma4_12b/qualified/arxivmath_training_I0.json",
+  "i5_source": "results/smoke/inference/gemma4_12b/qualified/arxivmath_training_I5.json"
+}

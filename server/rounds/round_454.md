@@ -1,0 +1,1 @@
+Qwen3.8 CCPO completed update 2 with eight optimizer steps. Update 3’s rollouts and advantages were saved before replay timed out. The detached job will resume replay once GPU memory use stays below 2 GiB for three checks. Another workspace currently holds 2,876 MiB. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

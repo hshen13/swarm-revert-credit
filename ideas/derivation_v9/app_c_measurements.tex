@@ -1,0 +1,51 @@
+\chapter{只读测量的输出}\label{app:meas}
+
+正文里“测量 A$n$”指下面各脚本输出的第 A$n$ 节。全部测量在服务器的 CPU 上进行，只读已保存的运行记录和原始数据，不调用模型，只打印汇总数字。逐跳标注只用来度量，任何记功规则和构造目标都不读它。
+
+\begin{center}
+\begin{tabular}{p{0.34\textwidth}p{0.58\textwidth}}
+\toprule
+脚本 & 内容 \\
+\midrule
+\texttt{a2\_diagnosis.py}，\texttt{a2\_chain\_check.py} & A0：差分记功按卡片内容的分布；答对率按黑板上有哪些事实的分布 \\
+\texttt{relay\_anchors.py} & A1--A8：$J=p_Hs$；各跳的首波与重试；对手卡片；计时；从答案倒推的验证；键的匹配；跳与跳之间的相关 \\
+\texttt{swarm\_rl\_anchors2.py} & A9--A12：首波输出长度；同题四次 rollout 的相关与拼接；机检丢掉了什么；跨宽度拼接 \\
+\texttt{swarm\_rl\_anchors3.py} & A13--A14：组基线能看到什么；只用标准答案能构造出什么 \\
+\texttt{kv\_concurrency\_anchors.py} & A15--A19：提示结构与前缀缓存；一次更新的前缀树；并发下的边际时间；重复卡片；训练采样时的并发 \\
+\texttt{kv\_concurrency\_anchors2.py} & A20--A22：被丢弃的波；哪些 token 花时间；一波时间的两项拟合 \\
+\texttt{kv\_concurrency\_anchors3.py} & A23--A25：解码时的 token 速度；每题时间的组成；每题写出的 token 数 \\
+\texttt{relay\_anchors2.py}，\texttt{relay\_anchors3.py} & A26--A29：反推上一跳的值；多次采样是否一致 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+数据范围：开发集第 51 至 100 题共 50 题，\qwen{} 在宽度 2、4、8、16 下各一次 rollout，\gemma{} 在宽度 4、16 下各一次；训练集 32 题，\qwen{}，宽度 16，未训练的适配器，每题 4 次 rollout；原始训练数据前 5000 道可回答的两跳题。脚本在 \texttt{derivation\_checks/server\_analysis/}。
+
+\section{A0}
+\lstinputlisting{data/anchors0.txt}
+
+\section{A1--A8}
+\lstinputlisting{data/anchors1.txt}
+
+\section{A9--A12}
+\lstinputlisting{data/anchors2.txt}
+
+\section{A13--A14}
+\lstinputlisting{data/anchors3.txt}
+
+\section{A15--A19}
+\lstinputlisting{data/anchors4.txt}
+
+\section{A20--A22}
+\lstinputlisting{data/anchors5.txt}
+
+\section{A23--A25}
+\lstinputlisting{data/anchors6.txt}
+
+\section{A30}
+脚本 \texttt{speed\_anchors.py}：一波和一次回答者调用各花在哪里，卡片由什么组成，运行怎么结束。
+\lstinputlisting{data/anchors8.txt}
+
+\section{A26--A29}
+脚本 \texttt{relay\_anchors2.py} 和 \texttt{relay\_anchors3.py}：从标准答案反推上一跳的值（训练集可回答的两跳、三跳、四跳题）；同样的规则用在已保存的卡片上；多次采样是否一致与对错的关系（单个 agent 的最终答案；reader 的卡片）。
+\lstinputlisting{data/anchors7.txt}

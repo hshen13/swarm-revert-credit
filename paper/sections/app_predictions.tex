@@ -1,0 +1,68 @@
+% Appendix B. Every sealed prediction and its outcome. Sources: TRAIN_A13_REPORT.md (Amendments 21-24 tables),
+% amend/A22_S_U8_REVISED_PREDICTIONS.md, amend/A24_REVISED_PREDICTIONS_BASELINE_LAW.md scored with
+% amend/claude_a24_vchecks.py (BL-SHARP, 2026-12-02 12:45Z), DERIVATION_v17 sections 6-7.
+\section{Sealed Predictions}
+\label{app:predictions}
+
+Each set was written before the runs it concerns, with ranges and a timestamp, to a read-only file.
+Tables~\ref{tab:pred-train} and~\ref{tab:pred-train2} list the predictions about training outcomes and
+Table~\ref{tab:pred-mech} the controlled
+tests on fixed batches. A prediction counts as held only if the observed value lies in the sealed range; n/a marks a
+prediction whose run stopped before the updates or evaluation it needs.
+
+The last set concerns the part of a rule's credit that differs between outputs of the same rollout. For each update,
+take the credit of each exact span written by a wave-1 holder minus the mean credit of the holder outputs of its
+rollout, average, and divide by the RMS credit of all reader outputs of the update; $R_{\mathrm{w}}$ is the mean over
+updates before the last. A credit shared by every output of a rollout has $R_{\mathrm{w}}=0$. The share change is the
+mean exact share over the later updates minus the share at update 1. W4 to W6 sum the per-update values up to update
+$k$ into $C_k$ and predict the log-odds change of the exact share from update 1 to update $k$ as $0.64\,C_k$, with the
+slope fitted on the runs already finished.
+
+Sixteen predictions about training outcomes missed. Four carried MAGRPO's response on one batch forward over updates;
+the sign of its credit changes from batch to batch, so one batch does not predict the next. Four came from a
+distraction law, sealed before the final evaluation of revert credit, that ignored how much less distracted the
+answerer becomes when it is trained with the same score. Eight concern the credit of single baselines: how many updates
+gave exact spans a positive sum (CCPO, MaxRL); where SHARP's credit came from, and its exact-span share, which ended
+0.002 below the predicted range; whether the sign of MAPPO's mean credit follows the change in batch EM, which it did
+in 2 of 7 updates; how far COSAC's share rose, which W2 does not tie to an update count, so the three updates COSAC ran
+are scored against a range sized for a full run; whether AT-GRPO gives every output of a rollout the same credit, which it does not, since it standardizes credit
+among four alternatives drawn for the same agent and turn; and the slope of LEAD-RL's own log-odds fit, which came out
+negative because its share fell slightly while its within-rollout credit stayed small and positive. The log-odds law
+itself held for both AT-GRPO and LEAD-RL, with mean residuals of $-0.03$ and $-0.17$.
+
+Eleven further predictions were sealed after the main runs and before the held-out evaluation, the wave-1 readouts
+and the rescore audit (Table~\ref{tab:pred-review}). G1 and G2 follow from Equation~\ref{eq:em} with each swarm's
+$q_L$ and $q_{\neg L}$ held at their full-run values; the others are judgments. Nine held. The woken-holder exact
+share of revert credit on the held-out set came out 0.009 below its bound, and removing a card re-admits a
+suppressed duplicate for 13\% of posted cards rather than the judged 5\%.
+
+Five predictions were sealed before the runs of Table~\ref{tab:2x2} (X1 to X5); two held. X1 and X3 bounded the
+change in wave-1 exact share of the development questions under group credit with $\ssync$, where the within-rollout
+credit is zero, and under revert credit with the ungated score, which pays sentences. Both shares rose further than
+the bounds allowed, by 0.10 and 0.13. Shared credit still favors exact spans when rollouts with exact spans score
+higher, and the ungated score pays an exact span as well as a sentence. The second run of revert credit wrote the exact
+span in 5 of 21 woken holders on the development questions, below the sealed 0.30, and in 0.30 of them on the held-out
+set.
+
+Table~\ref{tab:pred-late} lists the later sets. Four predictions were sealed before the held-out evaluation of the
+remaining baselines (Z1 to Z4); two held. MAPPO
+scored 0.267, below the sealed range, and the woken holders of MAPPO and AT-GRPO wrote the exact span in 16 of 84 and
+13 of 97 cases, above the bound of 0.10 set from their development rates of at most 2 in 17. The four predictions
+sealed before the added seeds of revert credit, CCPO and SHARP (Z5 to Z8) all held. Of the four sealed before
+HotpotQA training (Z9 to Z12), the two about the relay and the untrained swarm held. The two about EM assumed, as on
+MuSiQue, that the relay carries part of the gain; on HotpotQA later waves add at most 0.02 EM under every swarm, so
+revert credit's gain over the untrained swarm came out at $+0.047$ [$-0.003$, $+0.097$] and SHARP scored highest,
+0.520 against 0.500. Of the three sealed before training on Qwen3.8-27B (Z13 to Z15), the two about EM held;
+CCPO's woken holders wrote the exact span in 0.166 of cases, above the bound of 0.12 carried over from Qwen3.5-9B.
+
+Twelve predictions were sealed before card-only removal, two more seeds of group credit, one-wave training and a
+second rerun audit (Y1 to Y12); seven held. Y3 concerns the holders of the intermediate hops, whose cards can wake the next reader: we
+expected removing the whole cone to raise their exact-span share at least 0.05 above card-only removal, since only the
+cone charges a card for the readers it wakes. The difference came out 0.016, as the cone exceeds the card for only 288
+of 4,592 training cards. Group credit's third seed scored 0.317, below the sealed range, and the woken holders of its
+second seed wrote the exact span in 0.265 of cases, above the bound of 0.20. Y9 expected a swarm trained with one
+wave to fail on woken calls, which its training never contains; run with all waves, its woken holders wrote the exact
+span in 0.243 of cases, so the habit learned in wave 1 carries over. Y10 and Y11 expected rescored credit to track
+reruns more closely than it did: sign agreement 0.793 and Spearman 0.674 against bounds of 0.85 and 0.70, and a
+gradient cosine of 0.369 against 0.80.
+

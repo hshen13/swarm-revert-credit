@@ -1,0 +1,3 @@
+Updated the [pilot report](/workspace/arr_swarm/PILOT_REPORT.md) and verified all 85 input hashes. On 600 SmallMath problems, Qwen scored 55.8% exact match with one sample and 62.2% with the token-matched vote. The checker recorded zero failures across 3,000 answers. On HMMT26, the I5 swarm scored 12/25 (48.0%).
+
+Pilot part 16 is running and has saved its first SmallMath swarm batch. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

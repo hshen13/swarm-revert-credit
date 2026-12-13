@@ -1,0 +1,105 @@
+% Section 3: the derived method. Proofs in Appendix A.
+\subsection{A relay with checked interfaces}
+\label{sec:relay}
+A reader writes one span, the value: the new entity its share contributes, or \texttt{NONE}. Everything else is
+filled in by the machine. It finds the first sentence of the reader's own share that contains the value, takes the
+title of that sentence's paragraph as the key, and posts the card when such a sentence exists, the value differs from
+the key, and the pair is not yet on the board. The reader writes only what the machine cannot decide for it. Let
+$z_i=g(a_i)$ be the checked content of output $i$: nothing if it was not posted, otherwise the key, the value and the
+located sentence. The board shows each posted card as its key, its value and that
+sentence verbatim, and nothing else a reader wrote. A run also stops after a wave that posts nothing new.
+
+This interface makes one assumption true by construction: given the history before output $i$, everything that happens
+after it depends on $a_i$ only through $z_i$. Let $U_i=\mathbb{E}[Y\mid\mathcal{H}_{<i},a_i]$ be the value of output $i$.
+
+\begin{theorem}[Local credit]\label{thm:relay}
+Under the interface assumption $U_i=\bar U(\mathcal{H}_{<i},z_i)$, and the contribution of output $i$ to
+$\nabla_\theta J$ is
+\begin{equation}\label{eq:local}
+\sum_{z\neq\varnothing}\bigl(\bar U(z)-\bar U(\varnothing)\bigr)\,\nabla_\theta\Pr(z_i=z\mid o_i).
+\end{equation}
+\end{theorem}
+The sum has no other agent's output in it. An earlier card changes which state a later reader faces, and that effect is
+already inside the earlier card's own $\bar U$; it needs no share of the later reader's outcome. The right content of a
+role is unique, so its term is $\Delta^{+}\nabla_\theta\Pr(\text{right})$ with $\Delta^{+}=\bar U(\text{right})-\bar
+U(\varnothing)$. Wrong contents are not alike: a right key with a wrong value misleads the next reader, an unrelated card
+only competes for the answerer's choice. Each wrong content $z$ has its own cost $\Delta^{-}(z)$. If the board showed
+the free text of a card, outputs with the same checked content could differ in value, and Equation~\ref{eq:local} would
+gain a term bounded by the spread of downstream success among right cards (Appendix~\ref{app:proofs}).
+
+\subsection{Objective and credit}
+Equation~\ref{eq:product} asks each role to raise $\log p_h$. The estimate we use is a role-normalised weighted
+likelihood. For role $h$ let $S_h$ be its $N_h$ sampled outputs, $\tilde S_h$ the outputs constructed for it (below), and
+$c_i$ the probability that output $i$ is right for its role given everything observed in training:
+\begin{equation}\label{eq:loss}
+\mathcal{L}(\theta')=-\sum_h\Bigl[\sum_{i\in S_h\cup\tilde S_h}u_i\log\pi_{\theta'}(a_i\mid o_i)
+-\frac{\kappa_h}{N_h}\sum_{i\in S_h}\log\pi_{\theta'}(a_i\mid o_i)\Bigr],
+\end{equation}
+with $u_i=c_i/\sum_{j}c_j$ inside the role and $\kappa_h$ the share of sampled positives. At $\theta'=\theta$ its gradient
+is the policy gradient with credit $(c_i-\hat p_h)/\hat p_h$, which converges to $\nabla_\theta\log p_h$
+(Appendix~\ref{app:proofs}). The credit is the posterior of the role's own correctness, not the team outcome. Two bounds
+say why. Any function of $Y$ explains at most $\mathrm{odds}(J)/\mathrm{odds}(p_h)$ of the variance of $t_h$, which falls
+as roles are added. And with intraclass correlation $\rho$ between rollouts of one task, a group baseline can use at most
+a share $1-\rho$ of the variance.
+
+\subsection{Evidence for the posterior, and the run-time gate}
+\label{sec:evidence}
+\paragraph{Construction.} The reader whose share holds the gold answer can be given a target card built from it: the
+sentence of its share that contains $a^\star$, the answer span as value. On MuSiQue training questions the last hop's
+paragraph contains the answer in \pending{0.97--0.99} of questions, and the target is unique in \pending{0.63--0.73}.
+\paragraph{Verification along the chain.} A card whose value matches $a^\star$ is right. Going back one step, a card of
+another reader is right when the paragraph of its sentence contains the value of a verified card, and a reader whose
+share holds that value but posted a different value from that paragraph is wrong. Each step needs only the checked
+content, so verification walks back along the chain as far as the chain was posted.
+\paragraph{A calibrated critic.} The remaining outputs get $c(\phi)$, a logistic model on features the machine computes at
+run time (check passed, key found in the question or on the board, wave, length), fitted on verified outputs. Only
+outputs whose verifying card was written without them on the board enter the fit; otherwise reading a right card would
+make it easier to verify, and the critic would be biased.
+\paragraph{One rubric for training and running.} Posting a card with posterior $c$ changes the expected outcome by
+$c\,\Delta^{+}-(1-c)\,\Delta^{-}$, so a card should be posted only if
+\begin{equation}\label{eq:gate}
+c(\phi)>c^{\star}=\frac{\Delta^{-}}{\Delta^{+}+\Delta^{-}}.
+\end{equation}
+The same $c(\phi)$ is the training credit of an unverified output, and its threshold uses the same $\Delta^{\pm}$ as the
+credit of Theorem~\ref{thm:relay}. The rubric that scores outputs in training and the rule that admits them at run time
+are the same quantity.
+
+\subsection{Training on one GPU}
+\label{sec:onegpu}
+\paragraph{Time.} The decoding time of a wave fits $W\max_i\ell_i+\omega\sum_i\ell_i$ in output lengths $\ell_i$
+($W=$ \pending{10.9} ms and $\omega=$ \pending{0.88} ms for Qwen3.5-9B). Because outputs of a wave are independent
+(Equation~\ref{eq:wave}), the time an output adds,
+\begin{equation}\label{eq:timecredit}
+D_i=W\bigl(\ell_i-m_{-i}\bigr)^{+}+\omega\,\ell_i,
+\end{equation}
+with $m_{-i}$ the longest other sequence of the wave, is an unbiased credit for the gradient of the wave's time. A
+per-token penalty keeps only the second term.
+\paragraph{Replay.} An update spends \pending{71\%} of its time recomputing reader prompts, which are \pending{93\%} of
+the replayed tokens. Arranged as one prefix tree per task, the same batch has \pending{1/3.51} of the tokens and gives
+the same loss and gradient (Proposition~\ref{prop:tree}, Appendix~\ref{app:proofs}), as in prefix-sharing trainers for
+single prompts and for trees of agent turns~\citep{arx250605433,arx260601143,arx251100413}.
+\paragraph{Rollouts per task.} With $A$ the variance of the true gradient across tasks, $V$ the sampling variance within a
+task, $c_0$ the cost paid once per task (the shared prefix) and $c_1$ the cost per rollout, the variance at fixed cost is
+smallest at $G^\star=\sqrt{(V/A)(c_0/c_1)}$ for estimators that need no within-task comparison. Without prefix sharing
+$c_0=0$ and one rollout per task is best; the tree makes $c_0/c_1=$ \pending{0.74}.
+\paragraph{Discarded waves.} A wave cancelled by an early answer leaves outputs that cannot change $Y$: for outcome
+credit they are noise, for the role posterior they are ordinary samples.
+
+Algorithm~\ref{alg:update} collects the pieces.
+
+\begin{figure}[t]
+\small
+\hrule\vspace{0.4em}
+\refstepcounter{algo}\label{alg:update}\textbf{Algorithm \thealgo}\quad One update of \ours{}
+\vspace{0.3em}\hrule
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Run one rollout on each of $M$ tasks; on a share of them, start from a board holding a verified card of an
+earlier hop.
+\item Assign roles from evidence that excludes the reader's own outputs: the share holds $a^\star$ (last role), or the
+value of a verified card in a paragraph (the role before it).
+\item Set $c_i$: constructed targets 1; verified right 1; verified wrong 0; otherwise the critic $c(\phi_i)$.
+\item Take one step on Equation~\ref{eq:loss} over the prefix tree.
+\item Refit the critic on outputs verified by cards written without them; use it with Equation~\ref{eq:gate} at run time.
+\end{enumerate}
+\hrule
+\end{figure}

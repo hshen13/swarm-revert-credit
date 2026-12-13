@@ -1,0 +1,6 @@
+# BL-1GRPO (Amendment 24), recorded 2026-12-03 21:05Z: 8 updates, 64 optimizer steps, 1,751/14,400 GPU-lock s.
+# TRAIN_A13_REPORT.md: u4 EM 0.320 F1 0.410 0.542 s/q; u8 EM 0.320 [0.200, 0.460] F1 0.406 0.587 s/q.
+# No law-derived prediction (AMENDMENT_24 line 74).
+# amend/claude_paired_em.py (from results/), evaluation_8/ungated
+OURS vs GRPO1 EM: n=50 diff +0.180 [+0.020, +0.340] | OURS only right 13, GRPO1 only right 4
+OURS vs GRPO1 F1: n=50 diff +0.147 [-0.001, +0.297]

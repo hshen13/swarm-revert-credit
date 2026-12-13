@@ -1,0 +1,1 @@
+Amendment 31’s initial Qwen3.5-9B runs are staged. `repro_similar` still has GPU priority under A79. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

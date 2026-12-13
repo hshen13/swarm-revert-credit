@@ -1,0 +1,3 @@
+Qwen passed the Amendment 12 padding check before training. Across 64 sampled outputs, left-padded and independent replay differed by **0.012821 nats per token** on average, below the 0.020 threshold. The first attempt hit a model-loading conflict. Loading the trainer first resolved it, and the retry reused the saved rollouts. [TRAIN_A12_REPORT.md](/workspace/arr_swarm/TRAIN_A12_REPORT.md)
+
+Arm O’s first update is running. The detached chain will profile GT next and use both timings to set the equal update count. Pilot part 20, A6, and Gemma remain behind Qwen. All 53 CPU tests passed. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,23 @@
+A68 common-session timing (174.27 A800, /workspace/arr_swarm/results/a68/checkpoint_*/summary.json, read 2026-12-04 ~02:50Z).
+One session, fresh vLLM engine per checkpoint, random order (plan.json order_seed 1126538005527903712), 50 ungated dev tasks,
+task times exclude model loading and the per-block decode probe. 1,396 of 1,800 GPU-lock seconds used.
+EM/F1 stay as recorded; answers_changed = parsed answers that differ from the recorded evaluation.
+
+order checkpoint        mean_task_s  median_task_s  ttft_s   s_per_step  answers_changed  -> Table 1 s/question
+01    BL-1GRPO u8       0.42934      0.37663        0.28291  0.05746     3/50             0.43
+02    BL-DrMAS-r2 u8    1.45709      1.37171        0.41260  0.04016     6/50             1.46
+03    BL-LEAD-8 u8      1.63642      1.66009        0.41268  0.03374     4/50             1.64
+04    BL-SHARP u4       1.67732      1.64303        0.41217  0.03551     4/50             1.68
+05    D0' (a') untrained 1.08309     1.02944        0.36390  0.03969     0/50             1.08
+06    BL-MAGRPO-8 u8    1.69355      1.62817        0.40943  0.03791     8/50             1.69
+07    BL-MAPPO u8       1.30069      1.18469        0.41441  0.04588     3/50             1.30
+08    BL-COSAC          no completed ungated evaluation
+09    S u8 (ours)       1.36061      1.20831        0.41288  0.06623     1/50             1.36
+10    BL-C3-8           no completed ungated evaluation
+11    BL-CCPO u8        1.59462      1.56457        0.41159  0.03645     3/50             1.59
+12    BL-ATGRPO-8 u4    1.31823      1.21349        0.41489  0.04795     4/50             1.32
+13    BL-MaxRL u8       1.66123      1.58513        0.41287  0.03836     6/50             1.66
+
+Previous within-run values (replaced): GRPO 0.59, MAGRPO 1.72, CCPO 2.80, SHARP 3.39, MaxRL 2.61, Dr.MAS 2.06,
+MAPPO 1.32, AT-GRPO 1.36, LEAD-RL 1.66; untrained 1.08 and ours 1.36 unchanged.
+One-agent direct/default-thinking/long-thinking rows were not re-timed (SMOKE_V3_REPORT.md).

@@ -1,0 +1,3 @@
+Amendment 26 E5a is complete and [reported](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1254). Across 512 rollouts, the share with near-zero reader credit fell from 55.5% to 40.2%. Y1 and Y2 failed, and Y3–Y5 passed. Three board-scoring updates recovered from CUDA errors using eager vLLM retries.
+
+E5b is staged, and all 33 targeted CPU tests passed. Launch awaits the registered training predictions and a free GPU. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,274 @@
+\chapter{从标准答案倒推：擦除信道}\label{ch:erasure}
+
+\begin{essence}
+各角色并行行动、互不读对方的输出时，从标准答案倒推的验证信号是一条擦除信道：$\Rsq(S_h)=Q_h=\prod_{j>h}p_j$，最后一个角色 $Q_H=1$。
+只留“验证为对”一个比特时，$\Rsq=\odds(p_hQ_h)/\odds(p_h)$。
+现在的卡片格式只接上了四分之一到四成；卡片带键字段后的上限是 $0.91$ 到 $0.94$。
+\end{essence}
+
+本章处理正确输出算不出来、但已经写出的输出可以拿来验证的情形。验证只用标准答案 $\gold$ 和各条输出本身，逐跳标注不参与。
+
+\section{倒推验证的定义}
+
+下面的设定是理想化的，它与实际的差距在第~\ref{ch09:sec:data}~节量出。一道题有 $H$ 个角色，排成一条链。每条输出陈述一个事实，写成一对（键，值）：键是这条事实说的是谁，值是说了什么。角色 $h$ 的输出记作 $a_h$，它的值记作 $v(a_h)$；$h\ge 2$ 时它的键记作 $k(a_h)$。角色 $h$ 要回答的问题以角色 $h-1$ 的值为键，最后一个角色的值是最终答案的候选。
+
+\begin{assumption}[理想的链接]\label{ch09:assume:links}
+\begin{enumerate}
+\item 每个角色有唯一的正确的值 $v_h^{\star}$，且 $v_H^{\star}=\gold$。角色 $h$ 做对，即 $t_h=1$，当且仅当 $v(a_h)=v_h^{\star}$。
+\item 角色 $h\ge 2$ 做对时，它的键是前一个角色的正确的值：$t_h=1$ 推出 $k(a_h)=v_{h-1}^{\star}$。
+\item 值和键是否相等可以由机器准确判断。
+\item 每条输出属于哪个角色是已知的。
+\end{enumerate}
+\end{assumption}
+
+\begin{definition}[倒推验证]\label{ch09:def:verify}
+从后往前定义一列集合。$\mathcal{V}_H$ 是角色 $H$ 的输出里值等于 $\gold$ 的那些。对 $h=H-1,\dots,1$，$\mathcal{V}_h$ 是角色 $h$ 的输出里，值等于 $\mathcal{V}_{h+1}$ 中某条输出的键的那些。角色 $h$ 的一条输出 $a_h$ 的验证状态取三个值之一：
+\begin{itemize}
+\item 验证为对：$a_h\in\mathcal{V}_h$；
+\item 验证为错：$a_h\notin\mathcal{V}_h$，且 $\mathcal{V}_{h+1}$ 非空（$h=H$ 时这个条件自动成立）；
+\item 未知：$h<H$ 且 $\mathcal{V}_{h+1}$ 为空。
+\end{itemize}
+\end{definition}
+
+记 $E_h=\prod_{j>h}t_j$，即角色 $h$ 后面的各块是否都对。$h=H$ 时空乘积取 $1$。
+
+\begin{lemma}[验证状态等于一对比特]\label{ch09:lem:status}
+在假设~\ref{ch09:assume:links} 下，考虑一次 rollout，每个角色一条输出。则
+\[
+a_h\in\mathcal{V}_h \iff t_hE_h=1,\qquad \mathcal{V}_{h+1}\neq\emptyset \iff E_h=1\quad(h<H).
+\]
+于是角色 $h$ 的验证状态是 $(E_h,\,t_hE_h)$ 的一一函数：$(1,1)$ 是验证为对，$(1,0)$ 是验证为错，$(0,0)$ 是未知。
+\end{lemma}
+
+\begin{proof}
+对 $h$ 从 $H$ 往前归纳，证明 $a_h\in\mathcal{V}_h\iff t_hE_h=1$。$h=H$ 时，$a_H\in\mathcal{V}_H$ 即 $v(a_H)=\gold=v_H^{\star}$，由假设第 1 条这等价于 $t_H=1$，而 $E_H=1$。设结论对 $h+1$ 成立。若 $t_{h+1}E_{h+1}=1$，则 $\mathcal{V}_{h+1}=\{a_{h+1}\}$，且由假设第 2 条 $k(a_{h+1})=v_h^{\star}$，所以 $a_h\in\mathcal{V}_h$ 等价于 $t_h=1$。若 $t_{h+1}E_{h+1}=0$，则 $\mathcal{V}_{h+1}$ 和 $\mathcal{V}_h$ 都为空。因为 $E_h=t_{h+1}E_{h+1}$，两种情形合起来就是 $a_h\in\mathcal{V}_h\iff t_hE_h=1$。同一步也给出 $\mathcal{V}_{h+1}\neq\emptyset\iff t_{h+1}E_{h+1}=1\iff E_h=1$。三种状态与 $(E_h,t_hE_h)$ 的对应由定义~\ref{ch09:def:verify} 读出。
+\end{proof}
+
+\section{擦除信道}
+
+\begin{theorem}[验证信号是一条擦除信道]\label{thm:erasure}
+设所有需要的角色在每个回合里都行动，各自用自己手里的键，不读别的角色在这一回合里的输出；各角色独立（假设~\ref{assume:indep}），$t_j\sim\Bern(p_j)$，$0<p_j<1$。角色 $h$ 的验证信号是 $S_h=(E_h,\,t_hE_h)$，其中 $E_h=\prod_{j>h}t_j$。则
+\begin{enumerate}
+\item $E_h$ 与 $t_h$ 独立，$\Prob(E_h=1)=Q_h$，$Q_h=\prod_{j>h}p_j$；
+\item 在 $E_h=1$ 上信号等于 $(1,t_h)$，$t_h$ 被完全揭示；在 $E_h=0$ 上信号恒为 $(0,0)$，与 $t_h$ 无关；
+\item $\E[t_h\mid S_h]=t_h$（当 $E_h=1$），$\E[t_h\mid S_h]=p_h$（当 $E_h=0$），并且
+\[
+\Rsq(S_h)=\frac{\Var(\E[t_h\mid S_h])}{\Var(t_h)}=Q_h .
+\]
+\end{enumerate}
+特别地，最后一个角色 $Q_H=1$，它的对错总是已知的。
+\end{theorem}
+
+\begin{proof}
+$E_h$ 只是 $t_{h+1},\dots,t_H$ 的函数，由独立性它与 $t_h$ 独立，且 $\Prob(E_h=1)=\prod_{j>h}p_j$。第 2 条是把 $E_h=1$ 和 $E_h=0$ 分别代入 $S_h$。对第 3 条，在 $\{E_h=1\}$ 上 $S_h$ 决定了 $t_h$；在 $\{E_h=0\}$ 上 $S_h$ 是常数，这个事件与 $t_h$ 独立，条件期望是 $p_h$。于是 $\E[t_h\mid S_h]-p_h = E_h\,(t_h-p_h)$，
+\[
+\Var(\E[t_h\mid S_h])=\E\big[E_h(t_h-p_h)^2\big]=\Prob(E_h=1)\,\E[(t_h-p_h)^2]=Q_h\,p_h(1-p_h).
+\]
+第一个等号用了 $E_h^2=E_h$，第二个用了独立性。除以 $\Var(t_h)=p_h(1-p_h)$。
+\end{proof}
+
+\begin{remark}[后面的角色读得到本角色的输出时]\label{ch09:rem:reads}
+定理只适用于后面的角色不读本角色输出的结构。如果后面的角色读得到本角色的输出（接力，或者后一个角色拿前一张卡片的值当键），本角色做对会让后面更容易对，$E_h$ 与 $t_h$ 不再独立。记
+\[
+q_1=\Prob(E_h=1\mid t_h=1),\qquad q_0=\Prob(E_h=1\mid t_h=0),\qquad u=1-p_hq_1-(1-p_h)q_0 ,
+\]
+$u$ 是“未知”出现的概率。这时
+\[
+\E[t_h\mid\text{未知}]=\frac{p_h(1-q_1)}{u},\qquad
+\Rsq(S_h)=(1-p_h)\,q_1+p_h\,q_0+\frac{p_h(1-p_h)(q_1-q_0)^2}{u}.
+\]
+推导：验证为对的概率是 $p_hq_1$，条件期望是 $1$；验证为错的概率是 $(1-p_h)q_0$，条件期望是 $0$；未知的概率是 $u$，其中 $t_h=1$ 的部分是 $p_h(1-q_1)$。于是
+\[
+\Var(\E[t_h\mid S_h])=p_hq_1(1-p_h)^2+(1-p_h)q_0\,p_h^2+u\Big(\frac{p_h(1-q_1)}{u}-p_h\Big)^2 ,
+\]
+最后一项等于 $p_h^2(1-p_h)^2(q_1-q_0)^2/u$，除以 $p_h(1-p_h)$ 即得。
+
+$q_0=q_1$ 时回到 $Q_h$。$q_0=0$ 是严格的接力，这时 $\Rsq=\odds(p_hq_1)/\odds(p_h)$，是命题~\ref{prop:binary} 的值（$Q_h$ 换成 $q_1$）。$q_1>q_0$ 时 $\E[t_h\mid\text{未知}]<p_h$：“未知”本身是这条输出做错的证据，信号不再是擦除信道。命题~\ref{prop:calib} 要求的“能否被验证与做没做对无关”这时也不成立，那里的 $r_1=q_1>r_0=q_0$。
+
+闭式与精确枚举的最大绝对差是 $8.9\times10^{-16}$\chk{S16}。$p_h=0.5$、$q_1=0.72$、$q_0=0.30$ 时 $\Rsq=0.600$，未知时做对的概率是 $0.286$。
+\end{remark}
+
+\begin{remark}[两端]\label{ch09:rem:ends}
+最后一个角色不经过擦除，这与事实~\ref{fact:a2fail} 一致：回答者对标准答案的对数概率之差，对带最终答案的卡片全部为正且很大，对其余卡片接近零。
+\end{remark}
+
+\begin{remark}[和结构的关系]\label{ch09:rem:structure}
+严格的接力里，角色 $h$ 只有在前面各块都对时才行动，一个回合里它既有行动又能被验证的概率是 $\prod_{j<h}p_j\cdot\prod_{j>h}p_j$（命题~\ref{prop:rates}）。“每个角色每个回合都行动”是一条设计要求，它去掉了前面那一半连乘。
+\end{remark}
+
+\begin{remark}[从题目往后推得不到验证]\label{ch09:rem:forward}
+一张键与题目实体相同的卡片，它的值对不对要等下一个角色的输出来核对。从题目往后推给的是“这张卡片与题目有关”的证据，属于第~\ref{ch:critic}~章的 rubric 特征。带标注的只有最终答案，能判对错的信息只沿着链从后往前传。
+\end{remark}
+
+\begin{remark}[不成链的题]\label{ch09:rem:tree}
+若依赖关系是一棵汇向最后一个角色的树，即每个角色的结果只被一个后继用到，角色 $h$ 的通过率是从 $h$ 通往最后一个角色的路径上 $h$ 之后各角色成功率的连乘，不在这条路径上的角色不进连乘；理由与引理~\ref{ch09:lem:status} 相同。使用中的 $50$ 道开发题按形状分是：两跳 $25$ 道，三跳成链 $15$ 道，四跳成链 $6$ 道，不成链的三跳和四跳共 $4$ 道\meas{A7}；这 $4$ 道的依赖图是否都是这种树，没有逐题核对。
+\end{remark}
+
+\section{只留一个比特会丢多少}
+
+要判一条输出为错，得先确认它确实是这个角色的输出，所以实际系统里“验证为错”比“验证为对”难得到。记只保留“验证为对”的比特为 $Z_h=t_hE_h$。
+
+\begin{proposition}[只有“验证为对”一个比特]\label{prop:binary}
+在定理~\ref{thm:erasure} 的条件下，
+\[
+\Rsq(Z_h)=\frac{Q_h(1-p_h)}{1-p_hQ_h}=\frac{\odds(p_hQ_h)}{\odds(p_h)} .
+\]
+$Q_h<1$ 时它严格小于 $Q_h$；$Q_h=1$ 时两者都等于 $1$。
+\end{proposition}
+
+\begin{proof}
+$Z_h=1$ 时 $t_h=1$，所以 $\E[t_h\mid Z_h=1]=1$。$\Prob(Z_h=1)=p_hQ_h$，于是
+\[
+\E[t_h\mid Z_h=0]=\frac{p_h(1-Q_h)}{1-p_hQ_h},\qquad
+\E[t_h\mid Z_h=0]-p_h=-\frac{p_hQ_h(1-p_h)}{1-p_hQ_h}.
+\]
+因此
+\[
+\Var(\E[t_h\mid Z_h])=p_hQ_h(1-p_h)^2+(1-p_hQ_h)\frac{p_h^2Q_h^2(1-p_h)^2}{(1-p_hQ_h)^2}
+=\frac{p_hQ_h(1-p_h)^2}{1-p_hQ_h}.
+\]
+除以 $p_h(1-p_h)$ 得 $Q_h(1-p_h)/(1-p_hQ_h)$，它等于 $\frac{p_hQ_h}{1-p_hQ_h}\cdot\frac{1-p_h}{p_h}=\odds(p_hQ_h)/\odds(p_h)$。最后，$Q_h(1-p_h)/(1-p_hQ_h)<Q_h$ 等价于 $1-p_h<1-p_hQ_h$，即 $Q_h<1$。
+\end{proof}
+
+丢掉的部分来自 $Z_h=0$ 把“验证为错”和“未知”混在一起。
+
+\begin{corollary}[三种信号的次序]\label{ch09:cor:order}
+设 $\Prob(Y=1\mid t_1,\dots,t_H)=s\prod_{j}t_j$，$J=s\prod_jp_j$。则对每个角色 $h$，
+\[
+\frac{\odds(J)}{\odds(p_h)}\;\le\;\frac{\odds(p_hQ_h)}{\odds(p_h)}\;\le\;Q_h ,
+\]
+三项依次是团队结果、“验证为对”一个比特、三值验证信号的 $\Rsq$。第一个不等号取等当且仅当 $s=1$ 且 $h$ 前面没有别的角色。
+\end{corollary}
+
+\begin{proof}
+左端是定理~\ref{thm:ceiling} 的结论。$J=s\cdot\prod_{j<h}p_j\cdot p_hQ_h\le p_hQ_h$，而 $\odds$ 在 $(0,1)$ 上严格增，所以第一个不等号成立，取等当且仅当 $s\prod_{j<h}p_j=1$。第二个不等号是命题~\ref{prop:binary}。
+\end{proof}
+
+三个闭式与精确枚举逐项比对，最大绝对差不超过 $1.2\times10^{-15}$\chk{S3}。四个角色、成功率都是 $0.50$、$s=0.6$ 时的枚举值：
+\begin{center}\small
+\begin{tabular}{c|ccc}
+\toprule
+$h$ & 团队结果 & 验证为对一个比特 & 三值验证信号 \\
+\midrule
+1 & 0.0390 & 0.0667 & 0.1250 \\
+2 & 0.0390 & 0.1429 & 0.2500 \\
+3 & 0.0390 & 0.3333 & 0.5000 \\
+4 & 0.0390 & 1.0000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{一个角色的梯度估计要多少回合}
+
+取角色 $h$ 的对数几率坐标 $\vartheta_h$，$p_h=1/(1+e^{-\vartheta_h})$。这时该角色的得分函数是 $t_h-p_h$，$\partial p_h/\partial\vartheta_h=p_h(1-p_h)$，$\partial J/\partial\vartheta_h=J(1-p_h)$。对一个单回合估计量 $g$，记 $n(g)=\Var(g)/(\E g)^2$：$n$ 个独立回合的平均值的均值与标准差之比在 $n=n(g)$ 时等于 $1$。$n(g)$ 对 $g$ 乘常数不变。
+
+\begin{proposition}[三种功劳的回合数]\label{prop:snr}
+设定同定理~\ref{thm:erasure}，$\Prob(Y=1\mid t)=s\prod_jt_j$，$J=s\prod_jp_j$。考虑三个单回合估计量
+\[
+g^{\mathrm{out}}=(Y-J)(t_h-p_h),\qquad g^{\mathrm{ver}}=E_h\,(t_h-p_h)^2,\qquad g^{\mathrm{loc}}=(t_h-p_h)^2 .
+\]
+它们分别对应团队结果减基线、三值验证信号（验证为对记 $1-p_h$，验证为错记 $-p_h$，未知记 $0$）、本角色对错已知这三种功劳，各乘以得分 $t_h-p_h$。则
+\begin{align*}
+\E g^{\mathrm{out}}&=J(1-p_h), & \E (g^{\mathrm{out}})^2&=(1-p_h)\,J\,\big[(1-p_h)-J(2-3p_h)\big],\\
+\E g^{\mathrm{ver}}&=Q_h\,p_h(1-p_h), & \E (g^{\mathrm{ver}})^2&=Q_h\,p_h(1-p_h)\big[1-3p_h(1-p_h)\big],\\
+\E g^{\mathrm{loc}}&=p_h(1-p_h), & \E (g^{\mathrm{loc}})^2&=p_h(1-p_h)\big[1-3p_h(1-p_h)\big],
+\end{align*}
+信噪比达到 $1$ 需要的回合数是
+\begin{align*}
+n(g^{\mathrm{out}})&=\frac1J-\frac{3-4p_h}{1-p_h},\\
+n(g^{\mathrm{ver}})&=\frac{1}{Q_h}\Big[\frac{1}{p_h(1-p_h)}-3\Big]-1,\\
+n(g^{\mathrm{loc}})&=\frac{1}{p_h(1-p_h)}-4 .
+\end{align*}
+三个均值都是 $\partial p_h/\partial\vartheta_h$ 的正数倍，倍数依次是 $J/p_h$、$Q_h$、$1$。
+\end{proposition}
+
+\begin{proof}
+\emph{团队结果。}$\E g^{\mathrm{out}}=\Cov(Y,t_h)=\E[Yt_h]-Jp_h$。$Y=1$ 时必有 $t_h=1$，所以 $\E[Yt_h]=J$，均值为 $J(1-p_h)$。二阶矩按三种情形分开算：$Y=1$（概率 $J$），被积量为 $(1-J)^2(1-p_h)^2$；$Y=0,t_h=1$（概率 $p_h-J$），为 $J^2(1-p_h)^2$；$Y=0,t_h=0$（概率 $1-p_h$），为 $J^2p_h^2$。记 $q=1-p_h$，
+\begin{align*}
+\E(g^{\mathrm{out}})^2&=q^2J\big[(1-J)^2+(p_h-J)J\big]+qJ^2p_h^2
+=q^2J\,(1-2J+p_hJ)+qJ^2p_h^2\\
+&=qJ\big[q-J(2q-qp_h-p_h^2)\big]=qJ\big[q-J(2-3p_h)\big].
+\end{align*}
+于是 $n(g^{\mathrm{out}})=\frac{q-J(2-3p_h)}{Jq}-1=\frac1J-\frac{3-4p_h}{1-p_h}$。
+
+\emph{三值验证。}$E_h$ 与 $t_h$ 独立，$E_h^2=E_h$，所以 $\E g^{\mathrm{ver}}=Q_hp_h(1-p_h)$，$\E(g^{\mathrm{ver}})^2=Q_h\E(t_h-p_h)^4$，而
+\[
+\E(t_h-p_h)^4=p_h(1-p_h)^4+(1-p_h)p_h^4=p_h(1-p_h)\big[1-3p_h(1-p_h)\big].
+\]
+代入 $n=\E g^2/(\E g)^2-1$。
+
+\emph{本角色对错已知。}上一种情形取 $Q_h=1$。
+\end{proof}
+
+由闭式，$n(g^{\mathrm{ver}})+1=\big(n(g^{\mathrm{loc}})+1\big)/Q_h$。下表是枚举值，$s=1$，各角色成功率相等\chk{S4}。
+
+\begin{center}\small
+\begin{tabular}{cc|cccc}
+\toprule
+$H$ & $p$ & 团队结果 & 倒推验证，第一个角色 & 倒推验证，最后一个角色 & 对错已知 \\
+\midrule
+2 & 0.3 & 8.5 & 4.9 & 0.8 & 0.8 \\
+2 & 0.5 & 2.0 & 1.0 & 0.0 & 0.0 \\
+2 & 0.7 & 1.4 & 1.5 & 0.8 & 0.8 \\
+3 & 0.3 & 34.5 & 18.6 & 0.8 & 0.8 \\
+3 & 0.5 & 6.0 & 3.0 & 0.0 & 0.0 \\
+3 & 0.7 & 2.2 & 2.6 & 0.8 & 0.8 \\
+4 & 0.3 & 120.9 & 64.3 & 0.8 & 0.8 \\
+4 & 0.5 & 14.0 & 7.0 & 0.0 & 0.0 \\
+4 & 0.7 & 3.5 & 4.1 & 0.8 & 0.8 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+$p=0.5$ 时 $(t_h-p_h)^2$ 恒等于 $1/4$，“对错已知”一列为 $0$。对最后一个角色，倒推验证和“对错已知”一样好，与 $H$ 无关。对第一个角色，倒推验证省不了多少回合：$s=1$ 且 $h=1$ 时 $Y=t_1E_1$，团队结果就是“验证为对”那个比特，两种做法的正样本一样多。由闭式，$Q_1\to0$ 时
+\[
+\frac{n(g^{\mathrm{out}})}{n(g^{\mathrm{ver}})}\;\longrightarrow\;\frac{1-p_1}{1-3p_1(1-p_1)} ,
+\]
+与 $H$ 无关；它在 $p_1=1/2$ 时等于 $2$，$p_1>2/3$ 时小于 $1$。两列都按 $1/Q_1$ 增长：倒推验证解决的是靠后的角色。
+
+\section{已保存的黑板上倒推验证做到了什么}\label{ch09:sec:data}
+
+现在的卡片是一个答案片段加一句引文，没有键字段，也不标明自己属于哪一跳，假设~\ref{ch09:assume:links} 的第 3、4 条不成立。能做的是下面的替代版本（测量 A6 的做法）：答案片段与标准答案或其别名匹配的卡片是起点，称为答案卡片；一张卡片的答案片段出现在另一个 reader 的某张已验证卡片的引文里，它也算已验证；反复应用到不再有新卡片。这个版本只有“验证为对”一种结果。逐跳标注只用来给下面的数分类。
+
+\paragraph{最后一跳。}带最后一跳事实的卡片里，有 $5/18$ 和 $6/21$ 引对了句子，但答案片段不是标准答案，起点规则认不出它们（事实~\ref{fact:verify}）。理想设定里最后一个角色的通过率是 $1$，这里的差距全部来自答案片段写错。
+
+\paragraph{较前的跳。}擦除信道的形状要看最后一跳的事实在板上和不在板上的对比。
+
+\begin{datacheck}
+带较前一跳事实的卡片被验证的比例\meas{A6}。
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+模型 & 宽度 & 最后一跳在板上 & 最后一跳不在板上 \\
+\midrule
+\qwen & 2 & 1/5 & 0/34 \\
+\qwen & 4 & 0/7 & 0/31 \\
+\qwen & 8 & 1/9 & 2/34 \\
+\qwen & 16 & 3/12 & 0/21 \\
+\gemma & 4 & 2/7 & 1/16 \\
+\gemma & 16 & 6/16 & 0/13 \\
+\midrule
+合计 & & 13/56 & 3/149 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{datacheck}
+
+右列是擦除。被验证的 $3$ 张，起点只可能是一张答案片段等于标准答案、而标注不算作最后一跳事实的卡片。左列是通过之后实际接上的比例，理想设定里应该接近 $1$（两跳的题恰好是 $1$，更长的链还要求中间各跳都在），量到的是 $13/56$。差距出在链接规则上：一张卡片的引文只有一句话，前一跳的答案不在这一句里就接不上。
+
+\paragraph{误判。}不带任何标注事实的卡片被验证的比例在 $0.06$ 到 $0.11$ 之间（事实~\ref{fact:verify}）。这些卡片分两种。一种是答案卡片，它的答案片段是标准答案，只是来自标注以外的段落或别的 reader：$K=16$ 时 \qwen{} 的 $9$ 张里有 $6$ 张，\gemma{} 的 $5$ 张里有 $1$ 张。把它记为最后一个角色做对并没有记错；但它的引文未必提到前一跳的实体，从它往前接链，要么接不上，要么接到别的实体上。另一种是链接规则接上的卡片，\qwen{} $3$ 张，\gemma{} $4$ 张；同一规则接上的带较前一跳事实的卡片是 $3$ 张和 $6$ 张。按“片段出现在引文里”接上的卡片里，带标注事实的只占一半到六成。
+
+\section{卡片格式的后果}
+
+假设~\ref{ch09:assume:links} 的第 2、3 条要求一条输出带着它的键，并且键和前一条输出的值可以机器比对。现在的卡片里，键要靠在引文里找字符串来猜。带键字段时，按字符串精确匹配的链接查全上限是 $0.94$ 和 $0.91$，远高于现在接上的四分之一到四成；同时平均还有不到两个别的段落提到同一个键，只凭键认不出哪一段是对的，关系还得起区分作用（事实~\ref{fact:keys}）。
+
+由此得到对卡片格式的一条要求：卡片要有显式的键字段，写明这条事实是关于哪个实体的。有了它，定义~\ref{ch09:def:verify} 里的三种状态才都能由机器给出，“验证为错”也才有定义：这张卡片属于角色 $h$，$\mathcal{V}_{h+1}$ 非空，而它的值不等于 $\mathcal{V}_{h+1}$ 里卡片的键。
+
+\begin{openitem}
+\begin{itemize}
+\item 带键字段的卡片格式没有运行过：reader 写出的键与前一跳的值精确匹配的比例、按键和值两端都匹配来链接时的查准、加了键字段以后机检的通过率，都没有测量。
+\item 现有格式下，因引文只有一句而接不上的情况占多少，没有单独量过。
+\item 各角色只是近似独立（事实~\ref{fact:indephops}）；相关为正时验证到的样本比全体样本更容易，对校准的影响见命题~\ref{prop:calib}。
+\item 第~\ref{ch:update}~章的更新让每个 reader 拿黑板上已有卡片的值当键，属于备注~\ref{ch09:rem:reads} 的情形；$q_1$ 和 $q_0$ 在任何结构上都没有量过。
+\end{itemize}
+\end{openitem}

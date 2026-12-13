@@ -1,0 +1,3 @@
+Implemented Amendment 17’s deterministic branch evaluator for Qwen Arm E. All 48 focused CPU tests passed. The evaluator scores gold aliases at the answerer prompt that ends the greedy continuation.
+
+Arm E is queued behind the active Qwen T2 variance hold. Its GPU repeatability gate remains pending and must pass before training starts. [Queue log](/workspace/arr_swarm/logs/train_a17_qwen35_9b_E_link1.log) · [State](/workspace/arr_swarm/STATE.md)

@@ -1,0 +1,142 @@
+===  b1.xml
+2610.34737v1 | 2026-10-26 | Zhenshuai Yin | LADDER: Diagnosing Domain-Level Self-Assessment Under Noisy Feedback
+2609.36238v1 | 2026-09-28 | Nico Bohlinger | ChronoSRL: Temporal Geometry for Self-Supervised Reinforcement Learning
+===  b2.xml
+2611.32940v1 | 2026-11-24 | Dohoon Kim | Do Vision-Language Models Know Their Own Visual Weaknesses? Probing Capability-Level Metacognition
+2611.23106v1 | 2026-11-17 | Giovanni Adorni | Natural Language Programming: Rethinking Language, Memory, and Cognition in the Era of Generative AI
+2610.41738v1 | 2026-10-30 | Minhao Sun | Search When Needed, Proceed When Reliable: Metacognitive Reliability Supervision for Efficient Agentic Search
+2610.37642v2 | 2026-10-27 | Mingyu Zhao | Metacognitive Decoding: Efficient Inference for Diffusion Language Agents
+2610.33051v1 | 2026-10-18 | Ijaz Ul Haq | A pedagogically guided LLM framework for scaffolding human-AI cocreation and preserving learners' agency and creativity
+2610.20312v1 | 2026-10-14 | Xin Li | Reflect After Failure: Brain-Inspired Self-Evolving Agents for Embodied Spatial Intelligence
+2610.13399v1 | 2026-10-09 | Yonggang Li | RegulaTutor: A Theory-Informed Framework for Long-Term Personalized Learning
+2610.06516v1 | 2026-10-05 | Keshav Ramji | Test-Time Adaptation of Reasoning Strategies with Bayesian Nonparametric Memory
+2610.04168v1 | 2026-10-03 | Nijesh Upreti | Agentic Cognitive Depth: Operational Criteria for Evaluating LLM Agents
+2609.39727v1 | 2026-09-30 | Oana Madalina Fron | OverForge: Reasoning Through Strategies and Tactics Helps Cooperative Lifelong Adaptation
+2610.00399v1 | 2026-09-30 | Tailia Malloy | Metacognitive Reasoning in Energy Based Models using Instance Based Learning Theory
+2609.35409v1 | 2026-09-28 | Xiaojian Li | AwarenessBench: Assessing Cognitive Capabilities of Language Models
+2609.34864v1 | 2026-09-28 | Dongqi Han | On the Limits of Metacognitive Monitoring in LLMs
+2609.33886v2 | 2026-09-27 | Nicolas Yax | LLMs learn different forms of metacognition when trained to predict their own accuracy
+2609.18286v1 | 2026-09-16 | Paolo Ciancarini | What Counts as Strategic Reasoning? A Systematic Mapping of Chess Research on Humans, Engines, and Language Models
+2609.17331v1 | 2026-09-15 | Xiaoyang Liu | Self-Emergence Agent Architecture:Behavior-Inertia HMM, Reflexive Metacognition,and Social-Contrastive Self-Modeling
+2609.16245v1 | 2026-09-14 | Vincent Karpf | Metacognitive Steering: Learning the Structure of Scientific Judgment
+2609.00904v1 | 2026-09-01 | Koshiro Aoki | In-Context Neurofeedback: Can LLMs Control Their Internal Representations through Privileged Access?
+2609.29509v1 | 2026-08-26 | Olga Manakina | Delay-of-Gratification as a Multi-Agent Survival Micro-benchmark for Long-Horizon LLMs: Social Exposure, Personas, and Tool Use Budgets
+2608.17326v2 | 2026-08-18 | JaeWon Kim | Procedural Collapse: A Structural Account of Disengagement in LLM-Assisted Writing
+2608.15400v1 | 2026-08-15 | Charles Courchaine | Implementation of a Metacognition Framework for Self-Awareness and Self-Regulation in Ensembles of LLMs
+2608.08168v1 | 2026-08-08 | Bo Cheng | Thinking vs. NoThinking: Towards Interpreting Reasoning Mechanisms of Large Language Models via Sparse Autoencoders
+2607.26845v1 | 2026-07-29 | Hua-Dong Xiong | Thinking Under Uncertainty: Evidence Use and Information-Seeking in Language Models
+2607.16083v1 | 2026-07-17 | Danilo Monteiro Ribeiro | What Does It Take to Research with AI? A Rapid Review of Competencies to Train LLM-Literate Researchers
+2607.11810v1 | 2026-07-13 | Giulia Di Fede | Supporting Reflection in LLM-based Exploratory Search
+2607.10796v2 | 2026-07-12 | Robert Wijaya | Mixture of Cognitive Experts in Large Vision-Language Models
+2607.04277v2 | 2026-07-05 | Jiang Zhang | Self-Reference in Large Language Models: The Introspection Threshold for Recursive Self-Improvement
+2607.01692v1 | 2026-07-02 | Yuming Feng | From Answer Generators to Reasoning Facilitators: Designing AI Tutors for Mathematical Reasoning in High-Stakes Environments
+2606.32012v2 | 2026-06-30 | Sanghyuk Chun | CoMet: Context and Multiplicity Decomposition for Multimodal Uncertainty Estimation
+2606.31495v1 | 2026-06-30 | Louis Mouchon | Surprise as a Signal for Plasticity and Metacognition
+2606.31404v1 | 2026-06-30 | Justin Brenne | Wisdom Of The (AI) Crowd: Investigating Artificial Swarm Intelligence In Large Language Models
+2606.27231v1 | 2026-06-25 | Duanyang Wang | A hardware-safety-gated system for LLM-written native ARTIQ control code on a trapped-ion platform
+2606.21937v1 | 2026-06-20 | Ting-Yu Chen | Latent Confidence Alignment for LLM Self-Assessment
+2606.14202v5 | 2026-06-12 | Zishang Qiu | MeEvo: Metacognitive Evolution Combined with Natural Evolution for Automatic Heuristic Design
+2606.12986v1 | 2026-06-11 | Mamdouh Alenezi | The Rise of AI-Native Software Engineering: Implications for Practice, Education, and the Future Workforce
+2606.11245v2 | 2026-06-05 | Sangjun Park | Position: Hippocampal Explicit Memory Is the Cornerstone for AGI
+===  b3.xml
+2611.30188v1 | 2026-11-23 | Wenhao Li | Calibrating World Action Models: From Adaptive System 2 Takeover to Self-Evolution
+2611.10089v1 | 2026-11-06 | Mahabubur Rahman Miraj | META-IR: Meta-Introspective Reasoning for Adaptive Safety Alignment in LLM
+2610.10962v1 | 2026-10-07 | Vincenzo Guarino | iAm.md: Robot Skill Self-Assessment through Agentic Introspection for Unknown Open-Vocabulary Domains
+2609.39478v1 | 2026-09-30 | Idil Kapikiran | Also Small Models Can Reasonably Self-Evaluate Their Confidence
+2609.33721v1 | 2026-09-27 | Shiyu Ni | Shared Experience, Separate Learning: Companion Confidence Calibration for LLMs
+2609.16601v1 | 2026-09-15 | Zixiu Ding | SAVOR: Self-Aware Visual Grounding via Confidence-Calibrated Reinforcement Learning for Multimodal Hallucination Mitigation
+2607.13541v1 | 2026-07-15 | Na Li | When T2I Synthetic Data Backfires: Amplified Privacy Risks in Real-Synthetic Mix Training
+2607.11022v1 | 2026-07-13 | Chuyifei Zhang | When the Reward Suite Is Leaky: A Preregistered Causal Contrast of Natural Verifier False Positives in RLVR
+===  b4.xml
+2611.30559v1 | 2026-11-23 | Shengyao Wang | Learning What to Change: State-Verified Reinforcement Learning for Educational Agents
+2611.30141v1 | 2026-11-23 | Xinran Zhao | Reading the Tea Leaves, Again: Can Large Language Models Predict Language Model Training Runs?
+2611.29044v2 | 2026-11-21 | Cheng Hu | BO-COMM: Bidirectional Optical System for Simultaneous Localization and Communication in Swarm Robotics
+2611.27467v1 | 2026-11-20 | Caoyuan Ma | ROSWORLD: When Digital Task Competence Meets Physical Execution
+2611.22608v1 | 2026-11-17 | Alibay Osmanli | PlaceTally: A Test-Time Memory Model for Constructing Place Graphs
+2611.20446v1 | 2026-11-16 | Vyom Agarwal | LEDGE: Separating Critic and Editor Failures in Text-to-Image Self-Correction
+2611.18538v1 | 2026-11-13 | Mojtaba Soltanalian | Why Finite Intelligence Works in an Infinite World: A Mathematical Theory
+2611.14122v1 | 2026-11-10 | Federico Ravenda | Hx2Dx: From Anamnesis to Diagnosis - A Multimodal Arena for Conversational Clinical Reasoning in LLMs
+2611.11083v2 | 2026-11-08 | Yubo Zhou | Who Benefits from Wikipedia's Growth Mentorship? The Role of Newcomer Information Needs
+2611.10740v1 | 2026-11-07 | Maximiliano Wardle | Evaluating Physically Grounded Procedural Reasoning in VLMs through Real-World Execution: Crochet as a Testbed
+2611.09065v1 | 2026-11-06 | Qibai Chen | MongoBench: Do LLMs Know What a MongoDB Query Will Do?
+2611.08797v1 | 2026-11-05 | Mathilde Papillon | MotionBench-XAI: Benchmarking What Shapes Shapley Explanations in Spatiotemporal Machine Learning
+2611.08583v1 | 2026-11-05 | Ioana A. Zelko | DarkMatterFM-Registry: A Machine-Readable Registry of Dark-Matter Models Extracted from the arXiv Literature
+2611.07234v2 | 2026-11-04 | David Nordfors | Archetypal contexts in the neurons of language models: an architecture for intelligence?
+2611.06947v1 | 2026-11-03 | Mateusz Modrzejewski | How Python Audio Libraries Change Across Releases: Module Structure and Documentation
+2611.02725v1 | 2026-11-02 | Jinpeng Hu | AffToM: Benchmarking Recursive Affective Theory of Mind in Dynamic Multi-Party Interactions
+2611.01113v1 | 2026-10-31 | Yandan zheng | CogRSI: Evolving and Auditing Cognitive Reasoning Strategies
+2610.41437v1 | 2026-10-30 | Xincheng Tan | A prospective randomized study of patient-centered AI for clinical visit preparation
+2610.41389v2 | 2026-10-30 | Xiwei Liu | Parse Before You Execute: Efficient Tool-Integrated Spatial Reasoning Agents with Executable Primitives
+2610.40494v1 | 2026-10-29 | Gergely Sipos | AI in the EGI e-infrastructure -- Past experiences and future strategies
+2610.38158v1 | 2026-10-28 | Xin Liang | REEL: Same Frames, Different Answers and Different Costs
+2610.36169v1 | 2026-10-26 | Minh Pham Van | Don't Pick a Winner: Knowledge Conflicts Need a Prior, Not a Rule
+2610.34735v1 | 2026-10-26 | Yuting Ning | iPrefBench: A User-Centric Benchmark for Personalized Mobile Use Agents
+2610.31810v2 | 2026-10-22 | Jiyuan Tan | PaperFormalizer: Author-in-the-Loop Autoformalization of Research Papers in Lean
+2610.31734v1 | 2026-10-22 | Zixian Gao | DirCast: Live Esports Directing and Commentary with a Single Streaming Video-Language Model
+2610.26730v2 | 2026-10-19 | Vincenzo Perri | EpiLens: Lightweight RAG for Epidemiological Knowledge Acquisition
+2610.25846v1 | 2026-10-19 | Debojeet Ghosh | Measurement Validity and Representation Dynamics of Confidence Signals in Large Language Models
+2610.25561v1 | 2026-10-18 | Kargi Chauhan | Let Them Sleep: Recursive Self-Pruning Memory for Long-Horizon LLM Agents
+2610.23702v1 | 2026-10-16 | Yinuo Xu | VISTA: Steering LLMs with Latent User Values Inferred from a Few Survey Answers
+2610.22285v1 | 2026-10-15 | Helena Merker | Asking Smarter Questions: Targeted Active Preference Learning for Underspecified Rewards
+2610.21204v1 | 2026-10-15 | Zhizhuo Kou | Entertain, then Cancel: How Thinking Makes Reasoning Models Read Some and Or Literally
+2610.18684v1 | 2026-10-13 | Jiajun Chen | Knowing the User Is Not Knowing What We Established: Grounding Awareness in Personal Agents
+2610.16725v1 | 2026-10-12 | Wenfeng Wang | Trace-to-Architecture: Capability Bottleneck Diagnosis for Harness Revision
+2610.15649v1 | 2026-10-11 | Ebrahim Khaled Ebrahim | One Goodness-of-Fit Test Is Not Enough: Error-Controlled Localization of Misfit in Logistic Risk Models
+2610.15368v1 | 2026-10-11 | Yi Ge | ANTE: Anticipate, Then Execute -- Learning Internal World Models for Coding Agents from Verified Beliefs
+2610.15240v1 | 2026-10-11 | Kentaro Yoshioka | The Era of Vibe Tapeout: Dark Age or Golden Age for Analog Circuit Design?
+2610.14754v1 | 2026-10-10 | Junjie Li | GateSight: Recurrent Memory Anticipates Attention Memory for Query-Agnostic KV Eviction in Hybrid LLMs
+2610.13300v1 | 2026-10-09 | Jingcheng Ni | Sonic-AMG: Streaming Human Motion Generation from Spatial Audio
+2610.12133v2 | 2026-10-08 | Zhiyun Shi | Rehearse Everything, Remember Nothing: Attic-KV Rehearses What Will Be Read
+2610.04403v1 | 2026-10-03 | Saurabh Kumar Singh | Saying, Not Knowing: Aggressively GGUF-Quantized Small Language Models Still Write Rare Words They Can No Longer Define
+===  b5.xml
+===  b6.xml
+2611.20608v1 | 2026-11-16 | Jizhou Guo | Same Papers, Different Verdicts: Tracing Version Drift in LLM Peer Review
+2610.19465v1 | 2026-10-14 | Yonglong Zhang | Spacecraft Pose Tracking via Kinematic Prediction and Selective Event Correction
+2610.00725v1 | 2026-09-30 | Olive Ross | Emulation of the Halo Mass Function with Neural Networks
+2609.31095v1 | 2026-09-25 | Daniela Fernandes | Confident, Not Wiser: The Dunning-Kruger Effect in Human-AI Interaction
+2609.02497v1 | 2026-09-02 | Taufikur Rahman Fuad | RINSE: Robust Target-Time Normality Estimation for Zero-Shot Graph Anomaly Detection
+2608.23867v1 | 2026-08-24 | Xiao Liu | Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information
+2606.13763v1 | 2026-06-11 | Mathieu Acher | Do programming languages still matter to your AI coding agent teammate? Evidence at scale from chess engines
+===  b7.xml
+2611.32848v1 | 2026-11-24 | Tanzeel Abbas | Measurement Artifacts in Trustworthiness Evaluations of Quantized Small Language Models
+2611.29999v1 | 2026-11-23 | Xinyu Yan | Antiphony: A Dual-Process Agent for Deepfake Video Detection with Real-Video Calibration
+2611.28584v1 | 2026-11-21 | Leizhen Zhang | Right Verdict, Right Reason? An Execution-Grounded Study of Whether LLM Vulnerability Detectors Understand Vulnerabilities
+2611.21452v1 | 2026-11-16 | Bogdan Vasilescu | A Taxonomy and Taxonomy-Guided Benchmark Reduction for Spreadsheet Tasks
+2611.18372v2 | 2026-11-13 | Suvarna Kadam | Vision-Language-Action Models: A Life-Cycle Survey of Design, Training and Deployment
+2611.24963v1 | 2026-11-12 | Zeyuan Allen-Zhu | Physics of Language Models: Part 4.2, Canon Layers at Scale where Synthetic Pretraining Resonates in Reality
+2611.08290v1 | 2026-11-05 | Sheldon Liang | AutoCompress: Automated Hardware-Guided Model Compression
+2611.05171v1 | 2026-11-03 | Olabode T. Ajenifujah | AgentAM: An AI Agent for Spatter- and Defect-Aware Process Optimization in Laser Powder Bed Fusion
+2611.03525v1 | 2026-11-02 | Warre Veys | Grading the Unannotated: Insights from the WorkRB Skill Extraction Challenge at RecSys-HR 2026
+2611.00883v1 | 2026-10-31 | George Ling | Random Is Almost Enough? Stable and Low-Cost Benchmark Compression via BestRand
+2610.35508v1 | 2026-10-26 | Xuanrui Huang | Escaping cells dilute CRISPR screen responses unequally across cell types
+2610.30803v1 | 2026-10-22 | Ahmed M. Mahran | What Lies Beyond Perception: A Partition Theory of the Limits of AI Evaluation and Oversight
+2611.18647v1 | 2026-10-15 | Davide Mambelli | Screen Before You Add: Reducing Candidate Inference in Model Ensembles
+2610.20667v1 | 2026-10-14 | Morio Hamada | Evaluating Model Capabilities After Benchmark Saturation
+2610.16450v2 | 2026-10-12 | Ang Li | CivWorldBench: Evaluating Language World Models in Structured Multi-Agent Sandbox Worlds
+2610.11069v1 | 2026-10-08 | Krithik Vishwanath | Clinician use of language models diverges from how the models are evaluated
+2610.04198v1 | 2026-10-03 | Liancheng Fang | ALoDLM: Adaptively Looped Diffusion Language Models
+2610.03826v1 | 2026-10-02 | Mahsa Mohammadi | Are We Measuring Anticipation? Auditing Privileged Information in Procedural Video Evaluation
+2610.00609v1 | 2026-09-30 | Katrina Drozdov | Legal Research Bench: Measuring End-to-End Reliability in Long-Horizon Legal Research Agents
+2609.37223v1 | 2026-09-29 | Aakash Kumar Tiwari | CredWise: A Controlled Agentic Decision-Intelligence Framework for Explainable and Auditable Credit-Risk Assessment
+2609.36647v2 | 2026-09-29 | Xinran Zhang | CTE-Bench: Counterfactual Trace Evaluation for Stateful Software Simulators
+2609.31207v1 | 2026-09-25 | Guanlin Li | Enabling a Unified Cross-Domain Representation for Two-Finger Gripper Manipulation via Interaction-Centric Modeling
+2609.18909v2 | 2026-09-16 | Xinshuai Guo | Beyond Outcomes: Dual-View Relational Learning for Efficient Agent Benchmarking
+2609.18005v1 | 2026-09-16 | Jerry Kaplan | A Calibrated Instrument for Measuring How Inference Optimizations Affect Output Quality
+2609.08618v1 | 2026-09-08 | Zhongxuan Liu | Target-Independent Micro-Interventions for Predicting Training Response Across Language-Model Families
+2609.07470v1 | 2026-09-07 | Ayoub Kirouane | Measuring Language Transfer in Robot Policies: Adding Greek to a Cosmos3 Vision-Language-Action Policy
+2609.29669v1 | 2026-08-30 | Gaytri Jena | Do World Models Make Better Robots? A Survey of Evaluation Benchmarks for Predictive Embodied Intelligence
+2608.18280v1 | 2026-08-18 | Ebtesam Al-Haque | What Makes Software Issue Resolution Tasks Difficult for Agents?
+2608.14490v1 | 2026-08-14 | Alexy Skoutnev | Twin: Playing an Unknown Game with a Test-Time Digital Twin
+2608.08239v1 | 2026-08-08 | Ashritha Gonuguntla | The Replay Gap: Static Evaluation of Model Switching in LLM Agents Scores the Wrong World
+2608.02689v1 | 2026-08-03 | Ronglong Bao | Stuck on "A": Diagnosing and Repairing Interface Injury in Attention-to-KDA Linearization of a 0.6B Language Model
+2608.01704v1 | 2026-08-03 | Kazuki Nakayashiki | Floor, Ceiling, and the Fusion Gap: How Much of Crowd Reading Attention Can Machines Predict?
+2608.00355v1 | 2026-07-31 | Hanwen Xing | CurveShift: Is Agent Progress Scalar? Separating Level from Shape
+2607.28685v2 | 2026-07-30 | Youting Wang | Safety, or Just Capability? A Validity Audit of Agent-Safety Benchmarks
+2606.19558v1 | 2026-06-17 | Miloš Nikolić | Displacement Is Not Direction: Evaluating Fidelity Metrics for Quantized LLM Deployment
+2606.14245v1 | 2026-06-12 | Ali Vefghi | Where Black-box Drug-Target Interaction Prediction Models Look: Cross-Method Explainability
+===  b8.xml
+2610.22016v1 | 2026-10-15 | Adam Deng | Close Enough is Nowhere Near: Fidelity-Consumability Decoupling in KV Caches
+2610.09371v1 | 2026-10-07 | Raghu Arghal | The Confidence Game: Strategic Miscalibration in Human-AI Delegation
+2610.03827v4 | 2026-10-02 | Saman Rahbar | The Score Is Not the Structure: Brain Alignment and Cross-Lingual Transfer
+2609.40078v1 | 2026-09-30 | Jungsoo Hong | Oscillator-Qubit Primitives for a Molecular Quantum Dynamics Simulator
+2609.01985v1 | 2026-09-02 | Phanindra Reddy Madduru | When Agents Implement Systems: A Case Study in Defects, Detection, and Evaluation Rigor

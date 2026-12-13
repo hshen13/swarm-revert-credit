@@ -1,0 +1,3 @@
+Amendment 25 E3 is complete. Keep replay reproduced 153 of 161 final boards. R1 passed with 92.0% sign agreement on nonzero rerun credits and a Spearman correlation of 0.844. Wave-3+ credit metrics are unavailable because only one card was eligible. [E3 results](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1084)
+
+F-GS, the first E4 arm, started under the shared GPU lock at 05:30:46 UTC. [Job log](/workspace/arr_swarm/logs/a25_e4_F-GS_link1.log)

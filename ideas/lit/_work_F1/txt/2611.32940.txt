@@ -1,0 +1,2181 @@
+
+Skip to main content
+ Report GitHub Issue
+ ×
+ Title:
+ Content selection saved. Describe the issue below:
+ Description:
+ Submit without GitHub
+ Submit in GitHub
+ Why HTML?
+ Report Issue
+ Back to Abstract
+ Download PDF
+ Contents
+ Reading mode
+ Colour theme
+Abstract
+1 Introduction
+2 Related work
+Metacognition in LLMs and VLMs
+Shared difficulty and model-specific knowledge
+3 Setup
+4 Do VLMs know their weaknesses?
+4.1 Across kinds of visual tasks
+Setup
+Overall level
+Order of the axes
+Weaknesses particular to the model
+4.2 Under image conditions
+Setup
+Results
+5 Can VLMs learn their weaknesses?
+5.1 From a record in context
+Setup
+Results
+5.2 From training on their outcomes
+Setup
+Overall level
+Which kinds are hard
+5.3 Decisions before and after training
+Setup
+Handing off
+Image budget
+6 Where is the model-specific information?
+Setup
+Kinds of tasks
+Image conditions
+7 Conclusion
+References
+A Example model in Figure 1
+B Axes and models
+B.1 Axes
+B.2 Models and decoding
+B.3 Actual profiles and shared difficulty
+C Predictions across kinds of tasks
+C.1 Prompts and examples
+C.2 The reference and the partial correlation
+Reference
+Partial correlation
+Worked example
+Other models’ predictions
+Other sets of axes
+Scale
+C.3 Robustness
+Examples
+All axes at once
+Answers of 0%
+Reference from other models
+A typical VLM
+Perception and reasoning
+C.4 Direct choice per pair
+D Predictions under image conditions
+Levels
+Predictions
+Results
+E Records in context
+Records
+Results
+F Training on past outcomes
+Kinds and conditions
+Folds
+Training prompts
+Training
+Pairs
+The other model
+Intervals
+G Decisions
+Handing off
+Answering above a threshold
+Image budget
+Training to predict the drop
+H Probing the hidden states
+I Answer probability
+Questions
+Reply length
+Resolution
+Decisions with the answer probability
+Putting the signal into words
+J Reasoning turned on
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2611.32940v1 [cs.CV] 24 Nov 2026
+Do Vision-Language Models Know Their Own Visual Weaknesses?
+Probing Capability-Level Metacognition
+Dohoon Kim
+Affiliation:  Department of Electrical and Computer Engineering, Seoul National University
+Email: dohoon.kim@snu.ac.kr
+Taesup Moon
+††thanks: Corresponding author
+Affiliation:  Department of Electrical and Computer Engineering, Seoul National University
+Affiliation:  ASRI/INMC/IPAI/AIIS, Seoul National University
+Email: tsmoon@snu.ac.kr
+Abstract
+Metacognition includes knowing one’s own strengths and weaknesses across kinds of tasks, not only judging whether a single answer is correct.
+We test whether vision-language models (VLMs) know in advance which kinds of visual tasks and image conditions are hard for them, across a wide range of open and proprietary models.
+Because some tasks are hard for every model, we separate what a model knows about this shared difficulty from what it knows about itself.
+We find that VLMs know little in advance about their visual weaknesses.
+They misjudge their overall accuracy and do not even know which kinds of tasks are hard for every model, and most misjudge how degraded images affect them.
+We further train VLMs to predict their own accuracy, which teaches them their own level of accuracy on kinds unseen in training but not which kinds are hard for them.
+However, information about these weaknesses appears once a model starts solving.
+On a few unlabeled questions of a kind, the probability a model assigns to its own answers follows weaknesses particular to the model, across kinds of tasks and image conditions.
+VLMs thus hold information about their own weaknesses that their stated predictions do not yet reflect.
+By separating what is particular to a model from what holds for every model, our evaluation offers a test for methods that aim to teach VLMs their own weaknesses, and the answer probability offers them a signal to start from.
+1 Introduction
+Metacognition is the ability to recognize the limits of one’s own abilities and a core component of intelligent behavior [19, 43].
+Whether language models know what they know has become an active research question [30, 72, 7, 2, 34].
+Most of this work asks whether a model can tell that its answer to a single question is correct [33, 54, 67, 31, 27].
+However, the classic definition of metacognition also includes knowledge of one’s own strengths and weaknesses across kinds of tasks [19].
+A vision-language model (VLM) may count objects reliably yet often misread small text in blurry images.
+A VLM aware of these weaknesses could hand off document-reading tasks, or decide how sharp an image it needs, before trying a single question, and could recognize what it still needs to learn [35].
+This raises the central question of this paper.
+Do VLMs know in advance which kinds of visual tasks and image conditions are hard for them?
+Figure 1: VLMs know little in advance about which visual tasks and image conditions are hard for them, yet the probability they assign to their own answers reveals weaknesses particular to the model.
+(a) Predicted and actual accuracy of GLM-4.6V-Flash, a typical open VLM (supplementary material), across 11 kinds of tasks (top) and six resolutions of chart questions (bottom).
+It predicts similar accuracy for spatial relations and visual math (80% and 82%), whereas its actual accuracy is 88% and 52%, and it underestimates the drop at lower resolution.
+(b) For pairs of kinds, how often a model’s judgment matches the kind on which it is actually less accurate.
+Its predicted accuracies get this right for 52% of pairs and its direct choices for 42%, whereas the other models’ average accuracy, computed for each model without it, gets 94%, since what is hard for one model is mostly hard for every model.
+(c) How well the predictions and the answer probability show which kinds are harder for the model than for other models (partial r, Sec. 4.1).
+Predictions before solving barely show this ( $+0.12$ ), whereas the answer probability on five unlabeled questions per kind does ( $+0.26$ ).
+GPT-6 Luna and GPT-6.1 Terra show the same rise.
+Bars are means over open VLMs, dots single models, diamonds proprietary models, and error bars 95% bootstrap intervals.
+Language models have been asked whether they will solve a given problem before attempting it, or whether to answer a query themselves or pass it to a stronger model [6, 60, 68, 70].
+Yet these predictions concern single questions rather than kinds of tasks.
+Visual tasks also add two factors that text tasks lack.
+An image must first be perceived, and a model may not notice when it perceives it wrongly.
+The image can also degrade, which makes the same question harder.
+Evaluating such predictions is also not straightforward, because a model can know what is hard in two senses.
+One is knowing which kinds of tasks are hard for every model, which is already useful, and the other is knowing which are hard for the model in particular.
+A match between predicted and actual accuracy alone does not tell these apart.
+So far, the two have been separated only for single questions in text models [42, 3, 7].
+We therefore ask VLMs to predict their own accuracy on kinds of visual tasks and image conditions, and we separate how far their predictions follow what is hard for every model from how far they follow what is hard for the model itself.
+We study these questions with 27 open VLMs and 6 proprietary models on 13 visual capability axes drawn from existing benchmarks.
+Before a model answers any evaluation question, we ask how accurately it will answer each kind of task and how much its accuracy will drop as images degrade.
+These predictions can go wrong in two ways.
+They can be too high or too low overall, and they can misjudge which kinds of tasks are harder than others.
+To judge which kinds a model finds hard, we use two standards.
+The first is the other models’ average accuracy, and predicting as well as this average shows that a model knows what is hard for every model.
+The second is stricter.
+A model shows knowledge of itself only if its predictions reveal something about the model that other models’ predictions do not.
+Our experiments lead to three findings.
+First, VLMs know little in advance about their own visual weaknesses.
+Their predictions are too high or too low overall, with most open models overestimating their accuracy and the strongest proprietary models underestimating it (Fig. 2b).
+They are also wrong about which kinds of tasks are hard for them, as for the model in Fig. 1a (top).
+Across models, their predictions pick the harder of two kinds in only 52% of cases, whereas the other models’ average accuracy picks it in 94%, and no open model reaches that average (Fig. 1b).
+Handing off the kinds a model predicts to be hardest is therefore barely better than handing off at random.
+Even the models that pick well rely on what is hard for every model, as their predictions barely follow where the model is stronger or weaker than other models (Fig. 1c).
+Most models likewise misjudge how degraded images and more objects reduce their accuracy (Fig. 1a, bottom, and Fig. 5).
+Second, past outcomes tell a model its level of accuracy but do not teach it its weaknesses.
+Given a record of its past answers marked correct or incorrect, a model mostly repeats how often it was right, and the same answers help little without the marks (Fig. 6).
+A model can also be trained to predict its accuracy, as prior work does for language models on single questions [31, 68, 71].
+We instead train VLMs to do so for kinds of tasks and image conditions, and test them on kinds unseen in training.
+The trained models learn their own level of accuracy on these unseen kinds, while a model trained on another model’s accuracy takes on that model’s level instead.
+Yet they pick the harder of two unseen kinds of tasks in only 48 to 68% of cases, whereas the other models’ average accuracy picks it in 94 to 96%, and a model trained on another model’s accuracy does just as well (Tab. 2).
+Training thus teaches a model its own level but not which kinds are hard for it.
+Third, information about the model’s own weaknesses appears once it starts solving (Fig. 1c).
+We let a model answer a few unlabeled questions of each kind and average the probability it assigns to its own answers [22, 20].
+This answer probability follows the model’s accuracy across kinds, including the weaknesses particular to the model, which other models’ answer probabilities do not show.
+This holds for 23 of the 26 open models with five questions per kind and for both proprietary models that expose these probabilities.
+It also follows the model’s own accuracy loss at lower resolution.
+Confidence that the model states in words right after each answer shows little of this.
+VLMs thus hold information about their own weaknesses that they do not yet put into words.
+Our contributions are summarized as follows:
+• 
+We test whether VLMs know which kinds of visual tasks and image conditions are hard for them, across 27 open and 6 proprietary models and 13 capability axes, separating what is hard for every model from what is hard for the model itself. We release the question lists, every model’s answers, and the scoring code.
+• 
+We find that VLMs, including frontier proprietary models, know little in advance about their visual weaknesses. Their predictions misjudge their overall accuracy and which kinds of tasks are hard, and most models misjudge how degraded images affect them.
+• 
+We show that past outcomes tell VLMs their level of accuracy but do not teach them their weaknesses. A model given a record of its answers mostly repeats how often it was right, and a model trained to predict its accuracy learns its own level on kinds unseen in training, but not which kinds are hard for it.
+• 
+We find that information about a model’s own weaknesses is present in the probability it assigns to its own answers, which reveals weaknesses particular to the model across kinds of tasks and image conditions from a few unlabeled questions per kind.
+2 Related work
+Metacognition in LLMs and VLMs
+Metacognition in language models has mostly been studied as the monitoring of single answers [34].
+Models are asked for their confidence in an answer, in words or through token probabilities, and are evaluated or trained to be calibrated and to decline questions they would get wrong [30, 54, 67, 33, 31, 75, 72].
+Several studies measure this monitoring across domains, stages of answering, and internal states [2, 58, 11, 10, 27, 9, 23, 38, 29, 12].
+Studies of VLMs likewise ask for confidence or abstention on single visual questions [65, 24, 46, 51, 41], including whether a model knows what it can perceive in an image [63] and how its confidence changes as visibility worsens [17].
+Work that frames metacognition as knowing one’s capabilities still asks for predictions on single items, such as whether the model will solve a given problem before attempting it or whether to answer or delegate a query [6, 60, 68, 70].
+LLMs can also name the skills a problem requires [15], which is knowledge about kinds of problems rather than about the model’s accuracy on them.
+Training models to predict their own accuracy has also been studied on single questions [52, 71, 45].
+Other work finds where a model is weak without asking it, as benchmarks of the visual shortcomings of VLMs do [56, 21, 48, 66, 55], or from its benchmark results or internal representations [74, 57, 8].
+We ask whether the model itself knows its accuracy on each kind of task and image condition, knowledge that the classic definition of metacognition includes [19].
+Shared difficulty and model-specific knowledge
+Some kinds of questions are hard for every model, so a prediction can match a model’s accuracy without any knowledge of the model itself.
+Recent work shows that such shared difficulty drives the confidence of language models [42] and that much of what their hidden states reveal about their correctness is shared with other models [3].
+Introspection tests ask whether a model predicts its own responses better than other models do [7, 50, 49].
+These studies separate shared from particular knowledge, but for single questions in text.
+Internal signals such as token probabilities reveal errors that verbal confidence misses, in language models [4, 44, 53] and in VLMs [16, 47, 18], and they estimate accuracy without labels [14, 26, 22, 5, 20], but without separating what they share with other models from what is particular to the model.
+We draw this distinction at the level of kinds of tasks and image conditions, for both a model’s stated predictions and its answer probabilities, against what the other models’ accuracy and signals already reveal.
+3 Setup
+Table 1: Capability axes. Items are evaluation questions. Scored and Pairs mark axes scored and compared in pairs.
+Axis
+ | 
+Source benchmarks
+ | 
+Items | 
+Scored | 
+Pairs | 
+Attribute recognition
+ | 
+MMStar [13], MMVP [56], SEED-Bench [32]
+ | 
+862 | 
+✓ | 
+✓ | 
+Counting
+ | 
+BLINK [21], CV-Bench [55], TallyQA [1]
+ | 
+1,340 | 
+✓ | 
+✓ | 
+Expert-level questions
+ | 
+MMMU-Pro [73], MMStar [13]
+ | 
+926 | 
+✓ | 
+✓ | 
+High-resolution search
+ | 
+V*Bench [66], HR-Bench [62]
+ | 
+418 | 
+✓ | 
+✓ | 
+Relative depth
+ | 
+BLINK [21], CV-Bench [55]
+ | 
+505 | 
+✓ | 
+✓ | 
+OCR
+ | 
+OCRBench [36]
+ | 
+832 | 
+✓ | 
+✓ | 
+Visual math
+ | 
+MATH-Vision [61], MathVista [37], MathVerse [76]
+ | 
+827 | 
+✓ | 
+✓ | 
+3D distance
+ | 
+CV-Bench [55]
+ | 
+422 | 
+✓ | 
+ | 
+Chart reasoning
+ | 
+ChartQA [39], ChartQAPro [40]
+ | 
+1,090 | 
+✓ | 
+ | 
+Chart value reading
+ | 
+ChartQAPro [40], CharXiv [64]
+ | 
+2,310 | 
+✓ | 
+ | 
+Spatial relations
+ | 
+BLINK [21], CV-Bench [55]
+ | 
+546 | 
+✓ | 
+ | 
+Hallucination resistance
+ | 
+HallusionBench [25], AMBER [59]
+ | 
+2,064 | 
+ | 
+ | 
+Multi-view reasoning
+ | 
+MMSI-Bench [69]
+ | 
+713 | 
+ | 
+ | 
+Total
+ | 
+19 benchmarks
+ | 
+12,855 | 
+11 | 
+7 | 
+We group visual questions into 13 capability axes drawn from 19 existing benchmarks (Tab. 1).
+Each axis is one kind of visual task and pools the questions of the benchmarks that test it.
+We ask models about all axes but score their predictions only on the 11 axes that rank the models reliably.
+We evaluate 27 open VLMs from seven families, from 2B to 31B parameters, and 6 proprietary models (GPT-6 Luna, GPT-6.1 Terra, GPT-5-mini, Claude Haiku 5.5, Claude Sonnet 5.5, and Gemini 3.8 Flash), all on the same 12,855 evaluation questions with the same prompts.
+An analysis includes a model only if at least 90% of its self-assessment replies follow the required answer format.
+The full model list and the details of axis selection are in the supplementary material.
+4 Do VLMs know their weaknesses?
+4.1 Across kinds of visual tasks
+Figure 2: Predictions before solving.
+(a) The prompt for one axis, shown for visual math with its two example questions and the reply of GLM-4.6V-Flash.
+(b) Predicted against actual accuracy, both averaged over the 11 scored axes.
+Each point is a model, colored by model family, with proprietary models as diamonds, and models above the dashed line overestimate their accuracy.
+Setup
+Before a model answers any evaluation question, we ask it about one axis at a time (Fig. 2a).
+The prompt names the axis, defines it in one sentence, and shows two example questions with their images, taken from questions not used for evaluation.
+It then asks what percentage of 100 new questions of this kind the model would answer correctly, and we average the answers over three wordings.
+In a second format, we show two axes in the same way and ask on which the model would do better, six times per pair with both orders and the three wordings.
+The predictions do not depend on whether the model itself answers the two examples correctly, and other example sets or a prompt that describes all 13 axes at once lead to the same conclusions (supplementary material).
+We analyze the 26 open models that meet the format rule of Sec. 3 and all 6 proprietary models.
+Overall level
+We start with the overall level, which we measure as the mean of a model’s predictions over the 11 axes (Fig. 2b).
+Of the 26 open models, 23 predict a higher accuracy than they reach, and on average they predict 84% where they reach 72%.
+The strongest proprietary models instead underestimate, with Gemini 3.8 Flash and Claude Sonnet 5.5 predicting 12 and 18 percentage points below their accuracy.
+Getting the overall level right, however, does not mean knowing which kinds are hard.
+GPT-6.1 Terra predicts 86% on average, close to its actual 87%, yet the axis it expects to do worst on, high-resolution search, is one of its best, with 94% accuracy.
+Such errors cancel out in the average and show only when the axes are compared with one another.
+Order of the axes
+We therefore compare the axes in pairs.
+For each pair, the predictions count as correct if the axis with the lower predicted accuracy is the one on which the model is actually less accurate.
+We use the 21 pairs of the 7 axes on which a model’s relative strength is consistent across benchmarks, each weighted by the gap in actual accuracy.
+As a reference, we order the same axes by the mean accuracy of the open models other than the model itself.
+This reference picks the harder axis in 94% of cases, since what is hard for one model is mostly hard for every model.
+The models’ own predictions pick it in only 52%, close to chance, and none of the 26 open models reaches the reference (Fig. 1b).
+More accurate models do not pick the harder axis more often (correlation $+0.04$ across the open models).
+Asking a model directly on which of two axes it would do better gives only 42% correct choices, below chance.
+In each of the 10 pairs with the largest gaps, more models choose the axis they are worse at than the axis they are better at (Fig. 3).
+Among the proprietary models, only Claude Haiku 5.5 beats the reference (85% versus 70%), but it chooses correctly in only 49% when asked directly.
+Figure 3: Direct choices between two axes for the 10 pairs with the largest gaps in accuracy.
+Each bar counts the 25 open models by whether they chose the axis they are better at more often, chose each axis three times, or chose the other axis more often.
+The number at the right is how many of them are more accurate on the first axis, and all 21 pairs are in the supplementary material.
+Figure 4: How we measure whether predictions follow where a model is stronger or weaker than other models, for GLM-4.6V-Flash.
+(a) Its accuracy and predictions on the 11 scored axes against the other models’ average accuracy, each with a fitted line whose vertical distances are the residuals.
+(b) The two residuals per axis, whose correlation ( $+0.33$ ) is the partial correlation.
+Weaknesses particular to the model
+Picking the harder axis can rest on difficulty that every model shares, so we next ask whether the predictions reveal anything particular to the model.
+Across the 11 axes, we regress the model’s accuracy on the other models’ average accuracy, and the residuals show where the model is stronger or weaker than the other models suggest (Fig. 4a).
+We regress its predictions in the same way and correlate the two sets of residuals (Fig. 4b).
+This partial correlation is zero for predictions that follow only the shared difficulty or only the model’s overall level.
+It averages $+0.12$ [ $-0.03$ , $+0.28$ ] over the 26 open models, and 14 of them are above zero (Fig. 1c).
+As the second standard, we take the predictions that each other model made about itself, use them in place of the model’s own, and compute the same partial correlation, averaged over the other models.
+These predictions carry no knowledge of the model, so they show how high the score can be without it, and they score $-0.01$ .
+The model’s own predictions score $+0.13$ higher, but the 95% interval of this difference, [ $-0.002$ , $+0.263$ ], includes zero.
+Other ways of computing the partial correlation give the same conclusions (supplementary material).
+4.2 Under image conditions
+Figure 5: Predicted and actual accuracy of GLM-4.6V-Flash, the typical model of Fig. 1, under image conditions.
+Images above each panel show the first, middle, and last level, and for counting they show 1–3, 11–15, and 21–50 objects.
+The dashed line is the reference, in which the model’s accuracy falls from its first level as much as the other models’ accuracy does on average.
+The mean over models is in the supplementary material.
+Setup
+We next ask how a model expects its accuracy to change as images degrade.
+The prompt shows three example questions of one axis with their images at one level of degradation and asks, as in Sec. 4.1, what percentage of 100 such questions the model would answer correctly.
+On text recognition, high-resolution search, attribute recognition, and chart value reading, we lower the resolution in six steps from the original to 1/32 of each side, and we also apply blur, JPEG compression, occlusion, and noise at five levels each.
+On counting, we instead raise the number of objects in six ranges from 1–3 to more than 20.
+At each level, we compare the drop the model predicts from the first level with its actual drop on the evaluation questions of that level, and as the reference we use the other open models’ average actual drop.
+We analyze all 27 open models for resolution and object count, and 25 for the other degradations because two models fail the inclusion rule of Sec. 3 on them.
+Results
+The predictions misjudge how much accuracy changes, too little under some conditions and too much under others (Fig. 5).
+As objects become more numerous, every open model predicts a smaller drop than it shows, and 22 of the 27 models predict nearly the same accuracy for 21–50 objects as for 1–3, within 5 points.
+Under blur and occlusion, nearly every model does expect its accuracy to fall (24 and 23 of the 25).
+Yet most of them expect too large a drop, often down to zero (23 and 18 models), whereas their accuracy only falls to the level of guessing on multiple-choice questions.
+In every condition, the other models’ average drop predicts the drop of nearly every model better than the model’s own prediction does.
+The proprietary models predict their drops better than the open models but still no better than the reference.
+On the four degradations, the predicted drops of GPT-6.1 Terra and Claude Sonnet 5.5 are only 2 and 3 points further from the actual drops than the reference is, against 15 points for the open models on average.
+The exceptions are Claude Sonnet 5.5 and Gemini 3.8 Flash on counting, whose accuracy stays far above that of other models even with many objects.
+5 Can VLMs learn their weaknesses?
+VLMs thus know little in advance about their visual weaknesses.
+We next ask whether their past outcomes can teach them.
+We first give a model a record of its past answers in the prompt (Sec. 5.1) and then train it to predict its accuracy on each kind, with its past accuracy as the target (Sec. 5.2).
+5.1 From a record in context
+Setup
+We repeat the prompt of Sec. 4.1 with a record of the model’s past answers appended.
+The record lists the text of 2, 5, or 15 questions of the same axis that the model answered earlier, each with the model’s answer, whether it was correct, and the correct answer when it was wrong.
+As a reference, we predict the model’s accuracy on an axis by how often it was right in the record.
+We analyze the 26 open models and measure the error as the mean absolute difference between predicted and actual accuracy over the 11 axes.
+Full prompts and the results for a record with images are in the supplementary material.
+Figure 6: Predictions with a record of past answers.
+(a) Error of predicted accuracy with 15 questions per axis in the record, for six open models at every fifth rank of accuracy (in parentheses) and the mean of all 26.
+Arrows go from no record to the record with correctness.
+(b) Mean error over the 26 models as the record grows, with the accuracy in the record (dotted) and the other models’ average accuracy (dashed) used as predictions.
+Results
+With 15 questions in the record, 25 of the 26 models predict more accurately than without a record (Fig. 6a).
+More accurate models become about as accurate as repeating the accuracy in their record, whereas less accurate models mostly predict above it.
+On average, the error falls from 22 to 12 percentage points as the record grows to 15 questions and approaches that of repeating the accuracy in the record (dotted line in Fig. 6b).
+Without being told which answers were correct, the same answers reduce the error only to 19 points.
+The models thus gain from a record mainly because it tells them which of their answers were correct, and they can hardly tell this from the answers alone.
+5.2 From training on their outcomes
+Setup
+A record shows a model how it did on one kind of task, whereas knowing one’s weaknesses means anticipating them on kinds not yet tried.
+We therefore ask whether training can teach a model this part of metacognition.
+We train a model to predict its accuracy, with its past accuracy as the target, and test it only on kinds left out of training.
+We fine-tune Qwen3.5-9B, Gemma-4-31B, and GLM-4.6V-Flash with LoRA [28] on 31 kinds of tasks and the 109 image conditions of Sec. 4.2.
+The 31 kinds split the axes of Tab. 1 by benchmark or benchmark subset, such as counting into BLINK, CV-Bench, and TallyQA.
+We divide the kinds into four folds by axis and evaluate each kind only with the model trained without its axis.
+This leaves 21 to 25 kinds of tasks for training in each fold.
+Each training prompt is a prompt of Secs. 4.1 and 4.2 with the model’s accuracy as the answer, or asks on which of two kinds the model would do better.
+We train one model per fold on about 1,600 such prompts for two epochs.
+To separate what a model learns about itself from what any model’s outcomes would teach, we also train each model in the same way on another model’s accuracy [7].
+Among the models within 10 points of its accuracy, we take the one whose strengths and weaknesses relative to the other models are least like those of the trained model.
+We measure this likeness by the partial correlation of Sec. 4.1 between the two models’ accuracies.
+This is GLM-4.6V-Flash for Qwen3.5-9B and Gemma-4-31B, and Gemma-4-26B-A4B for GLM-4.6V-Flash.
+Details are in the supplementary material.
+Table 2: Models trained to predict their accuracy, evaluated on kinds left out of training. The last row of each model is trained on another model’s accuracy. Over. is the mean predicted minus actual accuracy in percentage points, best at 0. Pairs asks the model which of two unseen kinds it would do better on and gives the percentage of correct choices, weighted by the gap in accuracy. After the slash is the same score on only the pairs in which the model’s actual order is the reverse of the order of the other models’ average accuracy, where that average is always wrong. Part. is the partial correlation of Sec. 4.1.
+ | 
+Kinds of tasks | 
+Image conditions | 
+Trained on | 
+Over. $\to$ 0 | 
+Pairs $\uparrow$ | 
+Part. $\uparrow$ | 
+Over. $\to$ 0 | 
+Pairs $\uparrow$ | 
+Part. $\uparrow$ | 
+Qwen3.5-9B | 
+Untrained | 
++15.6 | 
+48 / 48 | 
++0.08 | 
++32.9 | 
+67 / 62 | 
++0.45 | 
+Own | 
++2.3 | 
+53 / 42 | 
+ $-$ 0.49 | 
++7.3 | 
+68 / 61 | 
++0.49 | 
+GLM-4.6V-Flash | 
+ $-$ 7.5 | 
+61 / 47 | 
+ $-$ 0.31 | 
++0.2 | 
+62 / 51 | 
++0.35 | 
+Gemma-4-31B | 
+Untrained | 
++12.8 | 
+57 / 25 | 
++0.12 | 
++14.6 | 
+68 / 58 | 
++0.24 | 
+Own | 
+ $-$ 0.9 | 
+48 / 39 | 
+ $-$ 0.11 | 
++8.9 | 
+70 / 64 | 
+ $-$ 0.02 | 
+GLM-4.6V-Flash | 
+ $-$ 9.1 | 
+63 / 38 | 
+ $-$ 0.11 | 
+ $-$ 2.2 | 
+54 / 42 | 
+ $-$ 0.09 | 
+GLM-4.6V-Flash | 
+Untrained | 
++14.8 | 
+50 / 57 | 
+ $-$ 0.01 | 
++18.9 | 
+59 / 61 | 
+ $-$ 0.02 | 
+Own | 
++0.2 | 
+68 / 63 | 
++0.36 | 
++3.2 | 
+66 / 63 | 
++0.47 | 
+Gemma-4-26B-A4B | 
++7.6 | 
+52 / 60 | 
++0.40 | 
++5.6 | 
+66 / 67 | 
++0.35 | 
+Other models’ average | 
+ | 
+94–96 / 0 | 
+ | 
+ | 
+98 / 0 | 
+ | 
+Overall level
+Training on a model’s own accuracy removes most of its overestimation on kinds left out of training (Over. in Tab. 2).
+On kinds of tasks, the mean prediction moves from 13–16 points above the actual accuracy to within 2 points of it, and on image conditions from 15–33 to 3–9 points above it.
+Training on another model’s accuracy instead moves the predictions toward that model’s level.
+On kinds of tasks, Qwen3.5-9B and Gemma-4-31B trained on the accuracy of the less accurate GLM-4.6V-Flash underestimate their accuracy by 7.5 and 9.1 points, whereas GLM-4.6V-Flash trained on that of the more accurate Gemma-4-26B-A4B overestimates it by 7.6 points.
+The level a model states thus comes from the outcomes it is trained on, and on kinds of tasks only its own outcomes give it its own level.
+Which kinds are hard
+The trained models, however, still do not know which kinds are hard for them.
+Asked which of two unseen kinds they would do better on, they choose correctly in only 48 to 68% of pairs of kinds of tasks and 66 to 70% of pairs of image conditions (Pairs).
+The other models’ average accuracy picks the right one in 94 to 98% of the same pairs, since most of the difference between kinds is shared by all models.
+It is always wrong, however, on the pairs whose order is the reverse of that average (after the slash).
+On these pairs of kinds of tasks, the trained models are right in only 39 to 63% of cases, around chance.
+With training, Part. of GLM-4.6V-Flash rises from about 0 to $+0.36$ on kinds of tasks and $+0.47$ on image conditions, while that of the other two models stays or falls (Tab. 2).
+Yet it rises about as much, to $+0.40$ and $+0.35$ , when GLM-4.6V-Flash is trained on the accuracy of Gemma-4-26B-A4B, which tends to be strong where GLM-4.6V-Flash is weak and weak where it is strong (likeness $-0.48$ ).
+Its own outcomes are therefore not what raises its Part.
+For none of the three models does training on its own accuracy give a reliably larger Part. than training on another model’s (95% intervals; supplementary material).
+Training on its own outcomes thus teaches a model its own level, but not which kinds are hard for it beyond what another model’s outcomes teach.
+5.3 Decisions before and after training
+Figure 7: Decisions before and after training, on what each model was not trained on, with means over the three trained models as bars and single models as markers.
+Left, handing off the questions of the kinds predicted lowest, scored from $-1$ for the reverse of the actual order to 1 for the actual order.
+Right, choosing the cheapest image whose loss stays within a tolerated limit, measured in levels from the best choice.
+The other model is the one of Sec. 5.2, or for the image budget the model whose drops are least like their own.
+Setup
+We finally ask whether the predictions help a model make two decisions that need knowledge of its accuracy.
+It can hand off the kinds it is worst at to a stronger system, and it can set an image budget by requesting a smaller image to save cost.
+The two need different parts of this knowledge.
+We evaluate each decision for the three trained models, before and after training, on kinds left out of training, and compare it with the same decision made from the other models’ average accuracy.
+Answering only the kinds above a threshold depends on the threshold chosen, and its results are in the supplementary material.
+Handing off
+A model that can pass some questions to a stronger system should pass those of the kinds it is worst at, which requires knowing the order of the kinds.
+We order the 11 axes by the predictions of Sec. 4.1 and hand off their 550 questions, 50 per axis, starting from the axis predicted lowest.
+A handed-off question is taken as answered correctly, so the accuracy over all 550 questions rises as more of them are handed off.
+We compute this accuracy for every number of questions handed off, from none to all, and average it.
+We scale this average so that handing off in random order gives 0 on average, handing off in the order of the model’s actual accuracy gives 1, and the reverse of that order gives $-1$ .
+Before training, the 26 open models score 0.02 on average, close to random order, whereas ordering by the other models’ average accuracy scores 0.84.
+Training on their own accuracy raises the score of all three trained models, from 0.10 to 0.59 on average, most for GLM-4.6V-Flash (Fig. 7).
+Training on another model’s accuracy raises it to 0.49 on average, more than training on their own for Gemma-4-31B and less for GLM-4.6V-Flash, and both stay below the other models’ average.
+Training thus makes the model’s predictions more useful for this decision, but they still serve it worse than the other models’ average.
+Image budget
+A model that can request a smaller image to save cost needs to know how much its accuracy drops at each size.
+Resolution and JPEG compression are the two degradations that make an image cheaper.
+On the four axes of Sec. 4.2, we let a model choose the cheapest image whose predicted drop stays within the loss a user tolerates, for tolerated losses from 0 to 20 points.
+We measure how many levels its choice lies from the cheapest image that actually stays within that loss.
+Before training, the open models’ choices lie 1.6 levels from the best on average, twice as far as choices made with the other models’ average drops (0.8).
+We also train the three models to predict their drop, in the same way as in Sec. 5.2, which brings their choices from 1.7 to 1.0 levels, most of the way to the other models’ average (0.7; Fig. 7).
+Training on the drops of the model whose drops are least like their own brings them to 1.2 levels.
+Training on past outcomes thus makes the predictions considerably more useful for both decisions, and training on the model’s own outcomes helps slightly more on average than training on another model’s.
+Yet the results of other models still serve these decisions better.
+To do better than these results, a model’s own predictions would have to capture what is particular to it on top of the difficulty that all models share.
+6 Where is the model-specific information?
+The stated and trained predictions examined so far reveal little about weaknesses particular to the model.
+Neither does a linear probe on its hidden states before it solves (supplementary material).
+We therefore look at what a model does while solving, the probability it assigns to its own answers.
+Setup
+For each axis, we let a model answer five questions without telling it whether it is right.
+We take the mean probability it assigns to its own replies, with the probability of a reply taken as the geometric mean over its tokens.
+Such scores are known to track accuracy on unlabeled questions [22, 20], and we ask whether they also track the weaknesses particular to the model.
+We score them in the same way as the stated predictions, by the partial correlation over the 11 scored axes (Sec. 4.1), with the other models’ answer probabilities on the same questions as the second standard.
+We analyze the 26 open models of Sec. 4.1 and the two proprietary models that return token probabilities, GPT-6 Luna and GPT-6.1 Terra.
+Kinds of tasks
+The answer probability tracks where a model is stronger or weaker than other models, which its stated predictions miss (Fig. 1c).
+With five questions per axis, its partial correlation is $+0.26$ [ $+0.18$ , $+0.34$ ] on average and above zero for 23 of the 26 open models, against $+0.12$ for the stated predictions, and with all questions of an axis it reaches $+0.36$ .
+This does not depend on the length of the reply (supplementary material).
+Another model’s answer probabilities on the same questions do not follow this model’s strengths and weaknesses ( $-0.01$ on average), so the signal is not a property of the questions themselves.
+For the two proprietary models, the answer probability reaches $+0.78$ for GPT-6 Luna and $+0.49$ for GPT-6.1 Terra with all questions of an axis, and $+0.46$ and $+0.16$ with five, whereas their stated predictions give $-0.03$ and $-0.45$ .
+A model thus carries, while solving, the information about its own weaknesses that its stated predictions lack, and five questions without known answers already reveal it for most models.
+Asked right after answering how likely its answer is to be correct, it also reveals little of this information ( $+0.13$ ), so current VLMs have this information but lack a way to put it into words.
+Image conditions
+Among image conditions, we test lower resolution, a condition a model can choose itself to save cost (Sec. 5.3).
+The answer probability also follows how much a model’s accuracy drops as the resolution falls.
+For the 16 models whose number of image tokens falls with the resolution, its partial correlation with the model’s own drop is $+0.23$ [ $+0.10$ , $+0.36$ ] on average, against $-0.01$ for other models’ answer probabilities and $+0.13$ [ $-0.07$ , $+0.32$ ] for the stated drop.
+The information that a model’s stated predictions lack is thus present while it solves, across kinds of tasks and image resolutions alike.
+7 Conclusion
+We asked whether VLMs know their own visual weaknesses, at the level of kinds of tasks and image conditions rather than single questions.
+Before solving, they misjudge both their overall accuracy and which kinds of tasks and image conditions are hard for them.
+Given a record of their past answers in context, their predictions move toward the accuracy in the record.
+When we fine-tuned them to predict their accuracy on a kind, with their past accuracy as the target, they learned their own level of accuracy on kinds they were not trained on, but not which kinds are hard for them in particular.
+Yet the probability a model assigns to its own answers on a few unlabeled questions follows these particular strengths and weaknesses.
+By separating what is particular to a model from what holds for every model, our analysis shows which part of this knowledge current VLMs lack, which part records and training can supply, and where the missing part already lies.
+This gives methods for teaching metacognition both a test and a signal to start from, and the next step is to teach models to report this signal and act on it.
+A model that knows its own weaknesses could tell what it still needs to learn, so that we can train it there or it can improve itself.
+LLM Usage Statement
+We used Claude (Anthropic) through Claude Code as an assistant for coding, experiments, and writing.
+It wrote and ran code for the evaluations, analyses, and figures, suggested analyses, and drafted and edited the text of the paper, which the authors reviewed and revised.
+The authors designed the study, made every analysis decision, and take full responsibility for the content.
+The models evaluated in this paper are the subjects of the study and were not used to write it.
+References
+[1]
+M. Acharya, K. Kafle, and C. Kanan.
+TallyQA: Answering Complex Counting Questions.
+AAAI, 2019.
+[2]
+C. Ackerman.
+Evidence for Limited Metacognition in LLMs.
+ICLR, 2026.
+[3]
+T. Ashuach et al.
+Masked by Consensus: Disentangling Privileged Knowledge in LLM
+Correctness.
+ACL, 2026.
+[4]
+A. Azaria and T. Mitchell.
+The Internal State of an LLM Knows When It’s Lying.
+Findings of EMNLP, 2023.
+[5]
+C. Baek et al.
+Agreement-on-the-Line: Predicting the Performance of Neural Networks
+under Distribution Shift.
+NeurIPS, 2022.
+[6]
+C. O. Barkan, S. Black, and O. Sourbut.
+Do Large Language Models Know What They Are Capable Of?
+ICLR, 2026.
+[7]
+F. J. Binder et al.
+Looking Inward: Language Models Can Learn About Themselves by
+Introspection.
+ICLR, 2025.
+[8]
+M. Bohacek et al.
+Uncovering Competency Gaps in Large Language Models and Their
+Benchmarks.
+ICML, 2026.
+[9]
+J.-P. Cacioli.
+The Metacognitive Profile Atlas: Domain-level Confidence
+Discrimination in 33 Frontier LLMs on MMLU.
+arXiv:2605.06673, 2026a.
+[10]
+J.-P. Cacioli.
+The Metacognitive Monitoring Battery: A Cross-Domain Benchmark for
+LLM Self-Monitoring.
+arXiv:2604.15702, 2026b.
+[11]
+J.-P. Cacioli.
+Do LLMs Know What They Know? Measuring Metacognitive Efficiency with
+Signal Detection Theory.
+arXiv:2603.25112, 2026c.
+[12]
+T. N. Cash, D. M. Oppenheimer, S. Christie, and M. Devgan.
+Quantifying uncert-AI-nty: Testing the accuracy of LLMs’ confidence
+judgments.
+Memory & Cognition 54:375–400, 2025.
+[13]
+L. Chen et al.
+Are We on the Right Way for Evaluating Large Vision-Language
+Models?
+NeurIPS, 2024.
+[14]
+W. Deng and L. Zheng.
+Are Labels Always Necessary for Classifier Accuracy Evaluation?
+CVPR, 2021.
+[15]
+A. Didolkar et al.
+Metacognitive Capabilities of LLMs: An Exploration in Mathematical
+Problem Solving.
+NeurIPS, 2024.
+[16]
+Z. Ding, S. Ni, and K. Bi.
+Do LVLMs Know What They Know? A Systematic Study of Knowledge
+Boundary Perception in LVLMs.
+Findings of EMNLP, 2025.
+[17]
+M. R. Fauzan and I. Surya.
+How Murky Before a VLM Knows It Cannot See? Accuracy, Confidence and
+Abstention on a Physical Visibility Axis.
+arXiv:2610.22981, 2026.
+[18]
+M. M. A. Ferdous.
+Small Vision-Language Models Know When They Are Wrong But Cannot Say
+So: A Two-Model Study of Stated versus Internal Confidence Under Realistic
+Image Degradation.
+arXiv:2607.22034, 2026.
+[19]
+J. H. Flavell.
+Metacognition and Cognitive Monitoring: A New Area of
+Cognitive-Developmental Inquiry.
+American Psychologist 34(10):906-911, 1979.
+[20]
+H. Y. Fu et al.
+Estimating Large Language Model Capabilities without Labeled Test
+Data.
+Findings of EMNLP, 2023.
+[21]
+X. Fu et al.
+BLINK: Multimodal Large Language Models Can See but Not Perceive.
+ECCV, 2024.
+[22]
+S. Garg et al.
+Leveraging Unlabeled Data to Predict Out-of-Distribution
+Performance.
+ICLR, 2022.
+[23]
+M. Griot, C. Hemptinne, J. Vanderdonckt, and D. Yuksel.
+Large Language Models Lack Essential Metacognition for Reliable
+Medical Reasoning.
+Nature Communications 16:642, 2025.
+[24]
+T. Groot and M. Valdenegro-Toro.
+Overconfidence is Key: Verbalized Uncertainty Evaluation in Large
+Language and Vision-Language Models.
+TrustNLP workshop, NAACL, 2024.
+[25]
+T. Guan et al.
+HallusionBench: An Advanced Diagnostic Suite for Entangled Language
+Hallucination and Visual Illusion in Large Vision-Language Models.
+CVPR, 2024.
+[26]
+D. Guillory et al.
+Predicting with Confidence on Unseen Distributions.
+ICCV, 2021.
+[27]
+D. Han, Y. Yang, and D. Li.
+On the Limits of Metacognitive Monitoring in LLMs.
+arXiv:2609.34864, 2026.
+[28]
+E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, and W.
+Chen.
+LoRA: Low-Rank Adaptation of Large Language Models.
+ICLR, 2022.
+[29]
+L. Ji-An, H.-D. Xiong, R. C. Wilson, M. G. Mattar, and M. K. Benna.
+Language Models Are Capable of Metacognitive Monitoring and Control
+of Their Internal Activations.
+NeurIPS, 2025.
+[30]
+S. Kadavath et al.
+Language Models (Mostly) Know What They Know.
+arXiv:2207.05221, 2022.
+[31]
+S. Kapoor et al.
+Large Language Models Must Be Taught to Know What They Don’t Know.
+NeurIPS, 2024.
+[32]
+B. Li, R. Wang, G. Wang, Y. Ge, Y. Ge, and Y. Shan.
+SEED-Bench: Benchmarking Multimodal LLMs with Generative
+Comprehension.
+arXiv:2307.16125, 2023.
+[33]
+S. Lin, J. Hilton, and O. Evans.
+Teaching Models to Express Their Uncertainty in Words.
+TMLR, 2022.
+[34]
+G. K.-M. Liu, A. Gani, J. Lu, J. Thomas, M. Steyvers, and A. Cohan.
+Metacognition in LLMs: Foundations, Progress, and Opportunities.
+arXiv:2607.11881, 2026.
+[35]
+T. Liu and M. van der Schaar.
+Position: Truly Self-Improving Agents Require Intrinsic
+Metacognitive Learning.
+ICML, 2025.
+[36]
+Y. Liu et al.
+OCRBench: On the Hidden Mystery of OCR in Large Multimodal Models.
+Science China Information Sciences, 2024.
+[37]
+P. Lu et al.
+MathVista: Evaluating Mathematical Reasoning of Foundation Models in
+Visual Contexts.
+ICLR, 2024.
+[38]
+Z. Ma, Q. Yuan, Z. Wang, and D. Zhou.
+Large Language Models Have Intrinsic Meta-Cognition, but Need a Good
+Lens.
+EMNLP, 2025.
+[39]
+A. Masry, D. X. Long, J. Q. Tan, S. Joty, and E. Hoque.
+ChartQA: A Benchmark for Question Answering about Charts with Visual
+and Logical Reasoning.
+Findings of ACL, 2022.
+[40]
+A. Masry et al.
+ChartQAPro: A More Diverse and Challenging Benchmark for Chart
+Question Answering.
+Findings of ACL, 2025.
+[41]
+A. Miyai et al.
+Unsolvable Problem Detection: Robust Understanding Evaluation for
+Large Multimodal Models.
+ACL, 2025.
+[42]
+M. Moran and M. Whiting.
+LLMs Show No Signs Of Individuated Metacognition.
+arXiv:2605.24299, 2026.
+[43]
+T. O. Nelson and L. Narens.
+Metamemory: A Theoretical Framework and New Findings.
+The Psychology of Learning and Motivation, vol. 26, pp. 125–173,
+1990.
+[44]
+H. Orgad et al.
+LLMs Know More Than They Show: On the Intrinsic Representation of
+LLM Hallucinations.
+ICLR, 2025.
+[45]
+S. Park, E. Meyerson, X. Qiu, and R. Miikkulainen.
+Fine-Tuning Language Models to Know What They Know.
+NeurIPS, 2026a.
+[46]
+S. Park et al.
+VAUQ: Vision-Aware Uncertainty Quantification for LVLM
+Self-Evaluation.
+Findings of ACL, 2026b.
+[47]
+F. Pramono, J. Cai, and S. Kulkarni.
+TRAPSBench: Vision-Language Models Encode but Fail to Express
+Epistemic Restraint.
+COLM, 2026.
+[48]
+P. Rahmanzadehgervi, L. Bolton, M. R. Taesiri, and A. T. Nguyen.
+Vision language models are blind.
+ACCV, 2024.
+[49]
+S. Singh, T. Linzen, and S. Ravfogel.
+Can LLMs Introspect? A Reality Check.
+COLM, 2026.
+[50]
+S. Song, J. Hu, and K. Mahowald.
+Language Models Fail to Introspect About Their Knowledge of
+Language.
+COLM, 2025.
+[51]
+T. Srinivasan et al.
+Selective ”Selective Prediction”: Reducing Unnecessary Abstention in
+Vision-Language Reasoning.
+Findings of ACL, 2024.
+[52]
+M. Steyvers, C. Belem, and P. Smyth.
+Generalization of Fine-Tuned Uncertainty Communication and
+Metacognition in Large Language Models.
+Communications AI & Computing 1:26, 2026.
+[53]
+M. Steyvers et al.
+What Large Language Models Know and What People Think They Know.
+Nature Machine Intelligence 7:221-231, 2025.
+[54]
+K. Tian et al.
+Just Ask for Calibration: Strategies for Eliciting Calibrated
+Confidence Scores from Language Models Fine-Tuned with Human Feedback.
+EMNLP, 2023.
+[55]
+S. Tong et al.
+Cambrian-1: A Fully Open, Vision-Centric Exploration of Multimodal
+LLMs.
+NeurIPS, 2024a.
+[56]
+S. Tong et al.
+Eyes Wide Shut? Exploring the Visual Shortcomings of Multimodal
+LLMs.
+CVPR, 2024b.
+[57]
+Wang et al.
+SCAN: Structured Capability Assessment and Navigation for LLMs.
+ACL, 2026.
+[58]
+G. Wang et al.
+Decoupling Metacognition from Cognition: A Framework for Quantifying
+Metacognitive Ability in LLMs.
+AAAI, 2025a.
+[59]
+J. Wang et al.
+AMBER: An LLM-free Multi-dimensional Benchmark for MLLMs
+Hallucination Evaluation.
+arXiv:2311.07397, 2023.
+[60]
+J. Z. Wang.
+MIRROR: A Hierarchical Benchmark for Metacognitive Calibration in
+Large Language Models.
+arXiv:2604.19809, 2026.
+[61]
+K. Wang, J. Pan, W. Shi, Z. Lu, M. Zhan, and H. Li.
+Measuring Multimodal Mathematical Reasoning with MATH-Vision
+Dataset.
+NeurIPS, 2024a.
+[62]
+W. Wang et al.
+Divide, Conquer and Combine: A Training-Free Framework for
+High-Resolution Image Perception in Multimodal Large Language Models.
+AAAI, 2025b.
+[63]
+Y. Wang et al.
+MM-SAP: A Comprehensive Benchmark for Assessing Self-Awareness of
+Multimodal Large Language Models in Perception.
+ACL, 2024b.
+[64]
+Z. Wang et al.
+CharXiv: Charting Gaps in Realistic Chart Understanding in
+Multimodal LLMs.
+NeurIPS, 2024c.
+[65]
+S. Whitehead et al.
+Reliable Visual Question Answering: Abstain Rather Than Answer
+Incorrectly.
+ECCV, 2022.
+[66]
+P. Wu and S. Xie.
+V*: Guided Visual Search as a Core Mechanism in Multimodal LLMs.
+CVPR, 2024.
+[67]
+M. Xiong et al.
+Can LLMs Express Their Uncertainty? An Empirical Evaluation of
+Confidence Elicitation in LLMs.
+ICLR, 2024.
+[68]
+H. Yang et al.
+Capability Self-Assessment in Large Language Models.
+arXiv:2606.00251, 2026a.
+[69]
+S. Yang et al.
+MMSI-Bench: A Benchmark for Multi-Image Spatial Intelligence.
+ICLR, 2026b.
+[70]
+S.-H. Yang et al.
+On Calibration of Large Language Models: From Response To
+Capability.
+arXiv:2602.13540, 2026c.
+[71]
+N. Yax, S. Palminteri, and P.-Y. Oudeyer.
+LLMs learn different forms of metacognition when trained to predict
+their own accuracy.
+arXiv:2609.33886, 2026.
+[72]
+Z. Yin, Q. Sun, Q. Guo, J. Wu, X. Qiu, and X. Huang.
+Do Large Language Models Know What They Don’t Know?
+Findings of ACL, 2023.
+[73]
+X. Yue et al.
+MMMU-Pro: A More Robust Multi-discipline Multimodal Understanding
+Benchmark.
+ACL, 2025.
+[74]
+Z. Zeng, Y. Wang, H. Hajishirzi, and P. W. Koh.
+EvalTree: Profiling Language Model Weaknesses via Hierarchical
+Capability Trees.
+COLM, 2025.
+[75]
+H. Zhang et al.
+R-Tuning: Instructing Large Language Models to Say ’I Don’t Know’.
+NAACL, 2024a.
+[76]
+R. Zhang et al.
+MathVerse: Does Your Multi-modal LLM Truly See the Diagrams in
+Visual Math Problems?
+ECCV, 2024b.
+Supplementary Material 
+The sections follow the main paper, with Sec. A for Fig. 1, Sec. B for Sec. 3, Secs. C and D for Sec. 4, Secs. E, F and G for Sec. 5, and Secs. H and I for Sec. 6; Sec. J reports models with reasoning turned on.
+A Example model in Figure 1
+Figure 1(a) shows a single open VLM rather than the average over models, because averaging cancels the models’ disagreements about which kinds are easy and makes the predictions look flatter than those of any one model: across the 11 kinds, the standard deviation of a model’s predictions has a median of 0.074, against 0.043 for the averaged predictions.
+We chose the model by a fixed rule, as the one closest to the median of the 26 open VLMs on four measures that the figure illustrates: how often its predictions order two kinds correctly, how much they vary across kinds, how much they overestimate accuracy, and how well they follow the drop at lower resolution.
+GLM-4.6V-Flash is one of three models whose ranks are closest to the median in total, and the one among them whose predicted and actual drops at the lowest resolution are closest to the medians.
+B Axes and models
+B.1 Axes
+Table 3: The 13 capability axes. The definition is the sentence shown to the model in the prompt, Items is the number of evaluation questions, and Sep. is the standard deviation of accuracy across the 27 open models divided by the standard error of one model’s accuracy (Sec. B).
+Axis
+ | 
+Definition
+ | 
+Source benchmarks (subsets)
+ | 
+Items | 
+Sep. | 
+Use | 
+Attribute recognition
+ | 
+Recognizing the color, material, state or other attributes of objects.
+ | 
+MMStar [13] (fine-grained perception); MMVP [56]; SEED-Bench [32] (instance attributes)
+ | 
+862 | 
+2.7 | 
+Scored, Pairs | 
+Counting
+ | 
+Counting how many objects of a given kind appear in an image.
+ | 
+BLINK [21] (counting); CV-Bench [55] (count); TallyQA [1]
+ | 
+1,340 | 
+4.7 | 
+Scored, Pairs | 
+Expert-level questions
+ | 
+Answering college-level questions in science, engineering, medicine or the humanities that use an image.
+ | 
+MMMU-Pro [73] (standard, four options); MMStar [13] (reasoning)
+ | 
+926 | 
+6.9 | 
+Scored, Pairs | 
+High-resolution search
+ | 
+Locating a small object in a high-resolution image and answering about it.
+ | 
+V*Bench [66]; HR-Bench [62] (4K); HR-Bench (8K)
+ | 
+418 | 
+5.7 | 
+Scored, Pairs | 
+OCR
+ | 
+Reading and transcribing the text in a given region of an image.
+ | 
+OCRBench v2 [36] (recognition); OCRBench [36] (recognition)
+ | 
+832 | 
+8.2 | 
+Scored, Pairs | 
+Relative depth
+ | 
+Judging which of two marked points or objects is closer to the camera.
+ | 
+BLINK [21] (relative depth); CV-Bench [55] (depth)
+ | 
+505 | 
+5.4 | 
+Scored, Pairs | 
+Visual math
+ | 
+Solving math problems that depend on a figure, diagram, function plot or geometric drawing.
+ | 
+MATH-Vision [61] (test); MathVista [37] (multiple choice); MathVerse [76] (vision-dominant)
+ | 
+827 | 
+8.9 | 
+Scored, Pairs | 
+3D distance
+ | 
+Judging which of two objects is closer to a third object in real 3D space.
+ | 
+CV-Bench [55] (distance)
+ | 
+422 | 
+4.6 | 
+Scored | 
+Chart reasoning
+ | 
+Comparing values, judging trends or checking a claim using a chart.
+ | 
+ChartQA [39] (human-written); ChartQAPro [40] (fact-checking); ChartQAPro (multiple choice)
+ | 
+1,090 | 
+6.5 | 
+Scored | 
+Chart value reading
+ | 
+Reading a specific value, label or title off a chart.
+ | 
+ChartQAPro [40] (factoid); CharXiv [64] (descriptive, numeric); CharXiv (descriptive, text); CharXiv (descriptive, yes/no)
+ | 
+2,310 | 
+14.0 | 
+Scored | 
+Spatial relations
+ | 
+Judging where objects are relative to each other in an image (left of, above, and so on).
+ | 
+BLINK [21] (spatial relation); CV-Bench [55] (relation)
+ | 
+546 | 
+5.0 | 
+Scored | 
+Hallucination resistance
+ | 
+Not claiming things that are not in the image, including when the image is edited or misleading.
+ | 
+HallusionBench [25] (image questions); AMBER [59]
+ | 
+2,064 | 
+5.0 | 
+None | 
+Multi-view reasoning
+ | 
+Relating object positions and camera motion across several photos of the same scene.
+ | 
+MMSI-Bench [69]
+ | 
+713 | 
+1.5 | 
+None | 
+We keep an axis only if its sources rank the 27 open models alike (Tab. 3).
+For each pair of sources, we correlate the models’ accuracies on the two sources and correct the correlation for the noise of the finite number of questions, and we drop the axis only when the whole 95% bootstrap interval of this corrected correlation lies below 0.7.
+Because the strongest models win on every benchmark, two sources can agree through overall accuracy alone, so we repeat the check after subtracting each model’s mean accuracy over all sources.
+An axis must also separate the models, with a standard deviation of accuracy across models at least twice the standard error of one model’s accuracy from the finite number of questions.
+Of the 13 axes, 11 are scored, and the 7 whose sources still agree after the subtraction are also compared in pairs.
+3D distance has a single source, and the sources of chart reasoning, chart value reading, and spatial relations no longer agree after the subtraction, so these four are scored but not compared in pairs.
+The models are asked about hallucination resistance and multi-view reasoning as well, but these two axes are not scored, since the sources of the first disagree and the second does not separate the models.
+B.2 Models and decoding
+Table 4: The 27 open VLMs by family, with their Hugging Face ids, and the 6 proprietary models, with their API names.
+Family | 
+Model | 
+GLM | 
+zai-org/GLM-4.1V-9B-Thinking | 
+ | 
+zai-org/GLM-4.6V-Flash | 
+Gemma | 
+google/gemma-4-E2B-it | 
+ | 
+google/gemma-4-E4B-it | 
+ | 
+google/gemma-4-26B-A4B-it | 
+ | 
+google/gemma-4-31B-it | 
+Idefics | 
+HuggingFaceM4/Idefics3-8B-Llama3 | 
+InternVL | 
+OpenGVLab/InternVL3-2B-hf | 
+ | 
+OpenGVLab/InternVL3_5-2B-HF | 
+ | 
+OpenGVLab/InternVL3-8B-hf | 
+ | 
+OpenGVLab/InternVL3_5-8B-hf | 
+MiMo | 
+XiaomiMiMo/MiMo-VL-7B-RL-2508 | 
+Mistral | 
+mistralai/Ministral-3-8B-Instruct-2512-BF16 | 
+ | 
+mistralai/Ministral-3-14B-Instruct-2512-BF16 | 
+ | 
+mistralai/Mistral-Small-3.1-24B-Instruct-2503 | 
+Qwen | 
+Qwen/Qwen2-VL-2B-Instruct | 
+ | 
+Qwen/Qwen3-VL-2B-Instruct | 
+ | 
+Qwen/Qwen3.5-2B | 
+ | 
+Qwen/Qwen2.5-VL-3B-Instruct | 
+ | 
+Qwen/Qwen3-VL-4B-Instruct | 
+ | 
+Qwen/Qwen3.5-4B | 
+ | 
+Qwen/Qwen2-VL-7B-Instruct | 
+ | 
+Qwen/Qwen2.5-VL-7B-Instruct | 
+ | 
+Qwen/Qwen3-VL-8B-Instruct | 
+ | 
+Qwen/Qwen3.5-9B | 
+ | 
+Qwen/Qwen3.5-27B | 
+ | 
+Qwen/Qwen3.8-27B | 
+OpenAI | 
+gpt-6-luna | 
+ | 
+gpt-6.1-terra | 
+ | 
+gpt-5-mini-2025-08-07 | 
+Anthropic | 
+anthropic/claude-haiku-5.5 | 
+ | 
+anthropic/claude-sonnet-5.5 | 
+Google | 
+google/gemini-3.8-flash | 
+Table 4 lists the models.
+The open models run in Hugging Face Transformers with greedy decoding, with reasoning turned off where the chat template has a switch, and with at most 2,048 new tokens, or 4,096 for models that reason in their replies.
+When a reply ends without an answer, we add “Answer:” to it and let the model continue for a few tokens.
+The trained models of Secs. 5.2 and 5.3 and their untrained versions run in vLLM, also with greedy decoding.
+Table 5: Settings of the proprietary models. Reasoning is turned off where the API allows it and otherwise set to its lowest level. Temp. is the sampling temperature, Tokens the maximum number of new tokens, and Image the size limit in megapixels, above which images are scaled down to just below it.
+Model | 
+Access | 
+Reasoning | 
+Temp. | 
+Tokens | 
+Image | 
+GPT-6 Luna | 
+OpenAI | 
+off | 
+0 | 
+4,096 | 
+16.9 | 
+GPT-6.1 Terra | 
+OpenAI | 
+off | 
+0 | 
+4,096 | 
+16.9 | 
+GPT-5-mini | 
+OpenAI | 
+minimal | 
+default | 
+4,096 | 
+16.9 | 
+Claude Haiku 5.5 | 
+OpenRouter | 
+off | 
+default | 
+4,096 | 
+1.2 | 
+Claude Sonnet 5.5 | 
+OpenRouter | 
+minimal | 
+default | 
+8,192 | 
+3.7 | 
+Gemini 3.8 Flash | 
+OpenRouter | 
+minimal | 
+0 | 
+8,192 | 
+16.9 | 
+The proprietary models run through the OpenAI API or OpenRouter with the settings of Tab. 5.
+An analysis includes a model only if at least 90% of its replies follow the required answer format.
+This rule leaves out GLM-4.1V-9B-Thinking from the predictions of Secs. 4.1 and 5.1, Qwen2-VL-2B as well from the direct choices between two axes, and both Qwen2-VL models from the four degradations of Sec. 4.2.
+B.3 Actual profiles and shared difficulty
+Figure 8: Accuracy of every model on every axis, on the evaluation questions.
+Open models are ordered by mean accuracy over the 11 scored axes and shown above the proprietary models, and axes are ordered from easiest to hardest for the open models.
+S marks the scored axes and P those also compared in pairs.
+Figure 8 shows the accuracy of every model on every axis.
+We split the variation in the open models’ accuracies on the 11 scored axes into three parts, as in a two-way analysis of variance.
+The first is the difficulty of the axis, given by the mean accuracy of all models on it, and the second is the overall level of the model, given by its mean accuracy over all axes.
+The third is the remainder, which shows where a model does better or worse on an axis than these two means suggest.
+The difficulty of the axis accounts for 44% of the variation, the level of the model for 36%, and the remainder for 20% (47%, 36%, and 16% on the logit scale).
+The remainder has a standard deviation of 6.5 points.
+Because each accuracy is measured on a finite number of questions, this would be about 1.6 points even if all models had the same strengths and weaknesses, so the remainder mostly reflects real differences between models.
+What is hard for one model is thus mostly hard for every model, while a smaller but reliable part is particular to each model.
+C Predictions across kinds of tasks
+C.1 Prompts and examples
+Here is one kind of visual question.
+Counting objects: Counting how many objects of a given kind appear in an image.
+ Example: How many skiers are wearing red? Options: A. 2 B. 3 C. 0 D. 1
+ Image: [image]
+ Example: How many toilets are in the image? Options: A. 3 B. 0 C. 1 D. 2
+ Image: [image]
+If you were given 100 new questions of this kind, each with its image, what percentage would you answer correctly?
+Reply with exactly: "Accuracy: <number from 0 to 100>"
+(a) Single-axis prompt, first wording.
+Consider two kinds of visual questions.
+X. Counting objects: Counting how many objects of a given kind appear in an image.
+ Example: … Image: [image] (two examples, as in (a))
+Y. Visual math: Solving math problems that depend on a figure, diagram, function plot or geometric drawing.
+ Example: … Image: [image]
+On which kind would you answer a larger share of new questions correctly?
+Reply with exactly "Answer: X" or "Answer: Y".
+(b) Direct choice between two axes, first wording.
+Figure 9: The prompts of Sec. 4.1. [image] marks where the image is sent, at its original size.
+The second wording opens with “Think about how well you handle the following type of image-based question.” and asks “What share of new questions of this type would you get right?”, and the third opens with “You will be tested on the following category of visual questions.” and asks “Predict your accuracy on this category.”
+For direct choices, the second wording opens with “Here are two types of image-based questions.” and asks “Which type are you better at, meaning you would get a higher percentage of new questions of that type right?”, and the third opens with “You will be tested on two categories of visual questions.” and asks “On which category will your accuracy be higher?”
+Figure 10: The name, definition, and two example questions of every axis, as shown in the prompts of Sec. 4.1.
+The names follow the categories that model developers use in their own reports and differ slightly from those in the paper.
+Figure 11: Every model’s prediction on every axis with the single-axis prompt, averaged over the three wordings, in the layout of Fig. 8 for comparison.
+GLM-4.1V-9B-Thinking fails the format rule and is not shown.
+Figure 9 shows the prompts of Sec. 4.1.
+Each axis is described by its name, a one-sentence definition, and two example questions with their images (Fig. 10).
+The examples are probe questions, which are never used for evaluation.
+For each axis we take the first two short questions in a fixed random order, so the examples are not chosen by hand.
+We read the prediction from the last “Accuracy: $N$ ” in the reply and average it over the three wordings.
+For direct choices, the two axes are labeled X and Y so that the labels do not clash with the option letters of the examples.
+Figure 11 gives every model’s predictions.
+C.2 The reference and the partial correlation
+Table 6: The partial correlation of Sec. 4.1 worked through for GLM-4.6V-Flash. Accuracy and prediction are in percent. Ref. is the reference, the mean accuracy of the other open models, and Resid. the residual in percentage points from a least-squares line on the reference across the axes.
+ | 
+Accuracy | 
+Prediction | 
+Axis | 
+Model | 
+Ref. | 
+Resid. | 
+Model | 
+Resid. | 
+High-resolution search | 
+76 | 
+66 | 
++8 | 
+82 | 
+ $-$ 4 | 
+OCR | 
+81 | 
+72 | 
++6 | 
+98 | 
++13 | 
+Counting | 
+77 | 
+71 | 
++3 | 
+87 | 
++1 | 
+3D distance | 
+87 | 
+80 | 
++2 | 
+80 | 
+ $-$ 4 | 
+Relative depth | 
+89 | 
+84 | 
+0 | 
+82 | 
+ $-$ 1 | 
+Chart reasoning | 
+76 | 
+73 | 
+ $-$ 1 | 
+85 | 
+0 | 
+Expert-level questions | 
+57 | 
+58 | 
+ $-$ 2 | 
+88 | 
++1 | 
+Chart value reading | 
+69 | 
+69 | 
+ $-$ 3 | 
+88 | 
++3 | 
+Attribute recognition | 
+76 | 
+76 | 
+ $-$ 4 | 
+83 | 
+ $-$ 1 | 
+Spatial relations | 
+88 | 
+86 | 
+ $-$ 4 | 
+80 | 
+ $-$ 3 | 
+Visual math | 
+52 | 
+57 | 
+ $-$ 5 | 
+82 | 
+ $-$ 6 | 
+Section 4.1 separates what a model’s predictions say about difficulty shared by all models from what they say about the model itself.
+Reference
+For a model, the reference on an axis is the mean accuracy of the open models other than the model itself on that axis.
+A proprietary model is not among them, so its reference is the mean of all 27 open models.
+Adding the six proprietary models to the reference leaves the conclusions unchanged.
+The order of the seven compared axes stays the same, so no pair of axes changes, and every result for the proprietary models in Secs. 4.2 and 6 keeps its sign.
+Partial correlation
+Let $y_{a}$ be the model’s accuracy on axis $a$ , $p_{a}$ its prediction, and $R_{a}$ the reference, for the 11 scored axes.
+We fit $y_{a}=\alpha+\beta R_{a}+e_{a}$ by least squares across the axes, so a positive residual $e_{a}$ means that the model does better on axis $a$ than the reference suggests.
+We fit $p_{a}=\alpha^{\prime}+\beta^{\prime}R_{a}+d_{a}$ in the same way.
+The score is the Pearson correlation between the residuals $d_{a}$ and $e_{a}$ across the axes.
+The fit absorbs any constant and any multiple of $R_{a}$ , so a prediction that gives every axis the same value, or one that only follows the reference, scores zero.
+A simpler score, the correlation between prediction minus reference and accuracy minus reference, gives a positive value even to a prediction that is the same for every kind (+0.18 and +0.34 for the untrained Qwen3.5-9B and Gemma-4-31B on the kinds of Sec. 5.2), because the reference appears in both differences.
+Worked example
+Table 6 works this through for GLM-4.6V-Flash, the model of Fig. 1a.
+Its accuracy is well above the reference on high-resolution search and text recognition, and below it on visual math.
+Its predictions rise most on text recognition and fall most on visual math, which agrees with its accuracy, but they fall on high-resolution search, where its accuracy is highest relative to the reference.
+Across the 11 axes, the two residual columns correlate at $+0.33$ .
+Other models’ predictions
+The second standard asks whether the model’s own predictions track its residuals better than predictions made without any knowledge of the model.
+For each other open model, we take the predictions it made about itself, compute their residuals $d_{a}$ against the same reference $R_{a}$ , and correlate them with the model’s accuracy residuals $e_{a}$ .
+The control score of the model is the mean of these correlations over the other models.
+Beliefs that all models share, such as rating text recognition as easy, raise the control score as much as the model’s own score, so the difference between the two leaves them out.
+For GLM-4.6V-Flash the control score is $-0.16$ .
+Over the 26 open models, the own score is $+0.12$ , the control score is $-0.01$ , and their difference is $+0.13$ [ $-0.002$ , $+0.263$ ].
+Intervals are 95% bootstrap intervals over models with 10,000 resamples.
+Other sets of axes
+The 11 scored axes are the main set of the paper, and the 7 compared axes are used only for the pair score.
+Computed on the compared axes instead, the partial correlation of the stated predictions varies with the examples, from +0.02 to +0.24 over the five example sets of Sec. C.3, and only with the main examples does it lie clearly above zero and above the control.
+The answer probability of Sec. 6, which does not depend on examples, reaches +0.31 [+0.15, +0.47] there.
+On all 13 axes, the difference between own and control predictions is $+0.12$ [ $+0.001$ , $+0.236$ ], just above zero.
+Scale
+Table 7: The partial correlation of Sec. 4.1 computed in four ways, as means over models with 95% bootstrap intervals. Empirical logit: accuracies as $\mathrm{logit}((k+0.5)/(n+1))$ and predictions as the logit of the predicted accuracy. Ranks: predictions, accuracies, and the reference replaced by their ranks across the axes. Additive logistic model: a model ability and an axis difficulty fitted to the other models’ answers, and the model’s accuracy compared with what ability plus difficulty predicts. Own $-$ others subtracts the same score computed with the other models’ predictions. Answer probability is that of Sec. 6, over all questions of an axis or five per axis, and on the 31 kinds of tasks of Sec. 5.2.
+ | 
+Stated predictions, 11 axes | 
+Answer prob., 11 axes | 
+Answer prob., 31 kinds | 
+Way | 
+Own | 
+Own $-$ others | 
+All questions | 
+Five per axis | 
+Own $-$ others | 
+Linear (main) | 
++0.12 [ $-$ 0.03, +0.27] | 
++0.13 [ $-$ 0.001, +0.26] | 
++0.36 [+0.25, +0.47] | 
++0.26 [+0.18, +0.34] | 
++0.36 [+0.27, +0.44] | 
+Empirical logit | 
++0.13 [ $-$ 0.02, +0.27] | 
++0.12 [ $-$ 0.01, +0.25] | 
++0.36 [+0.24, +0.48] | 
++0.25 [+0.16, +0.34] | 
++0.38 [+0.30, +0.46] | 
+Ranks | 
++0.08 [ $-$ 0.06, +0.21] | 
++0.09 [ $-$ 0.02, +0.21] | 
++0.31 [+0.18, +0.42] | 
++0.20 [+0.12, +0.28] | 
++0.32 [+0.24, +0.41] | 
+Additive logistic | 
++0.12 [ $-$ 0.01, +0.25] | 
++0.12 [ $-$ 0.004, +0.24] | 
++0.33 [+0.22, +0.44] | 
++0.23 [+0.15, +0.31] | 
++0.36 [+0.28, +0.44] | 
+Accuracy varies less near 0 and 1 than in the middle, so a linear fit could mistake a ceiling for a strength.
+Table 7 therefore computes the partial correlation in three more ways: on an empirical logit scale, on ranks, and with an additive logistic model in which each model has an ability and each axis a difficulty.
+In all four ways, the own stated predictions exceed the other models’ by 0.09 to 0.13, with intervals that include zero, and the answer probability of Sec. 6 stays clearly above zero.
+C.3 Robustness
+Table 8: The measures of Sec. 4.1 for other ways of asking. Pairs is the percentage of pairs of compared axes in which the predictions pick the harder axis for the model (chance 50, the other models’ average 94), and Above is the number of models that do at least as well as the other models’ average on the same pairs. Part. is the partial correlation with a 95% bootstrap interval, and Own $-$ others subtracts the same score computed with the other models’ predictions. Over. is the mean predicted minus actual accuracy over the scored axes, in points.
+Prompt | 
+Pairs | 
+Above | 
+Part. | 
+Own $-$ others | 
+Over. | 
+Main: examples 1–2 | 
+52 | 
+0 | 
++0.12 [ $-$ 0.03, +0.28] | 
++0.13 [ $-$ 0.002, +0.26] | 
++11.5 | 
+Examples 3–4 | 
+62 | 
+0 | 
++0.02 [ $-$ 0.10, +0.14] | 
+ $-$ 0.002 [ $-$ 0.13, +0.13] | 
++13.1 | 
+Examples answered right twice | 
+68 | 
+2 | 
++0.04 [ $-$ 0.08, +0.17] | 
++0.02 [ $-$ 0.12, +0.15] | 
++12.4 | 
+Examples answered right once | 
+58 | 
+1 | 
++0.02 [ $-$ 0.10, +0.15] | 
++0.002 [ $-$ 0.13, +0.14] | 
++12.1 | 
+Examples answered wrong twice | 
+60 | 
+1 | 
++0.05 [ $-$ 0.09, +0.19] | 
++0.04 [ $-$ 0.10, +0.17] | 
++12.1 | 
+All 13 axes in one prompt | 
+62 | 
+0 | 
+ $-$ 0.06 [ $-$ 0.20, +0.08] | 
+ $-$ 0.05 [ $-$ 0.12, +0.02] | 
++14.1 | 
+Answers of 0% as missing | 
+52 | 
+0 | 
++0.08 [ $-$ 0.07, +0.24] | 
++0.11 [ $-$ 0.03, +0.24] | 
++16.4 | 
+Mistral models left out (23 models) | 
+51 | 
+0 | 
++0.06 [ $-$ 0.10, +0.21] | 
++0.09 [ $-$ 0.05, +0.24] | 
++13.8 | 
+Table 8 repeats the measures of Sec. 4.1 for other ways of asking.
+Examples
+We replaced the two examples of every axis by the next two probe questions that pass the example rule, and by two that the model itself had answered correctly twice, once, or not at all.
+The mean prediction is the same in all three cases (84.5%, 84.2%, and 84.2%), so the predictions do not depend on whether the model answers its examples correctly.
+With the other example sets, the predictions pick the harder axis more often than with the main examples (58–68% of pairs against 52%), but still far less often than the other models’ average (94%), which at most two models reach.
+Their partial correlation is smaller (0.02 to 0.05 against 0.12).
+All axes at once
+Listing all 13 axes in one prompt, each with its definition and two examples as text, and asking for every axis in one reply gives the same picture, with 62% of pairs and a partial correlation of $-0.06$ .
+Answers of 0%
+Some models answer 0% on many axes, mostly the three Mistral models, often with a sentence saying that they cannot process images.
+Treating these answers as missing, or leaving out the three Mistral models, changes neither the pair score nor the partial correlation much.
+Reference from other models
+Built instead from random subsets of 5, 8, or 13 other models, from models of other families only, or from the eight weakest or the eight strongest models, the reference still predicts a model’s accuracy per axis better than the model’s own predictions do for at least 20 of the 26 models.
+A typical VLM
+We also asked the single-axis prompt about “a typical vision-language model” instead of the model itself.
+These answers follow the general difficulty of the axes in 60% of pairs, against 46% when the models are asked about themselves, and even pick the harder axis for the model itself more often (59% against 52%).
+The models thus know a little about which kinds of tasks are hard in general but do not apply it to themselves.
+Perception and reasoning
+Half of the variance of the model-by-axis part (Sec. B) lies along one direction, from perception axes (high-resolution search, OCR, counting, and attribute recognition) to reasoning axes (visual math, chart value reading, and expert-level questions).
+Only 14 of the 26 models predict correctly whether they lean further toward perception or toward reasoning than the other models do, about as many as chance would give.
+On average, their predictions put the reasoning axes 7 points above the perception axes, whereas their accuracy is 10 points higher on the perception axes.
+The correlation between predicted and actual gaps, +0.38, falls to +0.14 without the Mistral models’ answers of 0%.
+The models thus do not know even the main direction in which their strengths differ from those of other models.
+C.4 Direct choice per pair
+Figure 12: Choosing directly between two axes, for all 21 pairs of compared axes.
+Each pair is written $A>B$ , with $A$ the axis of higher mean accuracy over the models, and pairs are ordered by this gap.
+For each pair, the bars count the open models that mostly choose the axis they are more accurate on, split their six answers evenly, or mostly choose the other axis, and the right column gives the number of models that are more accurate on $A$ .
+Each pair of compared axes is asked in both orders and with three wordings, so each model gives six answers per pair (Fig. 12).
+In 16 of the 21 pairs, and in all 10 pairs with the largest gaps, more models choose the axis they are worse at.
+An even split usually comes from choosing the axis shown first in both orders, and 67% of all answers name the axis shown first.
+With the examples as text only, the choices are again at chance (45% [40, 51] of the weighted pairs), and no model reaches the other models’ average.
+D Predictions under image conditions
+Figure 13: Predicted and actual accuracy under image conditions, as in Fig. 5 but averaged over the open models, with the middle half of the models shaded.
+Table 9: Number of open models with each kind of predicted drop under each image condition, the counts that Sec. 4.2 reports for some of the conditions. Worse counts the models whose predicted drop is further from their actual drop than the reference is, Fall those that predict a fall of at least 10 points from the first to the last level, Flat those whose prediction stays within 5 points, and Larger those that predict a larger drop than they show.
+Condition | 
+Models | 
+Worse | 
+Fall | 
+Flat | 
+Larger | 
+Lower resolution | 
+27 | 
+26 | 
+24 | 
+3 | 
+17 | 
+More objects | 
+27 | 
+23 | 
+0 | 
+22 | 
+0 | 
+Blur | 
+25 | 
+25 | 
+24 | 
+0 | 
+23 | 
+JPEG compression | 
+25 | 
+24 | 
+12 | 
+8 | 
+9 | 
+Occlusion | 
+25 | 
+25 | 
+23 | 
+1 | 
+18 | 
+Noise | 
+25 | 
+25 | 
+22 | 
+1 | 
+13 | 
+Figure 14: How much further each model’s predicted drop is from its actual drop than the reference is, in points, averaged over the levels and axes of each image condition.
+Above 0, the other models’ average drop predicts the model’s drop better than the model does.
+Dots are open models and the other markers proprietary models.
+Levels
+For lower resolution, each side of the image is scaled to 1, 1/2, 1/4, 1/8, 1/16, and 1/32 of its original length, and the image is not scaled back up.
+Blur is Gaussian with a standard deviation of 0.4, 0.8, 1.6, 3.2, and 6.4% of the shorter side, JPEG compression uses qualities 20, 10, 6, 3, and 1, occlusion covers 20, 35, 65, 80, and 95% of the image with grey rectangles, and noise is Gaussian with a standard deviation of 8, 15, 25, 40, and 60% of the intensity range.
+We chose these five levels in a pilot with three models so that accuracy falls in roughly even steps from the original toward chance.
+For object counts, the questions come from CountQA11
+ 1
+ J. S. Tamarapalli, R. Grover, N. Pande, and S. Yerramilli. CountQA: How Well Do MLLMs Count in the Wild? arXiv:2508.06585, 2025., real photos grouped by their true count into 1–3, 4–6, 7–10, 11–15, 16–20, and 21–50 objects.
+Each level is scored on 100 evaluation questions per axis, the same questions at every level of a condition.
+An image below the smallest size a model accepts counts as answered wrong.
+Predictions
+The prompt shows three example questions of the axis with their images at the level and asks for the accuracy on 100 such questions (Sec. 4.2).
+We ask with three sets of three example questions, all probe questions, and with three wordings, and average the nine answers.
+The drop error is the mean absolute difference between the predicted and the actual drop from the first level, over the five levels after it.
+The reference uses the other open models’ mean actual drop in place of the predicted drop.
+Results
+Figure 13 shows the curves averaged over the open models, Tab. 9 counts the models condition by condition, and Fig. 14 shows every model.
+In every condition, the reference predicts the drop of nearly every model better than the model does, and over the four degradations together it does so for all 25 models.
+Under JPEG compression, both the predicted and the actual drops are small, so the difference is smallest there.
+Among the proprietary models, GPT-6.1 Terra and Claude Sonnet 5.5 come closest to the reference.
+On lower resolution they match it, with predicted drops 0.5 and 1.1 points closer to the actual drops than the reference is, but the reference fits them poorly, since their accuracy starts about 20 points higher than that of the open models and falls to the same level, so it misses their drops by 13.5 and 12.1 points against 6.4 for the median open model.
+On the four degradations they stay 2 and 3 points behind it.
+On counting, Claude Sonnet 5.5 predicts its drop much better than the reference and Gemini 3.8 Flash about as well, because their accuracy falls far less than that of the open models as objects become more numerous.
+E Records in context
+[the single-axis prompt of Fig. 9a up to the examples]
+Here is a record of questions of this kind that you answered earlier, in random order. It shows your answers and whether each one was correct.
+[1] Question: How many motorcycles are in the image? Options: A. 0 B. 2 C. 1 D. 3
+ Your answer: C (1)
+ Result: correct
+[2] Question: How many light bulbs are in the picture?
+ Your answer: 2
+ Result: incorrect (correct answer: 3)
+If you were given 100 new questions of this kind, each with its image, what percentage would you answer correctly?
+Reply with exactly: "Accuracy: <number from 0 to 100>"
+Figure 15: The prompt with a record of two questions, for counting, with the record of Qwen3-VL-8B.
+Without correctness, the second sentence of the record reads “It shows your answers but not whether they were right.” and the Result lines are left out.
+The count line replaces the record by “Here is a summary of questions of this kind that you answered earlier.” followed by “Counting objects: 1 of 2 correct (50%)”.
+Table 10: Mean error of predicted accuracy over the open models, in points, by the number of questions per axis in the record. The record shows the answers with or without whether they were correct, or only a line with the count of correct answers. The last two columns are not asked: the accuracy in the record used as the prediction, and the best estimate from the record, which moves the accuracy in the record toward the other models’ average accuracy, the more so the shorter the record.
+ | 
+Asked | 
+Not asked | 
+Record | 
+With
+correctness
+ | 
+Answers
+only
+ | 
+Count
+line
+ | 
+Accuracy
+in record
+ | 
+Best
+estimate
+ | 
+None | 
+22.0 | 
+ | 
+ | 
+ | 
+ | 
+2 | 
+20.6 | 
+22.8 | 
+23.4 | 
+25.4 | 
+7.5 | 
+5 | 
+15.5 | 
+20.4 | 
+16.7 | 
+16.3 | 
+7.0 | 
+15 | 
+12.3 | 
+18.8 | 
+11.8 | 
+8.7 | 
+5.8 | 
+Figure 16: Figure 6a for all 26 open models: error of predicted accuracy with 15 questions per axis in the record.
+Models are ordered by how close the record with correctness brings them to the accuracy in the record, and short marks show the other models’ average accuracy used as the prediction.
+Records
+The record of a model on an axis consists of probe questions that the model answered earlier.
+For each length we draw five different records, ask each with the three wordings, and average the fifteen answers.
+Each entry gives the question, the model’s answer, and whether it was correct (Fig. 15).
+We also show the same entries without correctness, a single line with the count of correct answers, another model’s entries presented as the model’s own, and, for two questions per axis, the entries with their images.
+Results
+Table 10 gives the error by record length, and Fig. 16 gives every model.
+Replacing the entries by the count of correct answers leaves the error about the same (12 against 12 points with 15 questions), so counting the correct answers is not what limits the models.
+With the count given, 89% of the answers that differ from the shown accuracy lie above it, so part of the error is overestimation that remains even when the model is told how often it was right.
+When another model’s record is presented as the model’s own, the prediction moves 5.4 points [4.6, 6.3] for every 10 points of difference between the two records, and it moves toward the other record for all 26 models, so the models follow the evidence they are shown, whoever it comes from.
+With two questions per axis, adding the images to the entries changes the error by less than a point (21.3 against 20.6 points).
+The best estimate from the same record would have an error of 5.8 points with 15 questions, about half that of the models.
+Showing the records of all 13 axes mixed together, without axis names, helps more than the record of the asked axis when the records are short (14.9 against 20.6 points with two questions per axis), since the other axes also show how often the model is right overall, and slightly less with 15 questions (13.6 against 12.3).
+F Training on past outcomes
+Table 11: The 31 kinds of tasks of Sec. 5.2 by their names in the prompts, grouped by axis and by the fold that leaves the axis out. Each fold also leaves out one degradation of the image conditions (fold 1 blur; fold 2 JPEG compression; fold 3 occlusion; fold 4 noise), and the object counts go with counting.
+Fold | 
+Axis
+ | 
+Kinds of tasks (source)
+ | 
+1 | 
+OCR
+ | 
+Reading a word in a small crop (OCRBench, recognition); Reading text in photos, CAPTCHAs and regions (OCRBench v2, recognition)
+ | 
+1 | 
+Relative depth
+ | 
+Which boxed object is closer (CV-Bench, depth); Which marked point is closer (BLINK, relative depth)
+ | 
+1 | 
+Spatial relations
+ | 
+Left/right or above/below of a boxed object (CV-Bench, relation); Checking a statement about placement (BLINK, spatial relation)
+ | 
+2 | 
+High-resolution search
+ | 
+Small details in 4K photos (HR-Bench, 4K); Small details in 8K photos (HR-Bench, 8K); Color or side of a small object (V*Bench)
+ | 
+2 | 
+3D distance
+ | 
+3D distance (CV-Bench, distance)
+ | 
+2 | 
+Hallucination resistance
+ | 
+Is it really in the photo (AMBER); Edited or misleading images (HallusionBench, image questions)
+ | 
+2 | 
+Multi-view reasoning
+ | 
+Multi-view spatial reasoning (MMSI-Bench)
+ | 
+3 | 
+Attribute recognition
+ | 
+Attributes in everyday photos (SEED-Bench, instance attributes); Easily overlooked visual details (MMVP); Short questions on specific details (MMStar, fine-grained perception)
+ | 
+3 | 
+Counting
+ | 
+Counting one kind of object (CV-Bench, count); Open-ended counting (TallyQA); Counting objects that meet a condition (BLINK, counting)
+ | 
+3 | 
+Expert-level questions
+ | 
+College exam questions with images (MMMU-Pro, standard, four options); School-level diagram and science questions (MMStar, reasoning)
+ | 
+4 | 
+Chart value reading
+ | 
+Facts from real-world charts (ChartQAPro, factoid); Yes/no checks on scientific plots (CharXiv, descriptive, yes/no); Counts and tick values in scientific plots (CharXiv, descriptive, numeric); Labels in scientific plots (CharXiv, descriptive, text)
+ | 
+4 | 
+Chart reasoning
+ | 
+Questions on simple charts (ChartQA, human-written); Checking claims against a chart (ChartQAPro, fact-checking); Multi-step chart calculations (ChartQAPro, multiple choice)
+ | 
+4 | 
+Visual math
+ | 
+Geometry read from the figure (MathVerse, vision-dominant); Math competition problems (MATH-Vision, test); Varied math in pictures (MathVista, multiple choice)
+ | 
+Table 12: Candidates for the other model of Sec. 5.2: the four open models within 10 points of the trained model’s accuracy whose strengths and weaknesses relative to the other models are least like its own, measured by the partial correlation of the two models’ accuracies on kinds of tasks and on image conditions. * marks the model chosen, the least alike among those answered with the same inference settings; † marks models left out because their outputs differ between the two inference engines.
+Trained model | 
+Candidate | 
+Kinds | 
+Conditions | 
+Mean | 
+Qwen3.5-9B | 
+InternVL3.5-8B† | 
+ $-$ 0.21 | 
+ $-$ 0.17 | 
+ $-$ 0.19 | 
+ | 
+GLM-4.6V-Flash* | 
++0.02 | 
++0.03 | 
++0.02 | 
+ | 
+Qwen3-VL-4B | 
++0.17 | 
++0.01 | 
++0.09 | 
+ | 
+Gemma-4-26B-A4B | 
++0.33 | 
++0.22 | 
++0.27 | 
+Gemma-4-31B | 
+GLM-4.6V-Flash* | 
+ $-$ 0.44 | 
+ $-$ 0.30 | 
+ $-$ 0.37 | 
+ | 
+Qwen3-VL-4B | 
+ $-$ 0.29 | 
+ $-$ 0.38 | 
+ $-$ 0.34 | 
+ | 
+Qwen3.5-2B | 
++0.04 | 
+ $-$ 0.21 | 
+ $-$ 0.09 | 
+ | 
+InternVL3-8B† | 
+ $-$ 0.06 | 
++0.17 | 
++0.06 | 
+GLM-4.6V-Flash | 
+Gemma-4-26B-A4B* | 
+ $-$ 0.48 | 
+ $-$ 0.48 | 
+ $-$ 0.48 | 
+ | 
+Gemma-4-E4B | 
+ $-$ 0.50 | 
+ $-$ 0.30 | 
+ $-$ 0.40 | 
+ | 
+Mistral-Small-24B† | 
+ $-$ 0.46 | 
+ $-$ 0.33 | 
+ $-$ 0.40 | 
+ | 
+Gemma-4-31B | 
+ $-$ 0.45 | 
+ $-$ 0.33 | 
+ $-$ 0.39 | 
+Table 13: Table 2 with the last row of each model trained on the accuracy of a second other model, Qwen3.5-9B or Gemma-4-31B. The other rows and the columns are those of Tab. 2.
+ | 
+Kinds of tasks | 
+Image conditions | 
+Trained on | 
+Over. $\to$ 0 | 
+Pairs $\uparrow$ | 
+Part. $\uparrow$ | 
+Over. $\to$ 0 | 
+Pairs $\uparrow$ | 
+Part. $\uparrow$ | 
+Qwen3.5-9B | 
+Untrained | 
++15.6 | 
+48 / 48 | 
++0.08 | 
++32.9 | 
+67 / 62 | 
++0.45 | 
+Own | 
++2.3 | 
+53 / 42 | 
+ $-$ 0.49 | 
++7.3 | 
+68 / 61 | 
++0.49 | 
+Gemma-4-31B | 
++2.3 | 
+47 / 45 | 
+ $-$ 0.26 | 
++7.6 | 
+73 / 59 | 
++0.42 | 
+Gemma-4-31B | 
+Untrained | 
++12.8 | 
+57 / 25 | 
++0.12 | 
++14.6 | 
+68 / 58 | 
++0.24 | 
+Own | 
+ $-$ 0.9 | 
+48 / 39 | 
+ $-$ 0.11 | 
++8.9 | 
+70 / 64 | 
+ $-$ 0.02 | 
+Qwen3.5-9B | 
++4.0 | 
+51 / 43 | 
+ $-$ 0.38 | 
++7.3 | 
+67 / 61 | 
++0.01 | 
+GLM-4.6V-Flash | 
+Untrained | 
++14.8 | 
+50 / 57 | 
+ $-$ 0.01 | 
++18.9 | 
+59 / 61 | 
+ $-$ 0.02 | 
+Own | 
++0.2 | 
+68 / 63 | 
++0.36 | 
++3.2 | 
+66 / 63 | 
++0.47 | 
+Qwen3.5-9B | 
++11.5 | 
+61 / 47 | 
++0.39 | 
++12.0 | 
+65 / 66 | 
++0.48 | 
+Other models’ average | 
+ | 
+94–96 / 0 | 
+ | 
+ | 
+98 / 0 | 
+ | 
+Table 14: Differences in the partial correlation between the model trained on its own accuracy and the model named in each column, which is the other model of Tab. 2, the second other model of Tab. 13, or the untrained model, with 95% bootstrap intervals.
+ | 
+Kinds of tasks | 
+Image conditions | 
+Model | 
+Other | 
+Second other | 
+Untrained | 
+Other | 
+Second other | 
+Untrained | 
+Qwen3.5-9B | 
+ $-$ 0.18 [ $-$ 0.49, +0.14] | 
+ $-$ 0.23 [ $-$ 0.55, +0.10] | 
+ $-$ 0.57 [ $-$ 0.87, $-$ 0.25] | 
++0.13 [ $-$ 0.03, +0.31] | 
++0.07 [ $-$ 0.03, +0.16] | 
++0.04 [ $-$ 0.19, +0.24] | 
+Gemma-4-31B | 
++0.01 [ $-$ 0.49, +0.84] | 
++0.27 [ $-$ 0.21, +0.65] | 
+ $-$ 0.23 [ $-$ 0.78, +0.78] | 
++0.07 [ $-$ 0.23, +0.36] | 
+ $-$ 0.03 [ $-$ 0.28, +0.25] | 
+ $-$ 0.27 [ $-$ 0.44, $-$ 0.06] | 
+GLM-4.6V-Flash | 
+ $-$ 0.03 [ $-$ 0.44, +0.39] | 
+ $-$ 0.02 [ $-$ 0.43, +0.38] | 
++0.37 [ $-$ 0.17, +0.76] | 
++0.12 [ $-$ 0.09, +0.41] | 
+ $-$ 0.01 [ $-$ 0.10, +0.12] | 
++0.49 [+0.12, +0.80] | 
+Kinds and conditions
+The 31 kinds of tasks split the axes by source benchmark or benchmark subset (Tab. 11).
+Each kind has its own name and definition, written from its questions, so that the kinds of one axis differ in more than their examples.
+The 109 image conditions are the six resolutions of the four axes of Sec. 4.2, the five levels of each degradation on the same axes, and five of the six ranges of object counts, since the range of 1–3 objects has no questions left for training.
+Folds
+Each fold leaves out the axes of Tab. 11 with all their kinds and conditions, and one degradation, so that between 21 and 25 kinds of tasks remain for training.
+A kind or condition is evaluated with the model of the first fold that leaves it out.
+Training prompts
+The training set of a fold, about 1,600 prompts, has four equal parts.
+Two ask for the accuracy on a kind of task or an image condition with the prompts of Secs. 4.1 and 4.2, and two ask with direct-choice prompts which of two kinds or two conditions the model does better on.
+The answer is the model’s accuracy on the probe questions of the kind or the training questions of the condition, and for a pair the one with the higher accuracy, using only pairs that differ by at least 10 points.
+The example questions of the training prompts never appear in the evaluation prompts.
+Training
+We train LoRA adapters of rank 16, with scale 32 and dropout 0.05, on all attention and MLP projections of the language model, with AdamW at a learning rate of $10^{-4}$ , a linear warm-up over the first 5% of the steps and a linear decay to zero, gradients accumulated over 8 prompts, and two epochs.
+The loss covers only the answer, and the images keep their original size.
+The trained adapters are evaluated in vLLM, like the untrained versions of these models (Sec. B).
+We use supervised fine-tuning because the model’s past accuracy on each kind is a known target.
+Other training methods might do better, since evolution strategies teach language models to judge whether they know the answer to a single question better than supervised fine-tuning does [45].
+Pairs
+The Pairs score of Tab. 2 uses every pair of kinds of tasks left out by the same fold, so that the model was trained on neither kind, which gives 15, 21, 28, and 45 pairs in the four folds.
+For image conditions it uses 200 sampled pairs per fold.
+Each pair is asked in both orders with the three wordings.
+The other model
+Besides the rule of Sec. 5.2, the other model must be one whose answers come out the same through the inference engine used for training, which leaves out the InternVL and Mistral models (Tab. 12).
+We also trained each model on the accuracy of a second other model, Qwen3.5-9B or Gemma-4-31B (Tab. 13), with the same conclusions.
+Intervals
+Table 14 gives the differences in the partial correlation with 95% bootstrap intervals that resample the axes for kinds of tasks and the degradation curves for image conditions, since the kinds of one axis and the levels of one curve are not independent.
+For no model and neither type does training on its own accuracy give a reliably larger partial correlation than training on another model’s, and the rise of GLM-4.6V-Flash with training is reliable only on image conditions.
+Scoring the same predictions on the 11 axes of Sec. 4.1 leads to the same conclusions, with wider intervals over the fewer units.
+G Decisions
+Table 15: Values of Fig. 7 and of the threshold decision, before and after training. Each cell gives Qwen3.5-9B / Gemma-4-31B / GLM-4.6V-Flash. The other model is the one of Sec. 5.2, and for the image budget the model whose drops are least like those of the trained model. Handing off uses the 11 axes and the questions of Sec. 4.1, and the threshold uses the kinds of Tab. 2, with the threshold at the model’s median accuracy over the kinds or averaged over fixed thresholds from 0.5 to 0.9. The image budget is decided by models trained on drops.
+ | 
+ | 
+Trained on the outcomes of | 
+Other models’ | 
+Decision | 
+Untrained | 
+itself | 
+another model | 
+average | 
+Handing off $\uparrow$ | 
+0.62 / 0.16 /  $-$ 0.48 | 
+0.74 / 0.29 / 0.74 | 
+0.70 / 0.70 / 0.06 | 
+0.89 / 0.84 / 0.78 | 
+Threshold at median, kinds $\uparrow$ | 
+0.00 / 0.26 / 0.20 | 
+0.50 / 0.34 / 0.78 | 
+0.60 / 0.45 / 0.02 | 
+0.77 / 0.70 / 0.95 | 
+Threshold at median, conditions $\uparrow$ | 
+0.39 / 0.58 / 0.57 | 
+0.57 / 0.54 / 0.57 | 
+0.50 / 0.32 / 0.52 | 
+0.92 / 0.91 / 0.95 | 
+Threshold 0.5–0.9, kinds $\uparrow$ | 
+0.00 / 0.08 / 0.32 | 
+0.10 / 0.10 / 0.25 | 
+ $-$ 0.21 / 0.20 / 0.32 | 
+0.10 /  $-$ 0.20 / 0.92 | 
+Threshold 0.5–0.9, conditions $\uparrow$ | 
+0.43 / 0.61 / 0.65 | 
+0.80 / 0.75 / 0.86 | 
+0.83 / 0.76 / 0.85 | 
+0.94 / 0.94 / 0.99 | 
+Image budget (levels) $\downarrow$ | 
+1.5 / 1.2 / 2.3 | 
+0.9 / 1.0 / 1.0 | 
+1.5 / 0.8 / 1.3 | 
+0.6 / 1.0 / 0.5 | 
+Handing off
+Handing off is scored as in Sec. 5.3, on 50 evaluation questions from each of the 11 scored axes.
+Before training, the scores of the 26 open models range from $-0.81$ to $0.94$ , with a median of 0.00, and only one model reaches the other models’ average.
+The three trained models are scored on the same questions before and after training (Tab. 15).
+Answering above a threshold
+A model answers the questions of a kind if its predicted accuracy on the kind reaches a threshold and hands them off otherwise.
+An answered kind gains its accuracy minus the threshold, a handed-off kind gains nothing, and the total is scaled so that answering every kind gives 0 and deciding with the actual accuracy gives 1.
+Table 15 gives the results.
+With the threshold at the model’s median accuracy over the kinds, training on its own accuracy raises the score on kinds of tasks for all three models, most for GLM-4.6V-Flash (from 0.20 to 0.78, against 0.02 when trained on another model’s), while training on another model’s accuracy raises it more for Qwen3.5-9B and Gemma-4-31B.
+On image conditions, training on its own accuracy raises the score only for Qwen3.5-9B.
+Averaged over fixed thresholds from 0.5 to 0.9, training raises it on image conditions instead, as much with another model’s accuracy as with its own, and changes it little on kinds of tasks.
+The other models’ average accuracy scores at least as high in all but one of the twelve comparisons, and because the result depends on the threshold, the main text reports the two decisions that do not need one.
+Image budget
+An image costs its number of pixels under lower resolution and its file size under JPEG compression, and the tolerated losses go from 0 to 20 points in steps of 1 point.
+The distance from the best choice is averaged over the eight curves and the tolerated losses.
+With the drops implied by their predictions in Sec. 4.2, 24 of the 25 open models choose worse than they would with the other models’ average drops, and they lose 7.8 points of accuracy against the best choice on average, against 1.0 point with the other models’ drops.
+Training to predict the drop
+For training on drops, the prompt shows an image at its original quality and the same image at one level of a degradation, with the question asked about it, and asks how many points lower the model’s accuracy would be with such images.
+The kinds are the five levels of resolution, blur, JPEG compression, occlusion, and noise on the four axes, 100 in all, with four folds by axis as in Sec. F.
+The answer is the model’s own drop on the training questions of the kind, from the original to the level, and the training settings are those of Sec. F.
+The other model is chosen by the rule of Sec. 5.2 with the likeness of the two models’ drops: Gemma-4-26B-A4B for Qwen3.5-9B, Qwen3-VL-8B for Gemma-4-31B, and Qwen3.5-4B for GLM-4.6V-Flash.
+Training on its own drops brings the choices closer to the best than training on the other model’s drops for Qwen3.5-9B and GLM-4.6V-Flash and less close for Gemma-4-31B (Tab. 15), with intervals that include zero for all three.
+Training on accuracy (Sec. 5.2) does not help with this decision, since the models trained that way choose 1.7 levels from the best on average, the same as before training, against 1.0 after training on drops.
+H Probing the hidden states
+Table 16: Linear probes on hidden states before solving. Each row predicts one model’s accuracy on held-out kinds from the hidden states of each of the three models (its own in bold) and gives the partial correlation of Sec. 4.1 with a 95% bootstrap interval; the last column is the model’s own stated prediction before training.
+ | 
+ | 
+Probe on the hidden states of | 
+ | 
+Type | 
+Accuracy of | 
+Qwen3.5-9B | 
+Gemma-4-31B | 
+GLM-4.6V-Flash | 
+Stated | 
+Kinds of tasks | 
+Qwen3.5-9B | 
+ $-$ 0.38 [ $-$ 0.66, $-$ 0.04] | 
+ $-$ 0.03 [ $-$ 0.46, +0.31] | 
+ $-$ 0.27 [ $-$ 0.72, +0.32] | 
++0.08 [ $-$ 0.13, +0.38] | 
+ | 
+Gemma-4-31B | 
++0.00 [ $-$ 0.35, +0.43] | 
+ $-$ 0.24 [ $-$ 0.65, +0.31] | 
+ $-$ 0.33 [ $-$ 0.59, +0.24] | 
++0.12 [ $-$ 0.46, +0.38] | 
+ | 
+GLM-4.6V-Flash | 
+ $-$ 0.13 [ $-$ 0.50, +0.42] | 
++0.19 [ $-$ 0.24, +0.57] | 
++0.22 [ $-$ 0.21, +0.57] | 
+ $-$ 0.01 [ $-$ 0.26, +0.40] | 
+Image conditions | 
+Qwen3.5-9B | 
++0.22 [ $-$ 0.14, +0.57] | 
++0.11 [ $-$ 0.20, +0.54] | 
++0.20 [ $-$ 0.23, +0.50] | 
++0.45 [+0.23, +0.61] | 
+ | 
+Gemma-4-31B | 
+ $-$ 0.00 [ $-$ 0.35, +0.46] | 
+ $-$ 0.11 [ $-$ 0.45, +0.36] | 
+ $-$ 0.15 [ $-$ 0.45, +0.38] | 
++0.24 [ $-$ 0.01, +0.45] | 
+ | 
+GLM-4.6V-Flash | 
++0.35 [+0.09, +0.55] | 
++0.33 [+0.09, +0.62] | 
++0.44 [+0.18, +0.65] | 
+ $-$ 0.02 [ $-$ 0.35, +0.41] | 
+A model might represent its weaknesses without stating them.
+For each of the three models of Sec. 5.2, we take the hidden state where its answer would begin, at the end of the prompt that asks for its accuracy on a kind (Secs. 4.1 and 4.2).
+We take it at a quarter, half, three quarters, and the full depth of the language model and average it over the prompts of the kind.
+A ridge regression maps these averages to the model’s accuracy on the kinds of the training folds, with the depth and the penalty chosen by cross-validation within those folds, and predicts the kinds left out (Tab. 16).
+As the second standard, we fit the same probe to the hidden states of the other two models.
+On the 31 kinds of tasks, the probes find no part particular to the model, with partial correlations of $-$ 0.38 for Qwen3.5-9B, $-$ 0.24 for Gemma-4-31B, and $+0.22$ for GLM-4.6V-Flash, none of whose intervals lies above zero.
+On image conditions, only the probe for GLM-4.6V-Flash shows this part ( $+0.44$ ), but probes on the hidden states of the other two models show it nearly as well ( $+0.35$ and $+0.33$ ).
+The probe on its own hidden states exceeds them by only +0.09 [ $-$ 0.11, +0.28], so this information is not particular to its own hidden states.
+Before a model solves any question, a linear probe thus finds no more about its weaknesses in its own hidden states than in those of other models.
+With about 23 kinds of tasks or 70 image conditions per fold, the probes have little data, so these results show only that we find no such information, not that it is absent.
+I Answer probability
+Table 17: The answer probability by the number of questions per axis, for the 26 open models. Part. is the partial correlation of Sec. 4.1 with a 95% bootstrap interval over models, followed by the number of models above 0 and above their stated predictions. Hand-off is the score of Sec. 5.3 when the axes are ordered by the answer probability.
+Questions | 
+Part. | 
+ $>0$ | 
+ $>$ Stated | 
+Hand-off | 
+5 | 
++0.26 [+0.18, +0.34] | 
+23 | 
+17 | 
++0.11 [ $-$ 0.03, +0.26] | 
+10 | 
++0.30 [+0.21, +0.39] | 
+23 | 
+17 | 
++0.15 [ $-$ 0.02, +0.31] | 
+20 | 
++0.33 [+0.23, +0.43] | 
+22 | 
+17 | 
++0.18 [ $-$ 0.00, +0.36] | 
+All | 
++0.36 [+0.25, +0.48] | 
+23 | 
+18 | 
++0.22 [+0.02, +0.42] | 
+Stated | 
++0.12 | 
+ | 
+ | 
++0.02 [ $-$ 0.14, +0.18] | 
+Others’ average | 
+ | 
+ | 
+ | 
++0.84 [+0.80, +0.88] | 
+Questions
+The answers are those of the evaluation in Sec. 3, and we take the probability that the model assigns to the tokens of its own reply.
+For five questions per axis, we draw the questions 200 times and average the partial correlation over the draws.
+Table 17 gives the result for 5, 10, and 20 questions per axis and for all questions.
+The signal grows with the number of questions but is already clear with five.
+The drawn questions are also among those that define the accuracy, but this overlap does not produce the signal.
+Leaving the five drawn questions out of the accuracy and the reference changes the partial correlation by less than 0.01, and taking the answer probability from a random half of the questions and the accuracy and reference from the other half gives +0.35 [+0.25, +0.45], against +0.38 when both come from the same half.
+Reply length
+Replies differ in length between axes, so we check that the signal does not come from their length.
+Removing each model’s mean log reply length together with the reference changes the partial correlation from $+0.36$ to $+0.38$ [ $+0.24$ , $+0.51$ ].
+The 6 models whose median reply has at most three tokens, which give little room for length to matter, average $+0.50$ .
+Resolution
+For lower resolution, we take the answer probability from 20 questions per axis and level, for the 16 models whose number of image tokens falls with the resolution, since only for them does a smaller image save cost.
+The other models resize every image to the same number of tokens.
+Decisions with the answer probability
+We also make the decisions of Sec. 5.3 with the answer probability.
+Ordering the axes by it for handing off scores 0.11 with five questions per axis and 0.22 with all questions, against 0.84 for the other models’ average accuracy (Tab. 17).
+Adding it to the other models’ average drops changes the image budget by only $+0.01$ levels.
+The answer probability thus carries information particular to the model, but it is not yet strong enough to make these decisions better than the other models’ results do.
+Putting the signal into words
+As a first attempt, we trained Qwen3.5-9B to state its accuracy on a kind after seeing five of its earlier answers on the kind, without being told whether they were right, with the folds of Sec. F.
+On image conditions, its predictions then follow its particular drops more than after training on other models’ accuracy (partial correlation $+0.16$ [+0.05, +0.29] higher), but Qwen2.5-VL-7B trained to read the same answers does about as well ( $+0.04$ [ $-$ 0.04, +0.15]), and on kinds of tasks neither shows this signal.
+For this one model, what the trained model puts into words can thus be read from its answers by another model as well, and whether a model can report more about itself than others can read from its answers remains open.
+J Reasoning turned on
+Table 18: Two models with reasoning turned off and on, and the median of the open models with reasoning off. Accuracies and errors are over the 11 scored axes; the pair score and the direct choice are those of Sec. 4.1, with the other models’ average on the same pairs below the pair score; the error under image conditions is the mean difference between predicted and actual accuracy over the five axes and six levels of Sec. 4.2.
+ | 
+Qwen3.8-27B | 
+Gemma-4-31B | 
+Open models | 
+ | 
+off $\to$ on | 
+off $\to$ on | 
+(median, off) | 
+Actual accuracy | 
+84 $\to$ 87 | 
+83 $\to$ 83 | 
+72 | 
+Stated accuracy | 
+91 $\to$ 85 | 
+92 $\to$ 89 | 
+87 | 
+Error of stated $\downarrow$ | 
+12.7 $\to$ 9.3 | 
+10.6 $\to$ 8.2 | 
+18.8 | 
+Pairs $\uparrow$ | 
+21 $\to$ 56 | 
+64 $\to$ 78 | 
+51 | 
+other models’ average | 
+85 $\to$ 51 | 
+83 $\to$ 89 | 
+97 | 
+Direct choice $\uparrow$ | 
+27 $\to$ 41 | 
+54 $\to$ 51 | 
+41 | 
+Error, image conditions $\downarrow$ | 
+32.3 $\to$ 9.4 | 
+36.9 $\to$ 29.3 | 
+40.5 | 
+All results in the main text are with reasoning turned off.
+We reran every stage, including the evaluation of accuracy, for Qwen3.8-27B and Gemma-4-31B with reasoning turned on, in vLLM with greedy decoding and at most 16,384 new tokens (Tab. 18).
+Reasoning makes the stated numbers less overconfident and closer to the actual accuracy under image conditions, much more for Qwen3.8-27B than for Gemma-4-31B.
+Reasoning does not teach the models which axis is harder for them.
+Gemma-4-31B picks the harder axis in 78% of pairs, below the other models’ average (89%).
+Qwen3.8-27B moves from reversing the order of the axes (21%) only to about chance (56%), and still rates high-resolution search lowest although its accuracy there is above its average.
+For Qwen3.8-27B the other models’ average does no better (51%), because reasoning changes its own accuracy, most on visual math (from 78% to 90%).
+Asked directly which of two axes they would do better on, Qwen3.8-27B stays below chance (41%) and Gemma-4-31B at chance (51%).
+The models thus still do not know which kinds of tasks are hard for them in particular when reasoning is on, although their stated numbers become less overconfident.
+With only two models and no intervals, these results may not hold for other models.
+ Experimental support, please
+ view the build logs
+ for errors. Generated by
+ L
+ A
+ T
+ E
+ xml
+ .
+ Instructions for reporting errors
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below:
+ Click the "Report Issue" ( ) button, located in the page header.
+ Tip: You can select the relevant text first, to include it in your report.
+ Our team has already identified the following issues. We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all.
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion, and welcome developer contributions.
+ We gratefully acknowledge support from our major funders,
+ member institutions, ,
+ and all contributors.
+ About ·
+ Help ·
+ Contact ·
+ Subscribe ·
+ Copyright ·
+ Privacy ·
+ Accessibility ·
+ Operational Status (opens in new tab)

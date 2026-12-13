@@ -1,0 +1,40 @@
+# BL-ATGRPO-8 (Amendment 24), recorded 2026-12-03 18:26Z: compute cap after 6 updates (48 optimizer steps,
+# 14,034/14,400 GPU-lock s over four links); last evaluation at update 4. Run on the server 2026-12-03 18:35Z.
+# amend/claude_a24_vchecks.py BL-ATGRPO-8
+u1: holder-exact n=190 sum=+5.7735 | mean w1 adv -0.0000 | batch EM 0.375 | holder-exact rate 0.320 (S 0.340)
+u2: holder-exact n=198 sum=+7.5055 | mean w1 adv -0.0000 | batch EM 0.391 | holder-exact rate 0.367 (S 0.432)
+u3: holder-exact n=181 sum=+12.1243 | mean w1 adv -0.0000 | batch EM 0.359 | holder-exact rate 0.327 (S 0.535)
+u4: holder-exact n=199 sum=-0.0000 | mean w1 adv -0.0000 | batch EM 0.500 | holder-exact rate 0.306 (S 0.557)
+u5: holder-exact n=180 sum=+15.5884 | mean w1 adv -0.0000 | batch EM 0.375 | holder-exact rate 0.350 (S 0.639)
+u6: holder-exact n=207 sum=+3.1886 | mean w1 adv -0.0000 | batch EM 0.484 | holder-exact rate 0.357 (S 0.574)
+signs: + 5, - 1, 0 0
+mean holder-exact rate u2-u7: 0.341 (S 0.547); below S in 5/5 updates
+V5 (mean w1 advantage sign = sign of batch EM change): 2/5
+# amend/claude_contrast.py
+BL-ATGRPO-8 u1: scale 0.6411 | exact n=190 mean +0.0304 | sentence n=100 mean -0.0693 | holder mean -0.0000 | r +0.0474 | r_within +0.0474 | exact share 0.320
+BL-ATGRPO-8 u2: scale 0.6396 | exact n=198 mean +0.0379 | sentence n=98 mean -0.0295 | holder mean -0.0000 | r +0.0593 | r_within +0.0593 | exact share 0.367
+BL-ATGRPO-8 u3: scale 0.5982 | exact n=181 mean +0.0670 | sentence n=95 mean -0.0486 | holder mean -0.0000 | r +0.1120 | r_within +0.1120 | exact share 0.327
+BL-ATGRPO-8 u4: scale 0.7166 | exact n=199 mean -0.0000 | sentence n=100 mean +0.0693 | holder mean -0.0000 | r -0.0000 | r_within -0.0000 | exact share 0.306
+BL-ATGRPO-8 u5: scale 0.6228 | exact n=180 mean +0.0866 | sentence n=64 mean -0.0722 | holder mean -0.0000 | r +0.1391 | r_within +0.1391 | exact share 0.350
+BL-ATGRPO-8 u6: scale 0.6916 | exact n=207 mean +0.0154 | sentence n=58 mean +0.0398 | holder mean -0.0000 | r +0.0223 | r_within +0.0223 | exact share 0.357
+SUMMARY BL-ATGRPO-8: R +0.0715 | R_within +0.0715 over u1-u5 | exact share u1 0.320 -> mean u2-u5 0.337 (change +0.018)
+# W1 (sealed 19:43Z): |R_within| <= 0.02 and change in [-0.06, +0.04]; observed +0.0715 and +0.018 -> not held.
+# AT-GRPO standardizes among four alternatives of one actor, wave and trajectory (CARD_BL-ATGRPO.md), so its credit
+# differs within a rollout; the W1 premise (credit shared by a rollout) was wrong for this method.
+# amend/claude_cumlaw.py
+BL-ATGRPO-8 k2: C +0.047 | share 0.367 | dlogit +0.209 | pred +0.030 | resid +0.178
+BL-ATGRPO-8 k3: C +0.107 | share 0.327 | dlogit +0.032 | pred +0.068 | resid -0.036
+BL-ATGRPO-8 k4: C +0.219 | share 0.306 | dlogit -0.065 | pred +0.140 | resid -0.205
+BL-ATGRPO-8 k5: C +0.219 | share 0.350 | dlogit +0.135 | pred +0.140 | resid -0.005
+BL-ATGRPO-8 k6: C +0.358 | share 0.357 | dlogit +0.165 | pred +0.229 | resid -0.064
+CUMLAW BL-ATGRPO-8: K=6 | C_K +0.358 | mean resid -0.026 | own c +0.370
+# W4: |mean resid| <= 0.25 -> held. W6: C_K >= 0.2, own c 0.370 in [0.32, 1.28] -> held.
+# amend/claude_paired_em.py (from results/), evaluation_4/ungated of BL-ATGRPO-8
+ATGRPO4 vs BASE EM: n=50 diff -0.060 [-0.200, +0.080] | ATGRPO4 only right 4, BASE only right 7
+ATGRPO4 vs BASE F1: n=50 diff -0.063 [-0.178, +0.054]
+OURS vs ATGRPO4 EM: n=50 diff +0.220 [+0.060, +0.380] | OURS only right 15, ATGRPO4 only right 4
+OURS vs ATGRPO4 F1: n=50 diff +0.191 [+0.048, +0.333]
+OURS4 vs ATGRPO4 EM: n=50 diff +0.160 [+0.020, +0.300] | OURS4 only right 11, ATGRPO4 only right 3
+OURS4 vs ATGRPO4 F1: n=50 diff +0.158 [+0.037, +0.281]
+# TRAIN_A13_REPORT.md (u4): EM 0.280, F1 0.362, 1.357 s/question, last hop 11/50, fill 2/41, woken exact 2/17,
+# sentence 5/17, P(L1) count 9. U1-U4 and F2 passed; V7 5/5 below S; F5 n/a (6 of 8 updates); F3 n/a (C3 missing).

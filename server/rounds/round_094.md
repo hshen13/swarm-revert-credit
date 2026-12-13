@@ -1,0 +1,3 @@
+Gemma’s third Stage D attempt ran out of GPU memory before its first optimizer step. I reduced vLLM’s memory allocation to 40% and its context limit to 16,384 tokens. CPU checks confirmed that all registered training and development requests fit with their original completion caps. All 20 focused tests passed.
+
+The fourth attempt is running from all 64 saved rollouts. GPU verification is pending. The [Stage D report](/workspace/arr_swarm/TRAIN_A13_REPORT.md) includes the failed attempts’ GPU time, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,3 @@
+Qwen T2 finished its allocated variance run with 20 of 200 tasks, all three chains, and three timing repeats. Half-write accuracy was 31.76% and plain I5 accuracy was 35.00%. [Variance report](/workspace/arr_swarm/VARCOMP_REPORT.md)
+
+The first T4 run skipped all tasks because the prepared APPS split omitted reference programs. The detached retry is running within the remaining budget. It uses the first solution from the pinned source for likelihood scoring only. Of the 200 references, 97 fit the 64-token limit. [State](/workspace/arr_swarm/STATE.md)

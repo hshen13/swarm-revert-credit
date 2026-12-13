@@ -1,0 +1,3 @@
+BL-ATGRPO-8 closed after six updates and 48 optimizer steps, using 14,034 of 14,400 GPU-lock seconds. Its last evaluation, at update 4, scored **14/50 exact matches**, 0.362 F1, and relay fill of 2/41. The run did not reach the update-8 evaluation.
+
+Both reports reproduced from the saved manifest, and six focused CPU tests passed. BL-LEAD-8 has the next GPU ticket, followed by BL-1GRPO and common-session timing. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

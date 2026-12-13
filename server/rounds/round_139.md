@@ -1,0 +1,3 @@
+Implemented Amendment 24’s eight-step training wrapper. All 31 CPU tests passed, including checks that per-output advantages match Amendment 19 for all ten arms.
+
+BL-CCPO is running with its first batch of rollouts saved. Eight more arms are staged in order. BL-COSAC awaits the Q40 ruling on dual clipping. [QUESTIONS.md](/workspace/arr_swarm/QUESTIONS.md) · [STATE.md](/workspace/arr_swarm/STATE.md)

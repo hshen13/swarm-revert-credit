@@ -1,0 +1,60 @@
+## http://arxiv.org/abs/2402.10774v1 | 2024-02-16 | upd 2024-02-16 | Error Feedback Reloaded: From Quadratic to Arithmetic Mean of Smoothness Constants | Peter Richtárik (+2) | ['cs.LG', 'cs.AI', 'math.OC']
+   COMMENT: 70 pages, 14 figures, 6 tables | JREF: None
+## http://arxiv.org/abs/2308.11696v5 | 2023-08-22 | upd 2024-04-01 | Efficient Benchmarking of Language Models | Yotam Perlitz (+8) | ['cs.CL', 'cs.AI', 'cs.CV']
+   COMMENT: Accepted to NAACL main track | JREF: None
+## http://arxiv.org/abs/2506.21718v1 | 2025-06-26 | upd 2025-06-26 | Performance Prediction for Large Systems via Text-to-Text Regression | Yash Akhauri (+9) | ['cs.LG', 'cs.AI', 'cs.PF']
+   COMMENT: Code can be found at https://github.com/google-deepmind/regress-lm | JREF: None
+## http://arxiv.org/abs/2512.21919v1 | 2025-12-26 | upd 2025-12-26 | SWE-RM: Execution-free Feedback For Software Engineering Agents | KaShun Shum (+8) | ['cs.CL']
+   COMMENT: 21 pages | JREF: None
+## http://arxiv.org/abs/2504.15228v2 | 2025-04-21 | upd 2025-05-16 | A Self-Improving Coding Agent | Maxime Robeyns (+2) | ['cs.AI']
+   COMMENT: Submitted as a preprint to NeurIPS 2025 | JREF: None
+## http://arxiv.org/abs/2509.19349v1 | 2025-09-17 | upd 2025-09-17 | ShinkaEvolve: Towards Open-Ended And Sample-Efficient Program Evolution | Robert Tjarko Lange (+2) | ['cs.CL', 'cs.LG']
+   COMMENT: 52 pages, 14 figures | JREF: None
+## http://arxiv.org/abs/2406.10675v1 | 2024-06-15 | upd 2024-06-15 | Large Language Models as Surrogate Models in Evolutionary Algorithms: A Preliminary Study | Hao Hao (+2) | ['cs.NE']
+   COMMENT: None | JREF: None
+## http://arxiv.org/abs/2310.16712v2 | 2023-10-25 | upd 2024-08-07 | LLM Performance Predictors are good initializers for Architecture Search | Ganesh Jawahar (+3) | ['cs.CL']
+   COMMENT: ACL 2024 Findings | JREF: None
+## http://arxiv.org/abs/2504.07164v1 | 2025-04-09 | upd 2025-04-09 | R2E-Gym: Procedural Environments and Hybrid Verifiers for Scaling Open-Weights SWE Agents | Naman Jain (+5) | ['cs.SE', 'cs.CL', 'cs.LG']
+   COMMENT: Website: https://r2e-gym.github.io/ | JREF: None
+## http://arxiv.org/abs/2506.13131v1 | 2025-06-16 | upd 2025-06-16 | AlphaEvolve: A coding agent for scientific and algorithmic discovery | Alexander Novikov (+17) | ['cs.AI', 'cs.LG', 'cs.NE']
+   COMMENT: None | JREF: None
+## http://arxiv.org/abs/2407.12844v2 | 2024-07-04 | upd 2025-02-20 | metabench -- A Sparse Benchmark of Reasoning and Knowledge in Large Language Models | Alex Kipnis (+3) | ['cs.CL', 'cs.LG', 'stat.ML']
+   COMMENT: accepted for publication at ICLR 2025 | JREF: None
+## http://arxiv.org/abs/2312.04528v2 | 2023-12-07 | upd 2024-11-11 | Using Large Language Models for Hyperparameter Optimization | Michael R. Zhang (+4) | ['cs.LG', 'cs.AI']
+   COMMENT: 28 pages | JREF: None
+## http://arxiv.org/abs/2505.22954v3 | 2025-05-29 | upd 2026-03-12 | Darwin Godel Machine: Open-Ended Evolution of Self-Improving Agents | Jenny Zhang (+4) | ['cs.AI']
+   COMMENT: Code at https://github.com/jennyzzt/dgm | JREF: None
+## http://arxiv.org/abs/2502.14445v2 | 2025-02-20 | upd 2025-06-17 | PredictaBoard: Benchmarking LLM Score Predictability | Lorenzo Pacchiardi (+6) | ['cs.CL', 'cs.AI', 'stat.ML']
+   COMMENT: Accepted at ACL Findings 2025 | JREF: None
+## http://arxiv.org/abs/2410.10762v4 | 2024-10-14 | upd 2025-04-15 | AFlow: Automating Agentic Workflow Generation | Jiayi Zhang (+13) | ['cs.AI', 'cs.CL', 'cs.LG']
+   COMMENT: None | JREF: None
+## http://arxiv.org/abs/2503.11301v1 | 2025-03-14 | upd 2025-03-14 | GNNs as Predictors of Agentic Workflow Performances | Yuanshuo Zhang (+6) | ['cs.CL', 'cs.MA']
+   COMMENT: 15 pages, 11 figures | JREF: None
+## http://arxiv.org/abs/2505.19764v2 | 2025-05-26 | upd 2026-02-27 | Multi-View Encoders for Performance Prediction in LLM-Based Agentic Workflows | Patara Trirat (+2) | ['cs.LG', 'cs.AI']
+   COMMENT: ICLR 2026, Project Page: https://deepauto-ai.github.io/agentic-predictor/ | JREF: None
+## http://arxiv.org/abs/2507.19457v2 | 2025-07-25 | upd 2026-02-14 | GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning | Lakshya A Agrawal (+16) | ['cs.CL', 'cs.AI', 'cs.LG']
+   COMMENT: Accepted to ICLR 2026 (Oral). Code: https://github.com/gepa-ai/gepa | JREF: None
+## http://arxiv.org/abs/2309.08638v2 | 2023-09-14 | upd 2024-02-18 | Anchor Points: Benchmarking Models with Much Fewer Examples | Rajan Vivek (+3) | ['cs.CL']
+   COMMENT: Accepted to EACL 2024 Main Conference. Code will be released at: https://github.com/rvivek3/AnchorPoints | JREF: None
+## http://arxiv.org/abs/2501.11120v1 | 2025-01-19 | upd 2025-01-19 | Tell me about yourself: LLMs are aware of their learned behaviors | Jan Betley (+5) | ['cs.CL', 'cs.AI', 'cs.CR']
+   COMMENT: Submitted to ICLR 2025. 17 pages, 13 figures | JREF: None
+## http://arxiv.org/abs/2408.08435v2 | 2024-08-15 | upd 2025-03-02 | Automated Design of Agentic Systems | Shengran Hu (+2) | ['cs.AI']
+   COMMENT: Website: https://shengranhu.com/ADAS | JREF: None
+## http://arxiv.org/abs/2509.11106v1 | 2025-09-14 | upd 2025-09-14 | Fluid Language Model Benchmarking | Valentin Hofmann (+9) | ['cs.CL', 'cs.AI', 'cs.LG']
+   COMMENT: COLM 2025 | JREF: None
+## http://arxiv.org/abs/2405.17202v3 | 2024-05-27 | upd 2024-10-31 | Efficient multi-prompt evaluation of LLMs | Felipe Maia Polo (+8) | ['cs.CL', 'cs.AI', 'cs.LG']
+   COMMENT: NeurIPS 2024 | JREF: None
+## http://arxiv.org/abs/2602.02639v2 | 2026-02-02 | upd 2026-10-06 | A Positive Case for Faithfulness: LLM Self-Explanations Help Predict Model Behavior | Harry Mayne (+5) | ['cs.AI', 'cs.LG']
+   COMMENT: ICML 2026 | JREF: None
+## http://arxiv.org/abs/2402.03921v2 | 2024-02-06 | upd 2024-03-08 | Large Language Models to Enhance Bayesian Optimization | Tennison Liu (+3) | ['cs.LG', 'cs.AI']
+   COMMENT: Accepted as Poster at ICLR2024 | JREF: None
+## http://arxiv.org/abs/2410.06153v3 | 2024-10-08 | upd 2025-02-27 | AgentSquare: Automatic LLM Agent Search in Modular Design Space | Yu Shang (+6) | ['cs.CL']
+   COMMENT: 25 pages | JREF: None
+## http://arxiv.org/abs/2410.13787v1 | 2024-10-17 | upd 2024-10-17 | Looking Inward: Language Models Can Learn About Themselves by Introspection | Felix J Binder (+8) | ['cs.CL', 'cs.AI']
+   COMMENT: 15 pages, 9 figures | JREF: None
+## http://arxiv.org/abs/2512.15751v2 | 2025-12-11 | upd 2026-09-04 | GLOW: Graph-Language Co-Encoding for Agentic Workflow Performance Prediction | Wei Guan (+5) | ['cs.LG', 'cs.AI', 'cs.MA']
+   COMMENT: None | JREF: None
+## http://arxiv.org/abs/2402.14992v2 | 2024-02-22 | upd 2024-05-26 | tinyBenchmarks: evaluating LLMs with fewer examples | Felipe Maia Polo (+5) | ['cs.CL', 'cs.AI', 'cs.LG']
+   COMMENT: Proceedings of the 41st International Conference on Machine Learning (ICML) | JREF: None
+## http://arxiv.org/abs/2510.21614v3 | 2025-10-24 | upd 2025-10-29 | Huxley-Gödel Machine: Human-Level Coding Agent Development by an Approximation of the Optimal Self-Improving Machine | Wenyi Wang (+7) | ['cs.AI']
+   COMMENT: None | JREF: None

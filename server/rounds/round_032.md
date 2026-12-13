@@ -1,0 +1,3 @@
+Verified BrowseComp-Plus BM25 recall on 100 development items. Evidence-document recall was **4.48% at 5** and **12.31% at 100**. Gold-document recall was **5.70%** and **15.02%**, respectively. [Smoke report](/workspace/arr_swarm/SMOKE_V2_REPORT.md)
+
+The Qwen MuSiQue width-8 run has saved two of three repeats and still holds the GPU. Q19 remains open. [State](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

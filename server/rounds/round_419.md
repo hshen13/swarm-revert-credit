@@ -1,0 +1,1 @@
+Amendment 31’s initial Qwen3.5-9B runs are staged. MAS-Gate still has GPU priority, so the runs remain unqueued. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

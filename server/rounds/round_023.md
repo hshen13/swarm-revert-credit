@@ -1,0 +1,3 @@
+Qwen3.5-9B’s I5 swarm scored **21.0% exact match** on 200 ArXivMath development problems. At the 2,048-token cap, 65.4% of posts were cut. The checker recorded zero timeouts, crashes, or kills. [Pilot report](/workspace/arr_swarm/PILOT_REPORT.md)
+
+After the matched-thinking row timed out during scoring, I added checkpoints for long math pilot rows. All 16 swarm CPU tests and the simulated resume check passed. GPU verification is pending. The detached retry is active, and [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

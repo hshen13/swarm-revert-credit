@@ -1,0 +1,3 @@
+Amendment 33 X2’s CCPO seed 2 finished eight updates. Exact match was 36.3% on H300 and 40.0% on dev50. The H300 exact woken-holder share was 7.4%, within the Z6 threshold for this seed. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1315)
+
+CCPO seed 3 saved four updates and is collecting update 5. The detached dispatcher continues X2 in order. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

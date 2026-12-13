@@ -1,0 +1,3 @@
+S-s2 completed all eight updates. At update 8, exact match was 23/50 on dev50 and 126/300 on H300. X4 failed because the woken-holder exact share was 23.8%, below the 30% threshold. X5 passed, with S-s2 ahead of F-GS by 5.0 percentage points on H300. [Results](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1100)
+
+Update 8 recovered from a CUDA scoring error using saved batches. F-RU acquired the shared GPU lock, and F-GU follows in registered order. `STATE.md` ends with `WAITING_GPU`. [Job log](/workspace/arr_swarm/logs/a25_e4_F-RU_link1.log) · [State](/workspace/arr_swarm/STATE.md)

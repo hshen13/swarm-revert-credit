@@ -1,0 +1,3 @@
+Staged the Amendment 27 fit smokes for Qwen3.8 and Nemotron3.5. Each uses the first eight S tasks, four rollouts per task, and eight optimizer steps. The launcher runs vLLM and training in separate phases to measure GPU fit. [Launcher](/workspace/arr_swarm/queue/a27_fit.sh)
+
+All 162 CPU tests passed, including byte-for-byte MuSiQue replay. GPU measurements are pending while the reproduction job holds the lock. Nemotron fetching opens December 9 at 16:00 UTC. [Test log](/workspace/arr_swarm/logs/a27_fit_cpu_tests.log) · [State](/workspace/arr_swarm/STATE.md)

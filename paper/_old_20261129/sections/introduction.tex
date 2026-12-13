@@ -1,0 +1,44 @@
+% Introduction. Five paragraphs in the order fixed by the author (STORY.md), then the contributions.
+Splitting a task among many language-model agents that work at the same time promises answers that are faster than one
+long chain of thought and within reach of weaker models. The measured gains are fragile. At matched thinking budget a
+single agent is often as accurate as a multi-agent system on multi-hop reasoning~\citep{arx260402460}. When the team is
+trained, one outcome has to pay many agents, and the share each agent earned is hard to tell; judges that score
+individual contributions disagree with the contribution measured by rerunning the team~\citep{arx260527621}.
+
+We put the whole swarm on one GPU. $K$ readers share one set of weights; each holds one share of the evidence and writes
+short cards to a shared board in synchronous waves, and one frozen answerer reads the board. The readers of a wave decode
+in one batch over prompts that share a prefix, so the hardware is used well: on one A800, sixteen readers write
+\pending{6.5} times as many tokens per second as one agent. Yet a task finishes only \pending{1.9} times sooner, and on the
+same questions the untrained swarm answers about half as many correctly as one agent with all the evidence.
+
+Training should close that gap, and this is where the usual recipes stop working. In the runs we logged, the answer is
+decided by one card, the one that carries the last fact of the chain: the success rate equals the chance that this card
+reaches the board times the chance that the answerer picks it, exactly in five of six configurations. That card is
+written blind in the first wave, before any other card is visible, so the other readers do not matter. A team outcome
+tells little about any one reader: its squared correlation with one reader's correctness is at most the ratio of the
+odds of team success to the odds of that reader's success, and the rollouts of one task are near copies (intraclass
+correlation \pending{0.53 to 0.69}), so a group baseline sees no signal in most groups. Rubric judges, where used, score
+outputs during training only; at run time the board admits whatever passes a format check.
+
+We derive the training rule instead of searching for one. First, we change what later agents can see. A reader writes
+only the entity it contributes; the machine finds the sentence of the reader's own evidence that states it, and the
+board shows only that entity, the sentence and its paragraph title. Under this interface the expected return of an output depends
+only on what it posted, so its policy gradient needs no share of the team outcome (Theorem~\ref{thm:relay}). Second, the
+objective splits into a sum over roles, and the credit of an output becomes the posterior probability that it is right
+for its own role. Third, that posterior comes from three sources in order of strength: targets constructed from the gold
+answer, verification along the chain of posted cards, and a critic calibrated on verified outputs. The same critic decides at run
+time whether a card is posted, with a threshold set by the value of a right card and the cost of a wrong one, so the
+rubric used for training and the rubric used for running are one quantity. Fourth, the single GPU enters the update: the
+time credit of an output in a concurrent wave, replay on a prefix tree that computes each shared prefix once, and
+the number of rollouts per task that minimises variance at fixed cost.
+
+The goal is that a swarm of small models solves problems a single small model does not. \pending{Results: accuracy and
+time against one agent and against trained baselines, on multi-hop question answering and competition mathematics.}
+
+Our contributions are:
+\begin{itemize}
+\item a measured account of why a swarm on one GPU does not beat one agent, and why outcome-based credit cannot fix it;
+\item a relay interface under which credit is local, and the update derived from it, whose rubric is both the training
+credit and the run-time gate;
+\item \pending{the result on hard problems, in one sentence}.
+\end{itemize}

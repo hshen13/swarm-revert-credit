@@ -1,0 +1,3 @@
+Implemented A19’s full-factorial boards, keep-all chain, and earlier-round likelihood scoring. All 16 swarm CPU tests and the synthetic collection and reporting checks passed. GPU validation follows the independent pilot, with the 4.5 GPU-hour allowance divided among unfinished T1 and T2 cells.
+
+Gemma-4-12B follow-up finished. The Qwen MuSiQue I4 retry parsed every answer with zero cuts, and the [smoke report](/workspace/arr_swarm/SMOKE_REPORT.md) is updated. Qwen MathArena smoke is running in the detached chain. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

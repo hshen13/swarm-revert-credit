@@ -1,0 +1,55 @@
+% sections/related.tex  (Section 2, input under \section{Related Work})
+% Four short paragraphs. Each closest prior work gets one clause on what this paper does that it does not, stated as
+% what we do. Framing follows lit/K (duplication check) sections (b), (c) and STORY.md: prefix sharing, same-context
+% groups and fork-and-continue credit are credited to TokenDance, AT-GRPO and C3.
+% Every key exists in references.bib (BIB_LEDGER.md). Descriptions follow lit/G, H, J, K; those that rest on an
+% abstract alone are marked "verify use" in NEEDED_CITES.md.
+% Length target: about 1.1 columns. Cut for space on 2026-11-26 and available in references.bib if room returns:
+% MAPoRL as RL for debate, Dr. MAS, COSAC, rubric gaming (arx260604923, arx260811669), Hydragen, ForkKV, AgentsNet.
+
+\paragraph{Multi-agent discussion and voting.}
+At matched generation budgets, multi-agent discussion \citep{arx230514325} mostly ties or loses to a budget-matched
+vote \citep{arx260935875} or to a single agent with the same thinking budget \citep{arx260402460}.
+Debate provably induces a martingale over the agents' beliefs \citep{arx250817536}, and its gains appear when a
+correct proposal exists while the majority is wrong \citep{arx261004686}.
+Tasks that split the needed information across agents, such as HiddenBench \citep{arx250511556}, require
+communication by construction.
+We train the swarm, include split-evidence tasks, and compare with token-matched voting and with one agent that
+thinks for the same number of tokens.
+
+\paragraph{Reinforcement learning for agent teams.}
+Avalon-M1 \citep{arx261132539} trains a lead agent and its specialists with one shared policy, a message board and one
+outcome-derived advantage for every token; we keep the shared policy and the board and give each post its own credit.
+Single-agent RL in the same structure matches or exceeds two of three trained workflows \citep{arx260524202}, so it is
+a baseline in every comparison here.
+For credit, PARL \citep{arx260202276} trains the orchestrator alone, SHARP \citep{arx260208335} reruns the episode with
+one agent masked, and C3 \citep{arx260306859} replaces one message by a resample and continues from the shared prefix.
+We adopt the definition of C3, measure it on a share of the posts, and train on a rubric calibrated to it.
+AT-GRPO \citep{arx251011062} groups several candidates for one turn of one agent; our group is the set of posts that
+the agents of a round write anyway.
+
+\paragraph{Rubric and judge rewards.}
+Rubric scores are already rewards for single agents \citep{arx250717746}, and MAPPA \citep{arx260123228} trains
+all agents of a team on one overall judge score per action.
+LEAD-RL \citep{arx261117041} labels each sub-agent report with a rubric that reads the reference answer and gates the
+report's share of the team advantage; our rubric is reference-free, selected by information and calibrated to measured
+contribution.
+PCCC-RL \citep{arx260605263} corrects a fitted credit predictor of a single agent on a replayed subset; we calibrate a
+rubric judge of a swarm on a measured subset.
+Agents that Matter \citep{arx260527621} shows that judge attributions diverge from real agent ablation; we turn that
+gap into a selection criterion and a calibration step.
+CoSIR \citep{arx261017893} rewards each shared message by its reduction of team surprisal; we use information to
+choose the rubric and measured contribution to set the reward.
+We also use the same rubric and calibration to filter the board while the swarm runs.
+
+\paragraph{Serving speed and cache sharing.}
+Serving systems schedule agent programs as a whole \citep{arx240519888, arx250213965} and share key-value caches
+across agents and models \citep{arx251012872, arx241102820}.
+TokenDance \citep{arx260403143} reuses caches once per round for synchronized agents whose shared blocks follow
+private history; our layout makes the shared part an exact prefix for a standard prefix cache.
+MORTIS \citep{arx261108638} reorders the prompt components of general agent programs to expose prefix reuse; we fix
+the order in the swarm protocol and report task accuracy with it.
+Octopus \citep{arx261106956} co-designs serving and RL around a shared prefix tree for the branches of one agent; we
+train a communicating swarm with a credit per post.
+Memory traffic bounds batched decoding \citep{arx250308311}; we give the bound in closed form for a swarm and set it
+against measured throughput.

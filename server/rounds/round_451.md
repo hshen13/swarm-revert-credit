@@ -1,0 +1,1 @@
+Amendment 33 X4’s Qwen3.8-27B S arm completed all eight updates in 9.054 GPU-hours. CCPO is still working on update 1, and the detached chain will evaluate both arms after training. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

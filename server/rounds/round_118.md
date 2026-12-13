@@ -1,0 +1,3 @@
+Arm F restarted under A56, passed the final-board diagnostic on retry, and completed update 1. It is now in update 2. The 1.64 s limit is checked on the ungated evaluations at updates 4 and 8. [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md)
+
+Drafted all 11 baseline cards and passed 57 focused CPU tests. MAGRPO is staged to run after Arm F. It uses four rollouts per task and rotates through F’s 64-task block over four updates. The remaining baseline runners still need integration, and Q37 records the open AT-GRPO credit rule. [Baseline report](/workspace/arr_swarm/BASELINES_REPORT.md) · [Q37](/workspace/arr_swarm/QUESTIONS.md:141)

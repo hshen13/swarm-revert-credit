@@ -1,0 +1,205 @@
+### claude_d0_relay.py
+ARM a {
+ "A last on board after wave 1": 8,
+ "B   ... although prev hop posted by another reader": 4,
+ "B   ... and posted": 2,
+ "B   wave-2 holder wrote NONE": 6,
+ "B   wave-2 holder wrote alias": 2,
+ "B   wave-2 holder wrote other value": 12,
+ "B filled by end": 2,
+ "B holder not in wave-2 frontier": 22,
+ "B holder ran at wave 2": 20,
+ "B holder share contains a wave-1 VALUE of another reader": 20,
+ "B holder share contains prev-hop value (gold)": 40,
+ "B missing after wave 1": 42,
+ "B prev hop on board after wave 1": 17,
+ "B prev hop on board, posted by another reader": 16,
+ "Q   F1>0": 1,
+ "Q   answer equals another card value": 2,
+ "Q last on final board and EM 1": 7,
+ "Q last on final board but EM 0": 3,
+ "hops=2": 25,
+ "hops=3": 17,
+ "hops=4": 8,
+ "stop wave 2": 12,
+ "stop wave 3": 38,
+ "tasks": 50
+}
+   ('qL-miss', 'musique:2hop__141456_6455', 'Mozilla Foundation', 'Firefox', 6, 0.5)
+   ('holder-other', 'musique:2hop__245835_762148', 'VALUE: <span>Vince Herman</span>', 'Vince Herman')
+   ('qL-miss', 'musique:2hop__423045_570226', 'Hainan', 'Danzhou', 4, 0.0)
+   ('holder-other', 'musique:2hop__445963_6063', 'VALUE: Saint Helena has a population of 4,255 (2008 census).', '4,255')
+   ('holder-other', 'musique:2hop__47712_25719', 'VALUE: Suebi', '406')
+   ('holder-other', 'musique:2hop__557411_652060', 'VALUE: NONE', 'Peter Marc Jacobson')
+   ('not-frontier', 'musique:2hop__61143_165532', ['played by George Peppard'], ['Five Days from Home'])
+   ('holder-other', 'musique:2hop__62823_654855', 'VALUE: Eugene Victor Debs', 'Socialist Party of America')
+   ('not-frontier', 'musique:2hop__65202_712629', ['Monarch Elizabeth II'], ['Wedding dress of Princess Elizabeth'])
+   ('holder-other', 'musique:2hop__753715_51329', 'VALUE: Humphrey Bogart', 'The African Queen')
+   ('holder-other', 'musique:3hop1__127821_157828_239539', 'VALUE: <span>Radio Television of Kosovo</span>', 'Pristina')
+   ('holder-other', 'musique:3hop1__128554_39743_24526', 'VALUE: North Carolina', 'upper 40s–lower 50s °F')
+   ('qL-miss', 'musique:3hop1__239036_15840_36014', 'NES', 'five', 3, 0.0)
+   ('holder-other', 'musique:3hop1__624901_42197_18397', 'VALUE: <span>Mao Zedong</span>', 'the Politburo')
+   ('not-frontier', 'musique:3hop1__652852_2053_5289', ['The three major American broadcast networks are all headquartered in New York: ABC, CBS, and NBC.'], ['David Means', 'Sony Music'])
+   ('holder-other', 'musique:3hop2__782397_223623_162182', 'VALUE: South Central Coast (Vietnamese: Duyên hải Nam Trung Bộ) is one of the re', 'South Central Coast')
+   ('not-frontier', 'musique:4hop1__525129_315334_131926_87157', ["Minneapolis lies on both banks of the Mississippi River, just north of the river's confluence with the Minnesota River, and adjoins Saint Paul,"], ['Wapizagonke Lake', 'Mississippi River'])
+   ('holder-other', 'musique:4hop1__525129_315334_131926_89261', 'VALUE: Mississippi River', 'the Mississippi River Delta')
+   ('holder-other', 'musique:4hop1__89632_32392_823060_610794', 'VALUE: The film was shot entirely on location in South Carolina, including Charl', 'Richland County')
+ARM b {
+ "A last on board after wave 1": 21,
+ "B   ... although prev hop posted by another reader": 2,
+ "B   ... and posted": 5,
+ "B   wave-2 holder wrote NONE": 1,
+ "B   wave-2 holder wrote alias": 6,
+ "B   wave-2 holder wrote other value": 11,
+ "B filled by end": 5,
+ "B holder not in wave-2 frontier": 11,
+ "B holder ran at wave 2": 18,
+ "B holder share contains a wave-1 VALUE of another reader": 18,
+ "B holder share contains prev-hop value (gold)": 27,
+ "B missing after wave 1": 29,
+ "B prev hop on board after wave 1": 13,
+ "B prev hop on board, posted by another reader": 12,
+ "Q   F1>0": 2,
+ "Q   answer equals another card value": 4,
+ "Q last on final board and EM 1": 16,
+ "Q last on final board but EM 0": 10,
+ "hops=2": 25,
+ "hops=3": 17,
+ "hops=4": 8,
+ "stop wave 2": 3,
+ "stop wave 3": 41,
+ "stop wave 4": 4,
+ "stop wave 5": 2,
+ "tasks": 50
+}
+   ('holder-other', 'musique:2hop__132909_33564', 'VALUE: Defence Research and Development Organisation (DRDO)', 'From the 1950s to the 1970s')
+   ('qL-miss', 'musique:2hop__141456_6455', 'Mozilla Foundation', 'Firefox', 9, 0.5)
+   ('holder-other', 'musique:2hop__245835_762148', 'VALUE: Leftover Salmon', 'Vince Herman')
+   ('holder-other', 'musique:2hop__47712_25719', 'VALUE: 409', '406')
+   ('qL-miss', 'musique:2hop__557411_652060', 'Fran Drescher', 'Peter Marc Jacobson', 8, 0.0)
+   ('qL-miss', 'musique:2hop__57638_88526', 'James Hubert Farmer', 'Greg Oden', 18, 0.0)
+   ('qL-miss', 'musique:2hop__61143_165532', 'Jane Seymour', 'Sherry Boucher', 8, 0.0)
+   ('qL-miss', 'musique:2hop__65202_712629', 'Elizabeth II', 'Philip Mountbatten', 6, 0.0)
+   ('qL-miss', 'musique:2hop__753715_51329', "Broadway's Like That", 'The African Queen', 9, 0.0)
+   ('qL-miss', 'musique:2hop__96411_47902', 'Jeremy Renner', 'Matt Damon', 12, 0.0)
+   ('holder-other', 'musique:3hop1__127821_157828_239539', 'VALUE: Serbia', 'Pristina')
+   ('qL-miss', 'musique:3hop1__239036_15840_36014', 'NES', 'five', 14, 0.0)
+   ('holder-other', 'musique:3hop1__408237_400692_51423', 'VALUE: <span>Harmony (Serena Ryder album) → Serena Ryder: "Harmony is the sixth ', 'Casa Loma')
+   ('holder-other', 'musique:3hop1__624901_42197_18397', 'VALUE: Mao Zedong', 'the Politburo')
+   ('not-frontier', 'musique:3hop1__652852_2053_5289', ['Three major American broadcast networks are all headquartered in New York: ABC, CBS, and NBC.'], ['David Means', 'Sony Music'])
+   ('qL-miss', 'musique:3hop1__68802_89752_49923', '16', 'sixteen', 23, 0.0)
+   ('holder-other', 'musique:3hop2__125104_90098_10557', 'VALUE: Carolingian Renaissance', 'Medieval Latin')
+   ('holder-other', 'musique:4hop1__342858_131850_33897_81096', 'VALUE: The Yuma Carnegie library still operates today as the Heritage Branch Lib', 'Mario Andretti')
+   ('qL-miss', 'musique:4hop1__525129_315334_131926_87157', 'southwards', 'rises in northern Minnesota and meanders slowly southwards', 18, 0.22)
+   ('holder-other', 'musique:4hop1__525129_315334_131926_89261', 'VALUE: Mississippi River', 'the Mississippi River Delta')
+   ('not-frontier', 'musique:4hop1__842143_153080_33897_81096', ['Tucson is the second-largest populated city in Arizona behind Phoenix'], ['Desert Diamond West Valley Phoenix Grand Prix'])
+   ('holder-other', 'musique:4hop1__89632_32392_823060_610794', 'VALUE: Israel', 'Richland County')
+   ('holder-other', 'musique:4hop3__316459_41402_146223_13584', 'VALUE: Catalonia', 'two cities')
+ARM c {
+ "A last on board after wave 1": 23,
+ "B   ... although prev hop posted by another reader": 12,
+ "B   ... and posted": 0,
+ "B   wave-2 holder wrote alias": 1,
+ "B   wave-2 holder wrote other value": 7,
+ "B filled by end": 1,
+ "B holder not in wave-2 frontier": 19,
+ "B holder ran at wave 2": 8,
+ "B holder share contains a wave-1 VALUE of another reader": 23,
+ "B holder share contains prev-hop value (gold)": 25,
+ "B missing after wave 1": 27,
+ "B prev hop on board after wave 1": 12,
+ "B prev hop on board, posted by another reader": 12,
+ "Q   F1>0": 4,
+ "Q   answer equals another card value": 3,
+ "Q last on final board and EM 1": 15,
+ "Q last on final board but EM 0": 9,
+ "hops=2": 25,
+ "hops=3": 17,
+ "hops=4": 8,
+ "stop wave 2": 39,
+ "stop wave 3": 7,
+ "stop wave 4": 2,
+ "stop wave 5": 2,
+ "tasks": 50
+}
+   ('not-frontier', 'musique:2hop__132909_33564', ['Defence Research and Development Organisation'], ['Hyderabad'])
+   ('qL-miss', 'musique:2hop__135993_160249', '280–274 BC', '323–272 BC', 10, 0.5)
+   ('qL-miss', 'musique:2hop__141456_6455', 'Mozilla Foundation', 'Firefox', 11, 0.5)
+   ('not-frontier', 'musique:2hop__245835_762148', ['Leftover Salmon'], ['Vince Herman'])
+   ('holder-other', 'musique:2hop__27650_27619', 'VALUE: National Bank of Egypt', 'Article 2 of the Statute of the ECB')
+   ('qL-miss', 'musique:2hop__423045_570226', 'Hainan', 'Danzhou', 15, 0.0)
+   ('holder-other', 'musique:2hop__448615_127908', 'VALUE: National League', 'Major League Soccer')
+   ('not-frontier', 'musique:2hop__464479_70131', ['Weimar Republic'], ['Freikorps'])
+   ('qL-miss', 'musique:2hop__47712_25719', '279', '406', 13, 0.0)
+   ('not-frontier', 'musique:2hop__557411_652060', ['Fran Drescher'], ['List of Happily Divorced episodes'])
+   ('holder-other', 'musique:2hop__563476_61845', 'VALUE: David Currie plays for West Ham United', 'Mido')
+   ('holder-other', 'musique:2hop__57638_88526', 'VALUE: Wilt Chamberlain', 'Greg Oden')
+   ('not-frontier', 'musique:2hop__61143_165532', ['George Peppard'], ['Five Days from Home'])
+   ('qL-miss', 'musique:2hop__65202_712629', 'Philip Mountbatten, Duke of Edinburgh', 'Philip Mountbatten', 7, 0.57)
+   ('holder-other', 'musique:2hop__72487_510545', 'VALUE: Paul Bettany', 'Jennifer Connelly')
+   ('qL-miss', 'musique:2hop__785711_63853', 'Thaba Putsoa - location Maloti Mountains (Drakens', 'Thaba Putsoa', 10, 0.5)
+   ('qL-miss', 'musique:2hop__96411_47902', 'No information available', 'Matt Damon', 13, 0.0)
+   ('holder-other', 'musique:3hop1__268450_503371_21711', 'VALUE: Berdejo is a municipality located in the province of Zaragoza, Aragon, Sp', 'built in the 15th century')
+   ('not-frontier', 'musique:3hop1__624901_42197_18397', ['Mao Zedong'], ['Korean War'])
+   ('holder-other', 'musique:3hop1__637555_339990_15538', 'VALUE: New York', '1984')
+   ('not-frontier', 'musique:3hop1__652852_2053_5289', ['CBS'], ['David Means', 'Sony Music'])
+   ('qL-miss', 'musique:3hop1__68802_89752_49923', 'MORE', 'sixteen', 15, 0.0)
+   ('not-frontier', 'musique:3hop1__715607_792411_51423', ['Toronto'], ['Jesse Bennett', 'Casa Loma'])
+   ('not-frontier', 'musique:3hop2__782397_223623_162182', ['Da Nang'], ['South Central Coast', 'Phú Lương (mountain)'])
+   ('qL-miss', 'musique:4hop1__525129_315334_131926_87157', 'south', 'rises in northern Minnesota and meanders slowly southwards', 15, 0.0)
+   ('not-frontier', 'musique:4hop1__525129_315334_131926_89261', ['Mississippi River'], ['Mississippi River', 'Padus Vallis'])
+   ('not-frontier', 'musique:4hop1__842143_153080_33897_81096', ['Phoenix'], ['Desert Diamond West Valley Phoenix Grand Prix'])
+   ('not-frontier', 'musique:4hop3__316459_41402_146223_13584', ['1956 in Barcelona, Spain'], ['FC Barcelona'])
+
+### claude_d0_answerer.py
+ARM a {
+ "1   copies a value already on the board": 1,
+ "1   equals an earlier-hop answer": 2,
+ "1 holder wrong at wave 2": 12,
+ "2   EM": 7.0,
+ "2   miss: answer = another card value": 0,
+ "2   miss: answer = earlier-hop answer": 3,
+ "2   miss: answer not a card value": 1,
+ "2 last on board": 10,
+ "3   EM 0 and deepest chain card alias": 1,
+ "3   EM 1 and deepest chain card not alias": 5,
+ "3   deepest chain card is an alias": 3,
+ "3   deepest chain card unique and alias": 3,
+ "3 cards on final board": 228,
+ "3 tasks with a root card": 18,
+ "tasks": 50
+}
+ARM b {
+ "1   copies a value already on the board": 4,
+ "1   equals an earlier-hop answer": 3,
+ "1 holder wrong at wave 2": 11,
+ "2   EM": 16.0,
+ "2   miss: answer = another card value": 1,
+ "2   miss: answer = earlier-hop answer": 4,
+ "2   miss: answer not a card value": 6,
+ "2 last on board": 26,
+ "3   EM 0 and deepest chain card alias": 2,
+ "3   EM 1 and deepest chain card not alias": 13,
+ "3   deepest chain card is an alias": 5,
+ "3   deepest chain card unique and alias": 4,
+ "3 cards on final board": 613,
+ "3 tasks with a root card": 23,
+ "tasks": 50
+}
+ARM c {
+ "1   copies a value already on the board": 5,
+ "1   equals an earlier-hop answer": 1,
+ "1 holder wrong at wave 2": 7,
+ "2   EM": 15.0,
+ "2   miss: answer = another card value": 1,
+ "2   miss: answer = earlier-hop answer": 2,
+ "2   miss: answer not a card value": 6,
+ "2 last on board": 24,
+ "3   EM 0 and deepest chain card alias": 1,
+ "3   EM 1 and deepest chain card not alias": 11,
+ "3   deepest chain card is an alias": 5,
+ "3   deepest chain card unique and alias": 2,
+ "3 cards on final board": 636,
+ "3 tasks with a root card": 26,
+ "tasks": 50
+}

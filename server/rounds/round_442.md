@@ -1,0 +1,3 @@
+Amendment 33 X2 finished in 15.807 GPU-lock hours and met Z5–Z8. Across three seeds on H300, S led CCPO by 5.1 percentage points (95% CI 0.9 to 9.3) and SHARP by 3.6 points (95% CI −0.7 to 7.7). [Training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md:1315)
+
+On HotpotQA, S finished all eight training updates. CCPO saved update 1 and continues in the detached GPU chain. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

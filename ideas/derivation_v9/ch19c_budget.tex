@@ -1,0 +1,100 @@
+\chapter{单卡预算：一次更新、每题几次、要不要比值}\label{ch:budget}
+
+\begin{essence}
+一次更新是换入换出 $133$ 秒、生成 $265$ 秒、回放 $967$ 秒，回放占 $71\%$。
+
+同一道题采几次，由同题各次共用前缀的代价 $c_0$ 决定：不需要同题对照的估计量，方差最小的次数是 $G^\star=\sqrt{(V/A)(c_0/c_1)}$。
+
+本稿的更新不含重要性比值。
+\end{essence}
+
+\section{一次更新的账}
+
+一张卡上推理引擎和训练进程轮流占用显存，
+\begin{equation}\label{eq:budget:T}
+T_{\text{更新}}=T_{\text{换}}+N\,c_{\text{生成}}+n_{\text{回放}}\,c_{\text{回放}},
+\end{equation}
+$N$ 是 rollout 次数，$n_{\text{回放}}$ 是回放的 token 数。第一行是四项测量之和（事实~\ref{fact:replay}、事实~\ref{fact:slots}）：$T_{\text{换}}=55.6+77.0$ 秒，$N=128$，$c_{\text{生成}}=2.07$ 秒。后两行把同样的常数代入第~\ref{ch:kvcache}~章的两种做法，是算术\chk{S26}：前缀树一行假定每个结点的代价等于现在每个 token 的回放代价；最后一行另假定提示部分按引擎的预填充速度算。
+
+\begin{center}
+\small
+\begin{tabular}{p{0.38\textwidth}rrrr}
+\toprule
+回放的做法 & 回放（秒） & 一次更新（秒） & 每小时更新数 & 回放占比 \\
+\midrule
+现在：逐条补齐成批 & 967 & 1365 & 2.6 & 0.71 \\
+前缀树（定理~\ref{thm:tree}） & 276 & 674 & 5.3 & 0.41 \\
+前缀树，适配器只在输出位置（命题~\ref{prop:gate}） & 100 & 498 & 7.2 & 0.20 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+两个进程同时驻留、省掉 $T_{\text{换}}$，没有试过。
+
+各种证据的取得代价不同。事后构造、倒推验证、机器合成的重组、rubric 的特征都是 CPU 上的字符串运算。占显卡的有三种：模型合成的重组，每个重组一次回答者调用，$K=16$ 时中位 $0.70$ 秒（事实~\ref{fact:timing}）；似然打分，$50$ 道题的黑板用了 $33.5$ 和 $20.3$ GPU 秒（事实~\ref{fact:a2fail}）；用模型当裁判的 rubric，每条被评的输出一次调用，一次更新是 $4064$ 次。
+
+\section{每题采几次}
+
+设一次更新用 $M$ 道题，每题 $G$ 次 rollout。每次 rollout 给出梯度的一个无偏贡献 $g$，$\E[g\mid x]=m_x$。记
+\[
+A=\operatorname{tr}\Cov_x(m_x),\qquad V=\E_x\operatorname{tr}\Cov(g\mid x),
+\]
+即各题的真梯度之间的差别，和同一道题内采样带来的方差。同题的各次 rollout 在给定题目时独立时，
+\begin{equation}\label{eq:budget:var}
+\operatorname{tr}\Cov(\hat g)=\frac{A+V/G}{M}.
+\end{equation}
+代价按题分两部分：$c_0$ 每道题只付一次（同题各次 rollout 共用的前缀），$c_1$ 每次 rollout 各付一次。
+
+\begin{proposition}[预算固定时的 $G$]\label{prop:G}
+在 $M(c_0+Gc_1)$ 固定的条件下最小化方差。
+\begin{enumerate}[label=(\roman*)]
+\item 不需要同题对照的估计量（按角色归一的加权似然、带评论家基线的策略梯度）适用式~\eqref{eq:budget:var}：
+\[
+G^\star=\sqrt{\frac{V}{A}\cdot\frac{c_0}{c_1}}\ ;\qquad c_0=0\ \text{时取}\ G=1 .
+\]
+\item 以团队结果为信号、用同题其余 $G-1$ 次的均值当基线的估计量 $\frac1G\sum_g(Y_g-\bar Y_{-g})S_g$，题内方差是
+\[
+\frac{V}{G}+\frac{J_x(1-J_x)\,\E\|S\|^2+\|\nabla J_x\|^2}{G(G-1)},
+\]
+$V$ 取基线为 $J_x$ 时的值，$S$ 是一次 rollout 的得分函数之和。当 $(Y-J_x)^2$ 与 $\|S\|^2$ 不相关且 $\|\nabla J_x\|^2\ll V$ 时，它约为 $V/(G-1)$，此时
+\[
+G^\star\approx\max\Bigl(2,\ 1+\sqrt{\frac{V}{A}\cdot\frac{c_0+c_1}{c_1}}\Bigr).
+\]
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 目标正比于 $(A+V/G)(c_0+Gc_1)$，对 $G$ 求导为零得 $Ac_1=Vc_0/G^2$；$c_0=0$ 时目标是 $AGc_1+Vc_1$，随 $G$ 递增。(ii) 把 $\bar Y_{-g}$ 写成 $J_x$ 加上其余各次的偏差。基线偏差自己的平方项给出 $J_x(1-J_x)\E\|S\|^2/(G(G-1))$；第 $g$ 次的基线含 $Y_{g'}$、第 $g'$ 次的基线含 $Y_g$，这一对交叉项给出 $\|\nabla J_x\|^2/(G(G-1))$；其余交叉项因 $\E[S]=0$ 为零。小策略上的精确枚举与这个式子一致\chk{S22}。在所述条件下 $V\approx J_x(1-J_x)\E\|S\|^2$，方差约为 $V/(G-1)$，对 $(A+V/(G-1))(c_0+Gc_1)$ 求导得 $Ac_1(G-1)^2=V(c_0+c_1)$。
+\end{proof}
+
+第 (i) 条是两阶段抽样的经典结果。arXiv:2611.26592 的命题 6.3 对自洽性评测的估计量给出了同一个形式，那里的 $V/A$ 是结果的 $(1-\icc)/\icc$；这里是梯度的方差之比，不等于它。arXiv:2603.01162 给出过 GRPO 的最优组大小，代价只按 rollout 次数计，没有 $c_0$。
+
+代价一侧可以由事实~\ref{fact:replay} 算出。前缀树下每道题 $452\,000/32=14\,125$ 个 token，每次 rollout 单独成树是 $869\,238/128=6\,791$ 个，解 $c_0+4c_1=14\,125$、$c_0+c_1=6\,791$ 得共用部分 $4\,346$ 个 token、每次 rollout $2\,445$ 个。按每个 token $0.610$ 毫秒，加上每次 rollout 的生成 $2.07$ 秒：
+\[
+c_0=2.65\ \text{秒},\qquad c_1=3.56\ \text{秒},\qquad c_0/c_1=0.74 .
+\]
+于是第 (i) 条的 $G^\star\ge2$ 要求 $V/A\ge5.4$，$G^\star\ge4$ 要求 $V/A\ge21.6$。
+
+由此有三点。
+\begin{itemize}
+\item 现在的回放不共享前缀，$c_0=0$。对第 (i) 条的估计量，同样的预算分给 $4M$ 道题各一次，比 $M$ 道题各四次的方差小 $3A/(4M)$。
+\item 同题多采之所以可能划算，全靠共享前缀把 $c_0$ 变成正的。前缀树由此进入“每题采几次”这个训练设计。
+\item 用同题对照的方法必须 $G\ge2$，并且结果全同的组权重为零（第~\ref{ch:baselines}~章）。
+\end{itemize}
+
+同题多采对本稿的更新还有一个与方差无关的用处：跨 rollout 拼接提高验证的通过率（定理~\ref{thm:frailty}）。
+
+\begin{openitem}
+$V/A$ 没有测过，需要每道题各自的梯度。
+\end{openitem}
+
+\section{换入换出}
+
+$T_{\text{换}}=133$ 秒与批的大小无关。现在每次 rollout 连生成带回放是 $(265.5+967.2)/128=9.6$ 秒，换入换出相当于 $14$ 次 rollout；回放降到 $100$ 秒后每次是 $2.9$ 秒，相当于 $46$ 次。回放越便宜，一次更新的批应当越大。
+
+\section{重要性比值}
+
+带截断的策略梯度（PPO、GRPO 的截断形式、序列级的 GSPO）给每个 token 或每条序列乘比值 $\pol/\pi_{\text{旧}}$。$\pi_{\text{旧}}$ 取引擎保存的概率时，这个比值在 $\theta$ 还没动时就不是 $1$：事实~\ref{fact:mismatch} 的平均偏差约是截断范围（$0.2$，对数比值 $0.18$）的十分之一，最大偏差是它的 $4$ 到 $13$ 倍，偏得最多的 token 一开始就被截断。$\pi_{\text{旧}}$ 取训练进程重算的概率时，比值从 $1$ 出发，但它不是真实的采样概率。这是带截断的基线要选的。文献里的办法有截断或屏蔽的重要性采样、FP16（arXiv:2510.26788）、批次无关的计算核（arXiv:2605.14220、arXiv:2611.10611）。
+
+第~\ref{ch:update}~章的更新不含比值：第一步是当前策略上的策略梯度，之后几步是对固定权重的加权似然做上升（定理~\ref{thm:em}）。样本由引擎采出、由训练前向打分，这个不一致带来的偏差仍然在，没有量过。
+
+在一批数据上多走一步，省掉的是生成和换入换出：现在是一次更新的 $29\%$，回放降到 $100$ 秒后是 $80\%$\chk{S26}。多走几步用的是旧样本，这带来的损失没有测过。

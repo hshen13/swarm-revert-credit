@@ -1,0 +1,196 @@
+\chapter{只看团队结果：两个上限}\label{ch:ceilings}
+
+\begin{essence}
+只由团队结果算出来的记功，关于“角色 $h$ 做对没有”的信息量是 $\Rsq=\odds(J)/\odds(p_h)$；没被最后一步用到的角色是零。
+组基线只能用题内方差，它是总方差的 $1-\icc$；一组 $G$ 次结果全同的概率是 $\E[J_x^{G}+(1-J_x)^{G}]$，这些组里每条输出的功劳都是零。
+\end{essence}
+
+\section{第一个上限：信息量}
+
+一条记功规则带了多少关于“角色 $h$ 做对没有”的信息，用解释方差的比例来量：
+\[
+\Rsq(\text{信号})=\frac{\Var\bigl(\E[t_h\mid\text{信号}]\bigr)}{\Var(t_h)} .
+\]
+
+\begin{theorem}[团队结果的信息上限]\label{thm:ceiling}
+设假设~\ref{assume:product} 和假设~\ref{assume:indep}(b) 成立，$0<p_h<1$，$J=s\prod_{j\in\needed}p_j$。
+\begin{enumerate}[label=(\roman*)]
+\item 若 $h\in\needed$，则对任意函数 $f$，
+\begin{equation}\label{eq:ceil:main}
+\Rsq\bigl(f(Y)\bigr)\le\frac{\odds(J)}{\odds(p_h)}=\frac{J\,(1-p_h)}{(1-J)\,p_h},
+\end{equation}
+$f(0)\ne f(1)$ 时取等号。
+\item 若 $h\notin\needed$，则对任意函数 $f$，$\Rsq(f(Y))=0$。
+\item 设随机量 $\xi$ 与 $(t_1,\dots,t_H,Y)$ 独立。把 $f(Y)$ 换成 $f(Y,\xi)$，(i) 和 (ii) 的界不变。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) $f(0)=f(1)$ 时 $f(Y)$ 是常数，$\Rsq=0$。$f(0)\ne f(1)$ 时 $f(Y)$ 与 $Y$ 互相决定，只需算 $\Rsq(Y)$。$h\in\needed$ 时，$Y=1$ 只在 $\needed$ 里各块都对时才可能发生，所以 $\E[t_h\mid Y=1]=1$。又 $\Prob(t_h=1,Y=0)=p_h-J$，所以
+\[
+\E[t_h\mid Y=0]=\frac{p_h-J}{1-J},\qquad
+\E[t_h\mid Y=1]-\E[t_h\mid Y=0]=\frac{1-p_h}{1-J}.
+\]
+$\E[t_h\mid Y]$ 是 $Y$ 的一次函数，斜率是上面的差，所以
+\[
+\Var\bigl(\E[t_h\mid Y]\bigr)=\Bigl(\frac{1-p_h}{1-J}\Bigr)^{2}J(1-J)=\frac{J\,(1-p_h)^2}{1-J}.
+\]
+除以 $\Var(t_h)=p_h(1-p_h)$，得到式~\eqref{eq:ceil:main} 右端。
+
+(ii) 由式~\eqref{eq:object:needed}，给定全部 $t$ 时 $Y$ 的分布只依赖 $(t_j)_{j\in\needed}$。$t_h$ 与这些 $t_j$ 独立，所以对任意取值 $u$、$y$，
+\[
+\Prob(t_h=u,\,Y=y)=\Prob(t_h=u)\sum_{t_{\needed}}\Prob(t_{\needed})\,\Prob(Y=y\mid t_{\needed})=\Prob(t_h=u)\,\Prob(Y=y).
+\]
+$t_h$ 与 $Y$ 独立，$\E[t_h\mid f(Y)]=p_h$。
+
+(iii) $\xi$ 与 $(t_h,Y)$ 独立，所以 $\E[t_h\mid Y,\xi]=\E[t_h\mid Y]$。$f(Y,\xi)$ 解释的方差不超过 $(Y,\xi)$ 解释的方差，后者等于 $Y$ 解释的方差。
+\end{proof}
+
+式~\eqref{eq:ceil:main} 和命题~\ref{prop:pg:variance} 里第一份方差的比例是同一个数：两个只取 $0$ 和 $1$ 的变量之间，谁解释谁的方差比例都等于相关系数的平方。
+
+记 $P=\prod_{j\in\needed,\,j\ne h}p_j$ 为别的角色全都做对的概率，则 $J=s\,p_hP$，
+\begin{equation}\label{eq:ceil:plain}
+\frac{\odds(J)}{\odds(p_h)}=\frac{s\,P\,(1-p_h)}{1-J}.
+\end{equation}
+团队结果只有在别人全都做对、最后一步也成功时，才透露这个角色的情况；这件事的概率是 $sP$。各角色成功率同为 $p$、需要 $n$ 个角色时 $J=sp^{n}$，$J$ 小的时候上限约为 $s\,p^{\,n-1}(1-p)$，每多一个角色乘一次 $p$。
+
+(iii) 覆盖组基线和按题的常数。不受这个上限约束的是用到团队结果以外信息的记功：依赖同一次运行里别人输出的基线（差分奖励，第~\ref{ch:difference}~章），以及用到机检结果、黑板内容、标准答案字符串的记功。
+
+对 $2$ 到 $5$ 个角色、各角色成功率不等的 $300$ 组随机参数，枚举值与式~\eqref{eq:ceil:main} 的最大差为 $1.2\times10^{-15}$\chk{S3}。每个角色成功率 $0.50$、$s=0.6$ 时，需要 $2$、$3$、$4$ 个角色的上限是 $0.1765$、$0.0811$、$0.0390$；$4$ 个角色、成功率 $0.75$、$s=0.6$ 时是 $0.0781$，成功率 $0.90$、$s=1.0$ 时是 $0.2120$。
+
+\begin{remark}
+各道题的成功率不同时，定理按题使用：$p_j$、$s$、$J$ 取这道题自己的值，同一道题的其他 rollout 属于 (iii) 里的 $\xi$。把很多题混在一起看时，其他 rollout 的结果会透露这道题难不难，但梯度需要的是这条输出比这道题的平均水平好还是差。
+\end{remark}
+
+\section{现在的结构：一个角色有信息，其余没有}
+
+\begin{corollary}\label{cor:ceiling-onefactor}
+设 $\needed=\{H\}$。则团队结果关于最后一跳是否上板的信息量是
+\begin{equation}\label{eq:ceil:onefactor}
+\Rsq=\frac{\odds(s\,p_H)}{\odds(p_H)}=\frac{s\,(1-p_H)}{1-s\,p_H},
+\end{equation}
+关于其他任何角色的信息量是零。
+\end{corollary}
+
+\begin{proof}
+$J=s\,p_H$，代入定理~\ref{thm:ceiling}(i)；其他角色不在 $\needed$ 里，用 (ii)。
+\end{proof}
+
+\begin{datacheck}
+按 $K=16$ 的测量值（事实~\ref{fact:onefactor}），式~\eqref{eq:ceil:onefactor} 给出 $0.501$（\qwen，$p_H=0.36$，$s=0.61$）和 $0.474$（\gemma，$p_H=0.40$，$s=0.60$）\chk{S1}。这两个数把 $50$ 道题当作同一个分布，含有题目难易的部分；每题只有一次运行，逐题的 $p_{H,x}$ 和 $s_x$ 定不出来。
+
+事实~\ref{fact:credits} 里团队结果的解释方差比例低得多，量的是另一个东西：每一条 reader 输出有没有带来需要的事实。一次运行的三十多条输出共用同一个 $Y$；$1808$ 条（\qwen）和 $1920$ 条（\gemma）输出里带来需要事实的只有 $51$ 条和 $50$ 条，其中 $33$ 条和 $29$ 条属于前面各跳，按推论信息量为零。
+\end{datacheck}
+
+\section{用样本量读第一个上限}
+
+把角色 $h$ 的策略压成一个参数：$p_h=1/(1+e^{-\vartheta_h})$，一次决策的得分函数是 $t_h-p_h$。只用团队结果、基线取 $J$ 的梯度估计是
+\[
+g_h=(Y-J)\,(t_h-p_h).
+\]
+
+\begin{proposition}\label{prop:ceil:episodes}
+设 $h\in\needed$。则 $\E[g_h]=J(1-p_h)=\partial J/\partial\vartheta_h$，并且
+\begin{equation}\label{eq:ceil:episodes}
+\frac{\Var(g_h)}{\E[g_h]^2}=\frac1J-\frac{3-4p_h}{1-p_h} .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+$(Y,t_h)$ 只有三种取值。$Y=1$（这时必有 $t_h=1$）的概率是 $J$，$g_h=(1-J)(1-p_h)$。$Y=0$ 且 $t_h=1$ 的概率是 $p_h-J$，$g_h=-J(1-p_h)$。$t_h=0$（这时必有 $Y=0$）的概率是 $1-p_h$，$g_h=Jp_h$。于是
+\[
+\E[g_h]=J(1-p_h)\bigl[(1-J)-(p_h-J)+p_h\bigr]=J(1-p_h),
+\]
+\[
+\E[g_h^2]=J(1-J)^2(1-p_h)^2+(p_h-J)\,J^2(1-p_h)^2+(1-p_h)\,J^2p_h^2 .
+\]
+第二式除以 $\E[g_h]^2=J^2(1-p_h)^2$ 再减 $1$，得到 $\frac{(1-J)^2}{J}+p_h-J+\frac{p_h^2}{1-p_h}-1$，化简即式~\eqref{eq:ceil:episodes}。另一方面 $\partial J/\partial\vartheta_h=(J/p_h)\cdot p_h(1-p_h)=J(1-p_h)$。
+\end{proof}
+
+式~\eqref{eq:ceil:episodes} 的左端是“估计的均值超过它自己的噪声”需要的运行次数。$J$ 小的时候它约等于 $1/J$。
+
+\section{第二个上限：题内方差}
+
+记一道题自己的答对概率为 $J_x=\Prob(Y=1\mid x)$，$\E[J_x]=J$。定义
+\begin{equation}\label{eq:ceil:icc}
+\icc=\frac{\Var(J_x)}{J(1-J)} .
+\end{equation}
+
+\begin{theorem}[题内方差]\label{thm:within}
+设同一道题的 $G$ 次 rollout 在给定题目时相互独立，$\bar Y$ 是这 $G$ 次结果的平均。
+\begin{enumerate}[label=(\roman*)]
+\item $\icc$ 等于同一道题两次 rollout 的结果之间的相关系数。
+\item $\E\bigl[\Var(Y\mid x)\bigr]=(1-\icc)\,J(1-J)$。
+\item $\E\bigl[(Y^{(g)}-\bar Y)^2\bigr]=\bigl(1-\tfrac1G\bigr)(1-\icc)\,J(1-J)$。
+\item 一组 $G$ 次结果全同的概率是 $\E\bigl[J_x^{G}+(1-J_x)^{G}\bigr]$，它不小于 $J^{G}+(1-J)^{G}$。结果全同的组里，组基线给每条输出的功劳都是零。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) 给定 $x$ 时两次结果独立，$\E[Y^{(1)}Y^{(2)}]=\E[J_x^2]$，所以 $\Cov(Y^{(1)},Y^{(2)})=\Var(J_x)$。两次结果的方差都是 $J(1-J)$。
+
+(ii) 全方差公式：$J(1-J)=\E[\Var(Y\mid x)]+\Var(J_x)$。移项并用式~\eqref{eq:ceil:icc}。
+
+(iii) 给定 $x$，$Y^{(g)}-\bar Y=(1-\frac1G)Y^{(g)}-\frac1G\sum_{g'\ne g}Y^{(g')}$，均值为零，各项独立、方差都是 $v=J_x(1-J_x)$，所以
+\[
+\E\bigl[(Y^{(g)}-\bar Y)^2\mid x\bigr]=\Bigl(1-\frac1G\Bigr)^{2}v+\frac{G-1}{G^2}\,v=\frac{G-1}{G}\,v .
+\]
+对 $x$ 取期望并用 (ii)。
+
+(iv) 给定 $x$，$G$ 次全对的概率是 $J_x^{G}$，全错的概率是 $(1-J_x)^{G}$。函数 $u\mapsto u^{G}+(1-u)^{G}$ 的二阶导数 $G(G-1)\bigl(u^{G-2}+(1-u)^{G-2}\bigr)\ge0$，由 Jensen 不等式得到下界。结果全同时每个 $Y^{(g)}-\bar Y$ 都是零。
+\end{proof}
+
+除以组内标准差不改变 (iv)：$G$ 次中有 $k$ 次答对时，标准化以后答对的每条输出功劳是 $\sqrt{(G-k)/k}$，答错的是 $-\sqrt{k/(G-k)}$；结果全同的组是零除以零，按约定记零。增大 $G$ 能减少结果全同的组，但 $J_x$ 等于 $0$ 或 $1$ 的题采样多少次都是全同。
+
+定理对每个角色同样成立：把 $Y$ 换成 $t_h$，$J_x$ 换成 $p_{h,x}$，$\icc$ 换成这个角色的组内相关 $\icc_h$。靠比较同题的几次 rollout 给角色 $h$ 记功，能用的方差是 $1-\icc_h$，按事实~\ref{fact:icc} 是 $0.35$（最后一跳）和 $0.31$（前面各跳）。
+
+\section{题与题的差别有多大：Beta 拟合}
+
+把“一道随机抽到的题上的成功率”当作随机变量，记作 $\lambda$。说团队答对时 $\lambda=J_x$，说角色 $h$ 时 $\lambda=p_{h,x}$。
+
+\begin{proposition}\label{prop:betabin}
+设 $\lambda\sim\BetaD(\alpha,\beta)$，$\icc=\Var(\lambda)/\bigl(\E[\lambda](1-\E[\lambda])\bigr)$。则
+\begin{equation}\label{eq:ceil:beta}
+\begin{aligned}
+\E[\lambda]&=\frac{\alpha}{\alpha+\beta}, &\qquad \icc&=\frac{1}{\alpha+\beta+1},\\
+\E[\lambda^{G}]&=\prod_{i=0}^{G-1}\frac{\alpha+i}{\alpha+\beta+i}, &\qquad
+\E[(1-\lambda)^{G}]&=\prod_{i=0}^{G-1}\frac{\beta+i}{\alpha+\beta+i}.
+\end{aligned}
+\end{equation}
+反过来，由均值 $m=\E[\lambda]$ 和 $\icc$ 定出 $\alpha=m(1/\icc-1)$，$\beta=(1-m)(1/\icc-1)$。
+\end{proposition}
+
+\begin{proof}
+Beta 分布的矩是 $\E[\lambda^{G}]=\dfrac{\Gamma(\alpha+G)\,\Gamma(\alpha+\beta)}{\Gamma(\alpha)\,\Gamma(\alpha+\beta+G)}$，用 $\Gamma(z+1)=z\Gamma(z)$ 展开成式~\eqref{eq:ceil:beta} 的连乘。$1-\lambda$ 服从 $\BetaD(\beta,\alpha)$，同理。$\Var(\lambda)=\dfrac{\alpha\beta}{(\alpha+\beta)^2(\alpha+\beta+1)}$，$m(1-m)=\dfrac{\alpha\beta}{(\alpha+\beta)^2}$，相除得 $\icc$。由 $\alpha+\beta=1/\icc-1$ 和 $\alpha=m(\alpha+\beta)$ 解出 $\alpha$、$\beta$。
+\end{proof}
+
+\begin{datacheck}
+训练题的 rollout 上 $J=0.242$，每组四次结果的组内方差（除以 $4$ 的那种）平均是 $0.0645$\meas{A13}。按定理~\ref{thm:within}(iii)，$0.0645=\frac34(1-\icc)\times0.242\times0.758$，解出 $\icc=0.53$；测量输出 A13 里印的 $0.35$ 是没有乘 $4/3$ 的比值 $0.0645/0.1835$。由命题~\ref{prop:betabin}，$J_x\sim\BetaD(0.214,\,0.669)$\chk{S2}，两个参数都小于 $1$，多数题的成功率靠近 $0$ 或靠近 $1$。用这个拟合去算四次一组的三种情形：
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & 四次全错 & 有对有错 & 四次全对 \\
+\midrule
+Beta 拟合 & 0.588 & 0.313 & 0.099 \\
+实测（32 组） & 0.594 & 0.312 & 0.094 \\
+\bottomrule
+\end{tabular}
+\end{center}
+结果全同的组，拟合值 $0.687$，实测 $22/32=0.688$。拟合用掉两个矩，三格只剩一个自由度，用的又是同一批数据，这不是独立的检验。
+\end{datacheck}
+
+所以保存的那次更新里，组基线下功劳不为零的输出只来自 $32$ 道题中结果有对有错的 $10$ 道。
+
+\begin{prediction}
+\begin{itemize}
+\item 题内的信息量：设 $s$ 在各题上相同，最后一跳上板的组内相关为 $\icc_H$。由 $\Cov(t_H,Y\mid x)=s\,p_{H,x}(1-p_{H,x})$、$\Var(Y\mid x)=s\,p_{H,x}(1-s\,p_{H,x})$ 和定理~\ref{thm:within}(ii)，按题中心化以后 $t_H$ 与 $Y$ 的平方相关是
+\[
+\frac{\bigl(\E[\Cov(t_H,Y\mid x)]\bigr)^{2}}{\E[\Var(t_H\mid x)]\;\E[\Var(Y\mid x)]}
+=\frac{s\,(1-\icc_H)(1-p_H)}{1-s\bigl(p_H+\icc_H(1-p_H)\bigr)} ,
+\]
+代入 $p_H=0.36$、$s=0.61$、$\icc_H=0.65$ 得 $0.26$（手算，输入来自两批不同的题）。
+\item 同一个 Beta 拟合下，有对有错的组在 $G=2$、$8$、$16$ 时占 $0.172$、$0.427$、$0.518$\chk{S2}。
+\item 各题成功率相同（$\icc=0$）时，四次全同的概率是定理~\ref{thm:within}(iv) 的下界 $J^{4}+(1-J)^{4}$，按 $J=0.242$ 手算是 $0.334$，实测是 $0.688$。
+\end{itemize}
+\end{prediction}

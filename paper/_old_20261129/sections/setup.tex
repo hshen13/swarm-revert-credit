@@ -1,0 +1,31 @@
+% Section 4: experimental setup. Every design choice here is registered in amendment 11 before its runs.
+\paragraph{Task and data.} Multi-hop question answering on MuSiQue~\citep{arx210800573}: the paragraphs of a question,
+including distractors, are dealt into $K$ shares. Splits are fixed by seed before any run: a training pool of
+\TrainPool{} questions, \DevSize{} development and \TestSize{} test questions. Development questions 51 to 100 are used
+for all checks during training; test questions are touched once, for the final table.
+
+\paragraph{Base models.} Qwen3.5-9B and Gemma-4-12B are trained. Gemma-4-26B-A4B, Qwen3.8-27B and Gemma-4-31B are
+evaluated without training, to show how the structure behaves across sizes. Every model runs on one A800 with 80 GB in
+vLLM~\citep{arx230906180} with prefix caching.
+
+\paragraph{Reference rows.} One agent that reads all the evidence, at three operating points: no thinking, the default
+prompt, and long thinking.
+
+\paragraph{Training arms.} All arms train one LoRA shared by all readers, with the same optimiser, the same 64 rollouts
+per update and the same number of updates; the answerer is frozen.
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{Team outcome}, group mean baseline, four rollouts per task~\citep{arx250804652,arx250320783}.
+\item \textbf{Success-normalised} outcome, credit $G\,Y/k$ for $k$ successes among $G$ rollouts~\citep{arx260202710}.
+\item \textbf{Machine check} as a per-output reward.
+\item \textbf{Filtered imitation} of the rollouts that answered correctly~\citep{arx220314465}.
+\item \textbf{One agent} trained with the team outcome and a group baseline.
+\item \textbf{\ours{}}, Algorithm~\ref{alg:update}, one rollout per task.
+\end{itemize}
+Group-normalised outcome credit~\citep{arx240203300} and agent-wise normalisation~\citep{arx260208847} give the same
+expected update as the group mean baseline up to one scalar per task (Appendix~\ref{app:proofs}), so they are not
+separate arms.
+
+\paragraph{Metrics.} Exact match on the final answer. Seconds per task with one task on the engine, mean and median,
+against the one-agent rows. For the swarm: the chance that the last-hop card reaches the board, the answerer's
+accuracy given it, the share of guided writes that are right, waves per task and tokens written. Training cost in
+GPU-seconds. Intervals are task bootstraps.

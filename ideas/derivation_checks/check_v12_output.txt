@@ -1,0 +1,88 @@
+S21  time under concurrency: wave time = W*max(len) + w*sum(len); credit for the time of the current wave
+   K=2: largest error of the four estimators' means 3.6e-15; variance: team without baseline 3144.1, team with constant baseline 329.9, difference 406.6, difference with constant baseline 289.3 (team / difference, both with constant baselines: 1.14); cos(grad E[sum], grad E[T]) 0.982
+   [pass] K=2: team time and difference credit (with or without a constant baseline) all give the exact gradient of E[T]
+   [pass] K=2: grad E[T] = W grad E[max] + w grad E[sum]
+   [pass] K=2: E[max] = sum_t (1 - F(t-1)^K)
+   K=4: largest error of the four estimators' means 3.3e-14; variance: team without baseline 9698.4, team with constant baseline 412.9, difference 178.0, difference with constant baseline 148.5 (team / difference, both with constant baselines: 2.78); cos(grad E[sum], grad E[T]) 0.902
+   [pass] K=4: team time and difference credit (with or without a constant baseline) all give the exact gradient of E[T]
+   [pass] K=4: grad E[T] = W grad E[max] + w grad E[sum]
+   [pass] K=4: E[max] = sum_t (1 - F(t-1)^K)
+   K=6: largest error of the four estimators' means 6.9e-13; variance: team without baseline 18877.3, team with constant baseline 428.1, difference 110.9, difference with constant baseline 82.1 (team / difference, both with constant baselines: 5.22); cos(grad E[sum], grad E[T]) 0.864
+   [pass] K=6: team time and difference credit (with or without a constant baseline) all give the exact gradient of E[T]
+   [pass] K=6: grad E[T] = W grad E[max] + w grad E[sum]
+   [pass] K=6: E[max] = sum_t (1 - F(t-1)^K)
+   marginal wall time of one more token under the fit: 0.882 ms while another output is still running, 11.79 ms after all others ended (ratio 13.4)
+   toy only: lengths 1..5 from one softmax; the cosine says how close a per-token penalty is to the time gradient in this toy, nothing about a language model
+S22  rollouts per task under a budget: two-stage sampling with a shared-prefix cost
+   [pass] A=1.0, V=5.4, c0/c1=0.74: optimum without a group baseline sqrt(V c0/(A c1)) = 1.999 (grid 1.999)
+   [pass]       approximate leave-one-out objective (A + V/(G-1))(c0 + G c1): optimum 1 + sqrt(V(c0+c1)/(A c1)) = 4.065 (grid 4.065)
+   [pass] A=1.0, V=21.6, c0/c1=0.74: optimum without a group baseline sqrt(V c0/(A c1)) = 3.998 (grid 3.998)
+   [pass]       approximate leave-one-out objective (A + V/(G-1))(c0 + G c1): optimum 1 + sqrt(V(c0+c1)/(A c1)) = 7.131 (grid 7.130)
+   [pass] A=1.0, V=100.0, c0/c1=1.78: optimum without a group baseline sqrt(V c0/(A c1)) = 13.342 (grid 13.342)
+   [pass]       approximate leave-one-out objective (A + V/(G-1))(c0 + G c1): optimum 1 + sqrt(V(c0+c1)/(A c1)) = 17.673 (grid 17.674)
+   [pass] A=0.3, V=40.0, c0/c1=4.00: optimum without a group baseline sqrt(V c0/(A c1)) = 23.094 (grid 23.094)
+   [pass]       approximate leave-one-out objective (A + V/(G-1))(c0 + G c1): optimum 1 + sqrt(V(c0+c1)/(A c1)) = 26.820 (grid 26.820)
+   [pass] no shared cost (c0 = 0): the variance-times-budget product only grows with G, so G = 1
+   G=2: leave-one-out estimator, exact variance 0.134096; formula V/G + [p(1-p)E|s|^2 + |grad J|^2]/(G(G-1)) = 0.134096; V/(G-1) = 0.083686
+   [pass] G=2: the leave-one-out estimator is unbiased for grad J
+   [pass] G=2: exact variance of the leave-one-out estimator matches the formula
+   G=3: leave-one-out estimator, exact variance 0.058646; formula V/G + [p(1-p)E|s|^2 + |grad J|^2]/(G(G-1)) = 0.058646; V/(G-1) = 0.041843
+   [pass] G=3: the leave-one-out estimator is unbiased for grad J
+   [pass] G=3: exact variance of the leave-one-out estimator matches the formula
+   G=4: leave-one-out estimator, exact variance 0.036297; formula V/G + [p(1-p)E|s|^2 + |grad J|^2]/(G(G-1)) = 0.036297; V/(G-1) = 0.027895
+   [pass] G=4: the leave-one-out estimator is unbiased for grad J
+   [pass] G=4: exact variance of the leave-one-out estimator matches the formula
+   simulated variance 0.03142; formula (A + V/G)/M = 0.03125
+   [pass] two-stage variance formula matches a seeded simulation within 3%
+   measured cost ratio c0/c1 = 0.74: G* >= 2 without a group baseline needs V/A >= 5.4
+   measured cost ratio c0/c1 = 0.74: G* >= 4 without a group baseline needs V/A >= 21.6
+   measured cost ratio c0/c1 = 0.74: G* >= 8 without a group baseline needs V/A >= 86.5
+S23  replay on a prefix tree gives the same loss and gradient (toy causal network, random weights, no dropout)
+   tokens replayed one sequence at a time 42; nodes of the prefix tree 19; largest difference in loss or directional derivative 1.8e-10
+   [pass] prefix-tree replay equals sequence-by-sequence replay (loss and directional derivatives)
+S24  adapter applied on generated positions only: prompt keys and values do not depend on the adapter (toy)
+   change of prompt keys/values between two adapters: gated 0.0e+00, ordinary adapter 4.17
+   [pass] gated adapter: prompt keys and values are identical for any adapter value
+   [pass] ordinary adapter: prompt keys and values change with the adapter
+   toy only, not a result: cosine between the exact gradient and the gradient with the prompt path cut, 5 random adapters: 0.70, 0.74, 0.60, 0.66, 0.72
+   [pass] cutting the prompt path of an ordinary adapter changes the gradient (it is a different estimator)
+S25  what goes first in the prompt: new nodes a later wave adds to an ideal prefix tree (no cache blocks)
+   [pass] K=16, share 20, new board tokens 6: share-first 144 = K(dB+I) = 144; board-first 374 = dB + K(share+I) = 374
+   [pass]       share-first is cheaper exactly when (K-1) dB < K share: 90 vs 320
+   [pass] K=16, share 20, new board tokens 30: share-first 528 = K(dB+I) = 528; board-first 398 = dB + K(share+I) = 398
+   [pass]       share-first is cheaper exactly when (K-1) dB < K share: 450 vs 320
+   [pass] K=4, share 50, new board tokens 6: share-first 36 = K(dB+I) = 36; board-first 218 = dB + K(share+I) = 218
+   [pass]       share-first is cheaper exactly when (K-1) dB < K share: 18 vs 200
+   [pass] K=32, share 10, new board tokens 12: share-first 480 = K(dB+I) = 480; board-first 428 = dB + K(share+I) = 428
+   [pass]       share-first is cheaper exactly when (K-1) dB < K share: 372 vs 320
+S26  one update on one GPU: arithmetic from the measured constants (not a measurement)
+   padded replay as run                         replay    967 s, sum of the parts   1365 s, updates per GPU-hour 2.6, share of time in replay 0.71, share saved by reusing the batch for one more step 0.29
+   prefix-tree replay                           replay    276 s, sum of the parts    674 s, updates per GPU-hour 5.3, share of time in replay 0.41, share saved by reusing the batch for one more step 0.59
+   prefix tree, backward on completions only    replay    100 s, sum of the parts    498 s, updates per GPU-hour 7.2, share of time in replay 0.20, share saved by reusing the batch for one more step 0.80
+   [pass] as run, the replay is the largest part of an update
+S27  two identities for an output the team did not use (two outputs, the team reads only the first)
+   [pass] outcome credit on the unused output has mean zero and positive variance
+   [pass] the indicator 'right for its role' on the unused output has mean equal to the gradient of that output's success rate
+S28  expected update of the outcome-based rules on one task, by enumeration over G rollouts of a 3-action policy
+   [pass] G=2, p=0.281: all five rules give w(p) * grad J with the closed-form w (largest error 5.6e-17)
+   [pass] G=3, p=0.281: all five rules give w(p) * grad J with the closed-form w (largest error 1.7e-16)
+   [pass] G=4, p=0.281: all five rules give w(p) * grad J with the closed-form w (largest error 5.0e-16)
+   [pass] G=5, p=0.281: all five rules give w(p) * grad J with the closed-form w (largest error 9.4e-16)
+   closed-form weights w(p):
+   p      G   mean baseline   std-normalised   1/sqrt(p(1-p))   success-normalised   1/p
+   0.05    4   0.7500          1.7100           4.5883           3.7099               20.0
+   0.05    8   0.8750          2.4731           4.5883           6.7316               20.0
+   0.05   64   0.9844          4.3364           4.5883           19.2495               20.0
+   0.2     4   0.7500          1.6578           2.5000           2.9520               5.0
+   0.2     8   0.8750          2.1067           2.5000           4.1611               5.0
+   0.2    64   0.9844          2.4686           2.5000           5.0000               5.0
+   0.5     4   0.7500          1.6160           2.0000           1.8750               2.0
+   0.5     8   0.8750          1.8557           2.0000           1.9922               2.0
+   0.5    64   0.9844          1.9842           2.0000           2.0000               2.0
+   [pass] std-normalised weight tends to 1/sqrt(p(1-p)) for large groups
+   G=2 : groups with all outcomes equal (fitted Beta(0.214, 0.669) of S2) 0.828
+   G=4 : groups with all outcomes equal (fitted Beta(0.214, 0.669) of S2) 0.687
+   G=8 : groups with all outcomes equal (fitted Beta(0.214, 0.669) of S2) 0.573
+   G=16: groups with all outcomes equal (fitted Beta(0.214, 0.669) of S2) 0.481
+
+45 of 45 checks passed

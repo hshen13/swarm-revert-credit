@@ -1,0 +1,3 @@
+Completed all four Amendment 21 fit cells and recorded the [sealed prediction file](/workspace/arr_swarm/results/a21/PREDICTIONS_A21B.json) hash before testing. The ten held-out cells are running in a detached GPU job. Measurement C follows.
+
+Prediction B5 failed. The DrMAS-r1 P1 change reversed sign between one and eight steps, giving a ratio of −1.341 against the predicted range of 3–8. Updated the [training report](/workspace/arr_swarm/TRAIN_A13_REPORT.md), verified the fit and seal hashes, and passed five CPU tests. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.

@@ -1,0 +1,175 @@
+\chapter{更新规则}\label{ch:update}
+
+\begin{essence}
+每条输出的权重是它在自己角色上做对的概率，在角色内归一，对加权的对数似然走有界的一步。一阶上它是 $L=\sum_h\log p_h$ 的策略梯度，功劳是 $(c_i-\hat p_h)/\hat p_h$；多走几步是 EM 的 M 步。$L$ 上升不保证 $J$ 上升。
+\end{essence}
+
+\section{完整的一步更新}
+
+记号：$i$ 是一条输出，$o_i$ 是它的观测，$a_i$ 是它的文本，$c_i\in[0,1]$ 是“它在自己角色上做对了”的概率。$S_h$ 是归到角色 $h$ 的、由策略采样得到的输出，共 $N_h$ 条；$\tilde S_h$ 是为角色 $h$ 构造出的输出，共 $m_h$ 条；$I_h=S_h\cup\tilde S_h$。$n_h=\sum_{i\in S_h}c_i$，$c_i$ 取 $0$ 或 $1$ 时是采样输出里做对的条数。损失记作 $\mathcal L$，目标是 $L=\sum_h\log p_h$。
+
+\begin{algobox}{一步更新}\label{alg:update}
+输入：一批题，每题 $G$ 次 rollout；当前参数 $\theta$；评论家 $c(\cdot)$。
+\begin{enumerate}
+\item 采样。对每道题跑 $G$ 次 swarm。每个 reader 每一波都写，手里有什么键就用什么键：题目里的实体，黑板上已有卡片的值。一部分运行从注入的黑板开始（命题~\ref{prop:inject}）。
+\item 认角色。只用不含这个 reader 自己输出的证据。证据份里含 $\gold$ 的 reader 属于最后一个角色。带键的卡片格式下，证据份里含某张已验证卡片（由别的 reader 写出）的键的 reader，属于那张卡片前面的那个角色。其余 reader 归入“未定”。一个 reader 在一道题上的全部输出属于同一类。
+\item 取证。对已认出角色的 reader 的输出：
+ \begin{enumerate}
+ \item 构造。所属角色在这道题上可以构造（定义~\ref{def:invertible}）：把构造出的输出 $\tilde a_h$ 加入 $\tilde S_h$，$c=1$。每道题、每个 reader、每种用于训练的观测（空黑板或注入的黑板）各一条，不随 rollout 重复。这个 reader 采样得到的输出仍按 (b)(c) 取 $c_i$。
+ \item 倒推验证，在这道题 $G$ 次 rollout 合并的黑板上做。答案片段与 $\gold$ 匹配的卡片：$c_i=1$。最后一个角色的其余输出：$c_i=0$。靠链接接上的卡片：$c_i=\Prob(t_i=1\mid\text{验证状态},\phi_i)$（命题~\ref{prop:fused}）。“验证为错”要等带键的卡片格式。
+ \item 其余：$c_i=c(\phi_i)$，由评论家给出（定理~\ref{thm:critic}）。评论家没有用含“验证为错”的样本校准过之前，这些输出不进第 5 步。
+ \end{enumerate}
+ “未定”一类的输出不进第 5 步；其中已验证的用于第 7 步，证据份不含任何链上字符串的用于第 8 步。
+\item 权重。在角色 $h$ 内归一：
+ \[
+ u_i=\frac{c_i}{\sum_{j\in I_h}c_j},\qquad \hat p_h=\frac{n_h}{N_h},\qquad \kappa_h=\frac{n_h}{n_h+\sum_{j\in\tilde S_h}c_j}.
+ \]
+ $\sum_{j\in I_h}c_j=0$ 时，该角色本批跳过。
+\item 损失。
+ \[
+ \mathcal L(\theta')=-\sum_{h}\Big[\sum_{i\in I_h}u_i\log\pi_{\theta'}(a_i\mid o_i)\;-\;\frac{\kappa_h}{N_h}\sum_{i\in S_h}\log\pi_{\theta'}(a_i\mid o_i)\Big].
+ \]
+ 第一个和式是做对的输出的加权对数似然。第二个和式是角色基线，只对采样输出求和；$c_i=0$ 的输出只出现在这里，系数为负。
+\item 有界的一步。沿 $-\nabla\mathcal L$ 走一步或几步，步长用裁剪或 KL 上界限制。基线项只在第一步保留，并且只对 $\hat p_h<2\hat b^{\star}_h$ 的角色保留（引理~\ref{lem:update:baseline}）。
+\item 校准评论家。用这一批里已验证的输出重新拟合 $c(\phi)$（命题~\ref{prop:calib}）。
+\item 弃权目标与注入。整条链验证完的题里，证据份不含任何链上字符串的 reader 得到目标 \texttt{NONE}，以单独的一类加入第 5 步；下一批里按命题~\ref{prop:inject} 让一部分运行从放有已验证前序卡片的黑板开始。
+\end{enumerate}
+\end{algobox}
+
+单卡上对这一步有三处补充：样本集可以包含被丢弃的波里的输出（命题~\ref{prop:discard}），损失可以加时间项（命题~\ref{prop:timecredit}），回放用前缀树（定理~\ref{thm:tree}）。
+
+\paragraph{角色怎么认。}按“写出过已验证卡片”来认，$S_h$ 里就只剩成功过的 reader：$\hat p_h$ 偏高，从来没写对的持有者的失败也进不了基线。按证据份来认，成员资格在采样之前就定了。认出来的成员会多于真正的持有者（事实~\ref{fact:construct}、事实~\ref{fact:keys}）；多出来的成员 $c_i=0$，不改变 $u_i$，只压低 $\hat p_h$ 并进入基线项。现在的卡片没有键字段，能认出来的只有最后一个角色。
+
+几个角色不能合成一类归一。把角色 $h_1,\dots,h_m$ 合成一类，估计的是 $\sum_{k}\nabla_\theta p_{h_k}/\sum_k p_{h_k}$，而式~\eqref{eq:essence} 需要的是 $\sum_k\nabla_\theta p_{h_k}/p_{h_k}$：每个角色的权重从 $1/p_{h_k}$ 变成 $1/\sum_kp_{h_k}$，较弱的角色被低估。“未定”一类里混着没有角色的 reader 和认不出角色的持有者，所以它不进加权似然。
+
+\section{一阶上是 $L$ 的策略梯度}
+
+\begin{proposition}[一阶等价]\label{prop:firstorder}
+设 $\hat p_h>0$。损失里角色 $h$ 的采样部分是
+\[
+\mathcal L_h(\theta')=-\sum_{i\in S_h}u_i\log\pi_{\theta'}(a_i\mid o_i)+\frac{\kappa_h}{N_h}\sum_{i\in S_h}\log\pi_{\theta'}(a_i\mid o_i),\qquad u_i=\frac{\kappa_h\,c_i}{N_h\,\hat p_h}.
+\]
+\begin{enumerate}
+\item 在当前参数处，
+\begin{equation}\label{eq:c13:pg}
+-\nabla_{\theta'}\mathcal L_h\big|_{\theta'=\theta}=\frac{\kappa_h}{N_h}\sum_{i\in S_h}\frac{c_i-\hat p_h}{\hat p_h}\,\score(a_i\mid o_i).
+\end{equation}
+右端是以 $(c_i-\hat p_h)/\hat p_h$ 为功劳的策略梯度估计，乘上 $\kappa_h$。没有构造出的输出时 $\kappa_h=1$。
+\item 设 $c_i=t_i$，$S_h$ 的成员资格不依赖输出的内容，并且 $S_h$ 里观测的分布不随 $\theta$ 变。则 $N_h\to\infty$ 时，式~\eqref{eq:c13:pg} 右端除以 $\kappa_h$ 收敛到 $\nabla_\theta p_h/p_h=\nabla_\theta\log p_h$。对 $h\in\needed$ 求和得到 $\nabla_\theta L$，$L$ 见式~\eqref{eq:logj:L}；它何时等于 $\nabla_\theta\log J$ 见命题~\ref{prop:logj:tasks}。
+\item 设 $c_i=t_i$，$S_h$ 里的输出独立同分布。在 $n_h\ge1$ 的条件下，第一个和式的梯度是 $\nabla_\theta\log p_h$ 的无偏估计。以 $\hat p_h>0$ 为条件，式~\eqref{eq:c13:pg} 右端除以 $\kappa_h$ 的偏差是
+\[
+-\frac{(1-p_h)^{N_h-1}}{1-(1-p_h)^{N_h}}\,\nabla_\theta p_h ,
+\]
+全部来自基线项，随 $N_h$ 指数衰减。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+结论 1：$\nabla_{\theta'}\log\pi_{\theta'}(a_i\mid o_i)$ 在 $\theta'=\theta$ 处是 $\score(a_i\mid o_i)$，每条输出的系数是 $\kappa_hc_i/(N_h\hat p_h)-\kappa_h/N_h$。
+
+结论 2：记 $X_i=t_i\,\score(a_i\mid o_i)$。观测的分布不随 $\theta$ 变时 $\nabla_\theta p_h=\E[X_i]$；成员资格不依赖输出内容时 $S_h$ 里的输出是从 $\pol$ 取的样本。式~\eqref{eq:c13:pg} 右端除以 $\kappa_h$ 等于 $\frac{1}{\hat p_h}\cdot\frac1{N_h}\sum X_i-\frac1{N_h}\sum\score(a_i\mid o_i)$，由大数定律三个平均分别收敛到 $p_h$、$\nabla_\theta p_h$ 和 $\E[\score]=0$。
+
+结论 3：第一个和式的梯度是做对的 $n_h$ 条输出的得分的平均。给定 $n_h\ge1$，它们是 $\pol(\cdot\mid t=1)$ 的独立样本，得分的期望是 $\E[\score\mid t=1]=\nabla_\theta p_h/p_h$（式~\eqref{eq:logj:score}）。基线项 $\bar\sigma=\frac1{N_h}\sum_{i\in S_h}\score(a_i\mid o_i)$ 的无条件期望为零；$n_h=0$ 的概率是 $(1-p_h)^{N_h}$，这时得分的期望是 $\E[\score\mid t=0]=-\nabla_\theta p_h/(1-p_h)$。由全期望公式，
+\[
+\E[\bar\sigma\mid n_h\ge1]=\frac{0-(1-p_h)^{N_h}\cdot\bigl(-\nabla_\theta p_h/(1-p_h)\bigr)}{1-(1-p_h)^{N_h}}=\frac{(1-p_h)^{N_h-1}}{1-(1-p_h)^{N_h}}\,\nabla_\theta p_h .
+\]
+估计量是第一项减 $\bar\sigma$，偏差是上式的相反数。精确枚举与这条闭式的差距不超过 $5.4\times10^{-14}$，加权的那一项单独的偏差为零 \chk{S19}。
+\end{proof}
+
+第 2 条的观测分布条件在第一波和注入的黑板上成立；后面各波的黑板是 $\pol$ 写出来的，式~\eqref{eq:c13:pg} 丢掉了黑板分布对 $\theta$ 的依赖。第 3 条的独立同分布在一题多次 rollout 时不成立（事实~\ref{fact:icc}），这时第一个和式是按题成簇的比值估计，偏差的阶是题数的倒数；$c_i$ 取 $(0,1)$ 内的值时偏差是 $1/N_h$ 阶。
+
+\begin{example}[$L$ 上升而 $J$ 下降]\label{ex:update:lvsj}
+两道题各占一半，两个角色，$s=1$，每个角色的正确输出只有一种。两道题上两个角色的成功率从 $(0.9,0.9)$、$(0.1,0.1)$ 变为 $(0.8,0.8)$、$(0.3,0.3)$。$p_h$ 从 $0.5$ 变为 $0.55$，$L$ 从 $2\log0.5=-1.386$ 升到 $2\log0.55=-1.196$。定理~\ref{thm:em} 的下界项 $\Phi_h=-0.1060+0.1099=+0.0039$，也上升。$J$ 从 $(0.81+0.01)/2=0.410$ 降到 $(0.64+0.09)/2=0.365$ \chk{S18}。沿这次移动的方向，$L$ 的一阶变化是 $+0.200$，$\log J$ 的是 $-0.171$。命题~\ref{prop:logj:tasks} 第 (iii) 条的条件成立，$L$ 仍然是 $\log J$ 的下界；下界升了，$\log J$ 降了，因为 $L$ 把难题上的进步看得和易题上的退步一样重，而 $J$ 几乎全部来自易题。
+\end{example}
+
+要保证 $J$ 就得按 $J_x/J$ 给题目加权（第~\ref{ch:logj}~章）；每道题只有几次高度相关的 rollout 时 $J_x$ 估不准，本稿不做这一步。
+
+\paragraph{一阶以外。}固定这批样本多走几步是 M 步（第~\ref{ch:em}~章）。第二个和式不在定理~\ref{thm:em} 的下界里：离开 $\theta$ 之后它压低所有采样输出的似然。
+
+\paragraph{为什么步子要有界。}固定一道题，记 $\psi=\pol(\cdot\mid o,\Zset_h)$。对任意 $\theta'$，
+\[
+\log p_{h,x}(\theta')-\log p_{h,x}(\theta)=\E_\psi\!\left[\log\frac{\pi_{\theta'}(a\mid o)}{\pol(a\mid o)}\right]+\KL\big(\psi\,\big\|\,\pi_{\theta'}(\cdot\mid o,\Zset_h)\big),
+\]
+右端第一项是 M 步抬高的量（命题~\ref{prop:construct} 第 1 条），第二项非负。这个保证针对 $\psi$ 下的精确期望；实际用的是 $n_h$ 条正样本上的平均，步子走远了就是把这几条样本背下来。$n_h$ 越小，界应当越紧。
+
+\paragraph{构造出的输出。}它们不是从策略采样的，依据是命题~\ref{prop:construct} 和它后面的备注。它们与采样输出在同一个角色里一起归一，基线因此要乘 $\kappa_h$。不乘时，一条采样做对的输出的系数是 $1/(n_h+m_h)-1/N_h$，在 $m_h>N_h-n_h$ 时为负。乘上之后采样部分恰好是式~\eqref{eq:c13:pg}，做对的输出的系数总是正的。
+
+推导没有定下的量是：学习率，每批走几步，裁剪范围或 KL 上界，批次的构成，弃权一类的权重。
+
+\section{共用一套权重时各角色占多少}
+
+各角色的损失怎么相加，决定每个角色占多少。只看做对的输出：角色 $h$ 有 $n_h$ 条，平均 $\bar\ell_h$ 个 token，$T=\sum_hn_h\bar\ell_h$，$n=\sum_hn_h$。
+
+\begin{center}
+\begin{tabular}{p{0.40\textwidth}p{0.24\textwidth}p{0.24\textwidth}}
+\toprule
+加法 & 一条做对的输出的系数 & 角色 $h$ 的系数合计 \\
+\midrule
+全体 token 取平均 & $1/T$ & $n_h/T$ \\
+先在输出内对 token 平均，再对输出平均 & $1/(n\,\ell_i)$ & 约 $n_h/(n\,\bar\ell_h)$ \\
+角色内归一（第 4 步） & $1/n_h$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+推导要求各角色的合计相等。前两种的单条系数与角色无关，不向弱角色倾斜。按损失里 token 项的个数算，第一种加法下角色 $h$ 占 $n_h\bar\ell_h/T$，输出长的角色占得多。\gemma{} $K=16$ 第一波，按条数 \texttt{NONE} 占 $620/734=84\%$，按 token 数卡片占 $4560/5800=79\%$ \meas{A9}。
+
+\section{做错的输出贡献什么}
+
+式~\eqref{eq:c13:pg} 里，$c_i=0$ 的输出功劳是 $-1$，来自基线。
+
+\begin{lemma}[基线的取值]\label{lem:update:baseline}
+对估计量 $g_b=(t-b)\,\score$，使 $\E\|g_b\|^2$ 最小的常数是 $b^{\star}=\E[t\,\|\score\|^2]/\E[\|\score\|^2]$，并且 $\E\|g_b\|^2-\E\|g_{b^\star}\|^2=(b-b^{\star})^2\,\E\|\score\|^2$。取 $b=p_h$ 比 $b=0$ 方差小，当且仅当 $p_h<2b^{\star}$。两个特例：
+\begin{enumerate}
+\item 一个角色只有“对、错”两种输出，参数是对的那一种的 logit：$b^{\star}=1-p_h$，条件是 $p_h<2/3$。
+\item 输出层是 softmax，一条正确输出的概率为 $p_h$，另有 $M$ 条错误输出各占 $(1-p_h)/M$：
+\[
+b^{\star}=\frac{p_h\,(1-2p_h+\Sigma)}{1-\Sigma},\qquad \Sigma=p_h^2+\frac{(1-p_h)^2}{M}.
+\]
+$M=1$ 时回到第 1 条；$M=3$ 时条件是 $p_h<1/2$；$M\to\infty$ 时 $b^{\star}\to p_h(1-p_h)/(1+p_h)$，条件是 $p_h<1/3$。数值上门槛依次是 $0.667$、$0.500$、$0.394$（$M=10$）、$0.346$（$M=50$）、$0.334$（$M=1000$）\chk{S20}。
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+$\E[g_b]$ 不依赖 $b$（$\E[\score]=0$），所以只需最小化 $\E\|g_b\|^2=\E[(t-b)^2\|\score\|^2]$。它是 $b$ 的二次函数，求导得 $b^{\star}$，配方得两者之差。$b=p_h$ 优于 $b=0$ 当且仅当 $|p_h-b^{\star}|<|b^{\star}|$，由 $b^{\star}\ge0$ 即 $0<p_h<2b^{\star}$。
+
+第 1 条：$\score=t-p_h$，$\E[t\|\score\|^2]=p_h(1-p_h)^2$，$\E\|\score\|^2=p_h(1-p_h)$，$b^{\star}=1-p_h$。
+
+第 2 条：softmax 下输出 $a$ 的得分是 $e_a-\pi$（$e_a$ 是第 $a$ 个单位向量，$\pi$ 是各输出的概率向量），$\|e_a-\pi\|^2=1-2\pi_a+\Sigma$，$\Sigma=\sum_b\pi_b^2$。所以 $\E[t\|\score\|^2]=p_h(1-2p_h+\Sigma)$，$\E\|\score\|^2=\sum_a\pi_a(1-2\pi_a+\Sigma)=1-\Sigma$。$M=1$ 时代入得 $b^{\star}=1-p_h$。$M=3$、$p_h=1/2$ 时 $\Sigma=1/3$，$b^{\star}=1/4$，$2b^{\star}=p_h$，是临界点。$M\to\infty$ 时 $\Sigma\to p_h^2$，$b^{\star}\to p_h(1-p_h)/(1+p_h)$，$p_h<2b^{\star}$ 化为 $p_h<1/3$。
+\end{proof}
+
+基线项在角色还弱的时候有用，过了门槛就去掉（第 6 步）。门槛里的 $\hat b^{\star}_h=\sum_{i\in S_h}t_i\|\sigma_i\|^2/\sum_{i\in S_h}\|\sigma_i\|^2$，$\sigma_i=\score(a_i\mid o_i)$。
+
+\begin{lemma}[负项只能排除，不能指向]\label{lem:update:negative}
+设一个观测下的输出分布是 logit 的 softmax。把一条错误输出 $a^{-}$ 的 logit 降低 $\delta>0$，其余 logit 不动，则
+\[
+p_h'=\frac{p_h}{1-\pi(a^{-})(1-e^{-\delta})}\;\le\;\frac{p_h}{1-\pi(a^{-})},
+\]
+并且任意两条其他输出的概率之比不变。把一条正确输出 $a^{+}$ 的 logit 升高 $\delta$，它与其他每一条输出的概率之比都乘上 $e^{\delta}$。
+\end{lemma}
+
+\begin{proof}
+降低之后各输出的未归一权重是：$a^{-}$ 为 $\pi(a^{-})e^{-\delta}$，其余不变，总和为 $1-\pi(a^{-})(1-e^{-\delta})$。$a^{-}\notin\Zset_h$，所以 $\Zset_h$ 的质量从 $p_h$ 变为 $p_h$ 除以这个总和；$\delta\to\infty$ 时总和趋于 $1-\pi(a^{-})$。其余输出的权重都没变。升高 $a^{+}$ 的 logit 只把它自己的权重乘上 $e^{\delta}$。
+\end{proof}
+
+输出空间很大时，腾出来的概率绝大部分分给别的错误输出。所以负项不能把一个做不出来的角色变成做得出来的，正样本只能来自第~\ref{ch:construct}~章的构造和第~\ref{ch:explore}~章的探索。这是输出层 logit 坐标里的结论，不涉及共用参数的泛化。
+
+\paragraph{通过了机检的无关卡片。}本章的更新对它们没有负项：写它们的 reader 落在“未定”一类，不进加权似然，也不进基线。让这一类按 $c(\phi)$ 进加权似然等于拿机检当奖励，无关卡片会被鼓励。压低它们只能靠第 8 步的弃权目标。
+
+\section{在现在的结构里只奖励最后一跳会怎样}
+
+现在的结构里只有最后一个角色属于 $\needed$（事实~\ref{fact:onefactor}），正样本是“答案片段与 $\gold$ 匹配”的卡片，绝大多数是第一波里不看黑板写出来的（事实~\ref{fact:blind}）。盲写的观测 $o$ 里没有前一跳的结果，同一个 $o$ 可以对应不同的正确输出，任何策略在盲写情形下的成功率不超过
+\[
+p_H^{\mathrm{blind}}\;\le\;\E_{o}\Big[\sup_{a}\Prob\big(a\in\Zset_H(x)\mid o\big)\Big],
+\]
+右端是“只凭题目和自己这一段就能确定答案句”的题所占的份额。
+
+超过这个上限需要 reader 在看到前一跳结果的情形下写，这种情形要靠注入造出来（事实~\ref{fact:guided}，命题~\ref{prop:inject}）。构造出的最后一跳目标也应当配在引导情形的观测上：在盲写的观测上拟合它，对只凭一段确定不了答案的题是在教策略猜。
+
+\begin{prediction}
+只奖励最后一跳，一阶效果是 $p_H$ 上升，行为偏向盲答（命题~\ref{prop:firstorder}）。若 $p_H$ 只升到“四次里至少一次上板”的 $0.562$：$s$ 取训练批次上的 $0.242/0.445=0.54$ 时 $J\approx0.31$，取开发题上的 $0.61$ 时 $J\approx0.34$。\qwen{} 单个 agent 默认设置是 $0.46$（事实~\ref{fact:oneagent}）。
+\end{prediction}
+
+\begin{openitem}
+盲写上限的右端没有量过；$0.562$ 是现有策略已经做到的份额。现在的卡片格式下整条链验证不完，第 8 步的弃权目标用不上。
+\end{openitem}

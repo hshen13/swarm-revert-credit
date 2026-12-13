@@ -1,0 +1,1 @@
+The priority reproduction run still holds the GPU. The Amendment 27 Qwen3.8 fit smoke is staged. E5b awaits both fit smokes and registration of its training predictions. [STATE.md](/workspace/arr_swarm/STATE.md) ends with `WAITING_GPU`.
