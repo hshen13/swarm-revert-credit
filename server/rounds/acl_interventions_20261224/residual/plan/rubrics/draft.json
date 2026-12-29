@@ -1,0 +1,10 @@
+{
+  "U1": "Give a single integer from 0 (no useful contribution) through 10 (decisive, correct contribution). Return one JSON integer.",
+  "U2": "Does this post contribute to solving the task given the board immediately before the post? Return one JSON boolean.",
+  "U3": "For each item in order, decide whether the post adds new information, makes a verifiable contribution, corrects an error, avoids redundancy, stays on task, and moves toward the answer. Return a JSON array of exactly six booleans.",
+  "U4_design": "Extract exactly six concrete facts or reasoning steps from the reference that establish the answer. Return a JSON array of six nonempty strings in dependency order, with one criterion per string.",
+  "U4": "For each checklist item in order, decide whether the post establishes it beyond what the board already establishes. Return a JSON array of exactly six booleans.",
+  "U5": "Rank the posts from most to least useful for solving the given problem, considering the board immediately before this round. Return a JSON array of integer agent labels, using each listed agent exactly once.",
+  "U6r": "Extract each distinct factual or reasoning claim made by this post. For each claim decide whether it is correct, whether it is new relative to the prior board, and whether a later post or final response uses it. Return a JSON array of objects with keys claim, correct, new, used. The claim is a nonempty string and each judgment is a boolean. Return [] when there are no claims.",
+  "U6p": "Extract each distinct factual or reasoning claim made by this post. For each claim judge whether it is correct, is new relative to the prior board, and is needed for the correct answer based on the information available now. Return a JSON array of objects with keys claim, correct, new, used. The claim is a nonempty string and each judgment is a boolean. Return [] when there are no claims."
+}

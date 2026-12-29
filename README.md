@@ -2,6 +2,12 @@
 
 Revert Credit: Reinforcement Learning for a Language-Model Swarm on One GPU（ARR 投稿）的私有备份。快照时间 2026-12-13。
 
+## 2026-12-29 实验代码更新
+
+[Do Agent Swarms Know How to Erase the Whiteboard? 的源码、检查命令和复跑依赖](experiments/README.md)
+
+本次同步覆盖 MuSiQue 训练、单模型对照、白板重放、路由任务和正在进行的跨数据集实验。各轮实际运行的程序保留在 `server/rounds/`，本地分析与测试见 `experiments/`。下方目录说明和 `paper/` 中的论文仍对应 12 月 13 日的历史快照。
+
 ## 目录
 
 | 目录 | 内容 | 来源 |

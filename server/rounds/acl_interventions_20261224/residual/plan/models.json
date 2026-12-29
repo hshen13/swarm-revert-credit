@@ -1,0 +1,47 @@
+{
+  "qwen35_9b": {
+    "repo": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "release_date": "2026-03-02",
+    "release_date_source": "https://github.com/QwenLM/Qwen3.8#news",
+    "pin_source": "/workspace/arr_fcg/plan/a34/models.json",
+    "max_num_seqs": 64,
+    "training_attention": "sdpa"
+  },
+  "gemma4_12b": {
+    "repo": "google/gemma-4-12B-it",
+    "revision": "43c9d014b231474fa7212dbb48a762566c2b255d",
+    "release_date": "2026-06-03",
+    "release_date_source": "https://gemma.ai/models/releases/",
+    "pin_source": "/workspace/arr_fcg/plan/a33/models.json",
+    "max_num_seqs": 64,
+    "training_attention": "eager"
+  },
+  "gemma4_26b": {
+    "repo": "google/gemma-4-26B-A4B-it",
+    "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+    "release_date": "2026-03-31",
+    "release_date_source": "https://gemma.ai/models/releases/",
+    "pin_source": "/workspace/arr_fcg/plan/a33/models.json",
+    "max_num_seqs": 32,
+    "training_attention": "eager"
+  },
+  "qwen38": {
+    "repo": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "release_date": "2026-08-14",
+    "release_date_source": "https://github.com/QwenLM/Qwen3.8#news",
+    "pin_source": "/workspace/.hf_home/hub",
+    "max_num_seqs": 32,
+    "training_attention": "sdpa"
+  },
+  "gemma4_31b": {
+    "repo": "google/gemma-4-31B-it",
+    "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "release_date": "2026-03-31",
+    "release_date_source": "https://gemma.ai/models/releases/",
+    "pin_source": "/workspace/arr_fcg/plan/a33/models.json",
+    "max_num_seqs": 32,
+    "training_attention": "eager"
+  }
+}

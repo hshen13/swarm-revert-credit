@@ -1,0 +1,8 @@
+# Preserve original source bytes, including the recorded hashes of launchers.
+experiments/** -text
+server/rounds/acl_interventions_20261224/** -text
+server/rounds/clean_qa_20261221/** -text
+server/rounds/coop_20261226/** -text
+server/rounds/cross35/** -text
+server/rounds/memory_20261227/** -text
+server/rounds/replay34/** -text

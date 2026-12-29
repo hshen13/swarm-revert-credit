@@ -1,0 +1,13 @@
+{
+  "all_evidence": {
+    "max": 151,
+    "n": 88
+  },
+  "kept": 287,
+  "script": "863c438d7993df030c6f65235e4897c9e7700d46f9a85be1dcdfe331fedf6f23",
+  "support": {
+    "max": 3,
+    "n": 294
+  },
+  "total": 300
+}
