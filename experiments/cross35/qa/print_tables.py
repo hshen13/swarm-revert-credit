@@ -7,7 +7,7 @@ qa=json.loads((D/'out/summary.json').read_bytes())['datasets']
 robust=json.loads((D/'out/robust.json').read_bytes())
 team=json.loads((D.parent/'team/summary.json').read_bytes())
 A=['F-GS','F-CS','S']
-names={'base':'Base','F-GS':'Group','F-CS':'Card only','S':r'\textbf{Ours}','Solo':'Long single'}
+names={'base':'Base','F-GS':'Group','F-CS':'Card only','S':r'\textbf{EWR (Ours)}','Solo':'Long single'}
 datasets={'hotpot':'HotpotQA','wiki':'2WikiMultiHopQA'}
 base=r"""\begin{table*}[t]
 \centering\small
@@ -66,7 +66,7 @@ def qa_grid():
     s=base+'lrrrrrrrr@{}}\n\\toprule\n'
     s+=r"& \multicolumn{4}{c}{\textbf{HotpotQA}} & \multicolumn{4}{c}{\textbf{2WikiMultiHopQA}}\\"+'\n'
     s+=r"\cmidrule(lr){2-5}\cmidrule(l){6-9}"+'\n'
-    s+=row('View',*(['Cards','Group','Card only','Ours']*2))
+    s+=row('View',*(['Cards','Group','Card only','EWR']*2))
     def one(k,title,n=0):
         r=[title]
         for ds in datasets:

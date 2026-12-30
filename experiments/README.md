@@ -16,7 +16,7 @@
 | Deal or No Deal 协作分配 | [本地构造和审计](cross35/team/) 与 [推理](../server/rounds/cross35/) | `team/build.py`、服务器 `allocation.py`、本地 `qa/score_team.py` |
 | 论文统计及复核 | [analysis](analysis/) | 从匿名软件包中抽取的源码与依赖版本。包括 `posthoc/`、`matched/`、`interventions/` 等 |
 
-各实验目录中的同名模块按运行时版本保留。请从相应轮次加载代码。服务器的 `cross35/` 和本机的 `experiments/cross35/` 目录结构不同，前者按推理和训练程序的工作目录组织，后者保留评分、统计和审计脚本的相对路径。S 表示 Revert Credit（Ours），F-CS 表示 Card only，F-GS 表示 Group。域内实验的计划是两个数据集各三个方法、三个种子。
+各实验目录中的同名模块按运行时版本保留。请从相应轮次加载代码。服务器的 `cross35/` 和本机的 `experiments/cross35/` 目录结构不同，前者按推理和训练程序的工作目录组织，后者保留评分、统计和审计脚本的相对路径。S 表示 EWR（Erase whiteboard Agentic RL，表中标为 Ours），F-CS 表示 Card only，F-GS 表示 Group。域内实验的计划是两个数据集各三个方法、三个种子。
 
 ## 本地检查
 
