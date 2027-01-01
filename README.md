@@ -1,34 +1,55 @@
-# swarm-revert-credit
+# Do Agent Swarms Know How to Erase the Whiteboard?
 
-Revert Credit: Reinforcement Learning for a Language-Model Swarm on One GPU（ARR 投稿）的私有备份。快照时间 2026-12-13。
+**EWR · Erase Whiteboard Agentic RL**
 
-## 2026-12-29 实验代码更新
+[Quick start](#quick-start) · [Training](#training) · [Code map](#code-map) · [Reproduction guide](REPRODUCE.md)
 
-[Do Agent Swarms Know How to Erase the Whiteboard? 的源码、检查命令和复跑依赖](experiments/README.md)
+A reader posts a clue. A teammate follows it and finds the answer. How much credit should the first reader get?
 
-本次同步覆盖 MuSiQue 训练、单模型对照、白板重放、路由任务和正在进行的跨数据集实验。各轮实际运行的程序保留在 `server/rounds/`，本地分析与测试见 `experiments/`。下方目录说明和 `paper/` 中的论文仍对应 12 月 13 日的历史快照。
+![Readers share clues on a whiteboard. Erasing a clue removes a reply only when it loses its last trigger.](figures/whiteboard.png)
 
-## 目录
+[Overview PDF](figures/whiteboard.pdf) · [Editable slides](figures/whiteboard.pptx)
 
-| 目录 | 内容 | 来源 |
-|---|---|---|
-| `paper/` | 论文源文件（`main.tex`、`sections/`、`figs/`、`references.bib`）、编译稿 `main_draft_v3.pdf`、审稿意见、`STORY.md`、实验量对比，以及两份旧稿 `_old_20261127`、`_old_20261129` | 本地 `FastCodeGeass/paper_swarm` |
-| `ideas/` | 推导 v1–v17（md 和 pdf）、机制笔记、评分设计、研究计划、codex 任务书与规则（`COMMON.md`、`CODEX_GOAL_phase1.md`）、修正案草稿、推导核验脚本、文献筛选笔记 | 本地 `FastCodeGeass` |
-| `repro_similar/` | 相近论文复现的笔记和脚本 | 本地 `FastCodeGeass/repro_similar` |
-| `server/` | 服务器工作区的代码（`code/`）、已登记修正案 A1–A35（`amend/`）、各份报告、`STATE.md`、`QUESTIONS.md`、`ANSWERS.md`、计划、队列脚本、每轮 codex 指令（`rounds/`） | 服务器 `/workspace/arr_swarm` |
+## Quick start
 
-## 不在这里的
+Download the repository, unpack it and open a terminal in the folder containing this README. With Python 3.10 or newer, run
 
-- 实验结果、训练好的 LoRA 适配器和数据：在 Google Drive `ARR_experiments_20261016/arr_swarm_20261213/` 下，分 `arr_swarm_core.tar.zst` 和 `arr_swarm_adapters.tar.zst` 两个包，说明见同目录 `manifests/README.md`。
-- 服务器上的 Python 环境：包列表在 Drive 的 `manifests/code_venv_packages.txt`。
-- BrowseComp-Plus 原文只留在服务器上，两处备份都不含。
-- 下载的第三方论文全文、渲染的页面图、缓存、超过 3 MB 的文件。
-
-## 还原代码
-
-```
-cd server/code
-uv venv .venv && uv pip install -r <Drive 上的 code_venv_packages.txt 去掉第一行>
+```bash
+python -B reproduce.py
 ```
 
-代码按服务器上的路径 `/workspace/arr_swarm` 写死；还原时把仓库的 `server/` 放到这个路径，或者建软链接。
+This checks the erasure rule, reply chains and learning signals on synthetic problems. It needs only the Python standard library. Look for `PASS. Graph, credit and synthetic relay checks.`
+
+**Reviewers.** To rebuild the numerical analyses, use Python 3.12 and the original **Software** ZIP from the submission. Keep it zipped. Replace the path below with its location and choose a new output directory.
+
+```bash
+python -m pip install -r requirements.txt
+python -B reproduce.py --software "/path/to/Software.zip" --output rebuilt
+```
+
+The runner compares the code with the submitted files, verifies the archive and rebuilds the tables on CPU. The numerical records stay in the review attachment. [Inputs, outputs and troubleshooting](REPRODUCE.md)
+
+## Training
+
+EWR scores a copy of the completed board after erasing a post. A reply disappears when it loses its last trigger. The same rule then applies to its descendants. The fall in the reference answer’s score gives the writer credit.
+
+![Swarm rollout, erasure on a copy of the board, and the policy update shared by readers and answerer.](figures/training.png)
+
+[Training PDF](figures/training.pdf) · [Editable slides](figures/training.pptx)
+
+## Code map
+
+| Question | Start here |
+| --- | --- |
+| Which replies survive an edit? | [Trigger graph](experiments/analysis/followup/code/swarm/ours_a21.py) · [Finite checks](experiments/checks/check_math.py) |
+| How is the policy trained? | [Training loop](experiments/analysis/followup/code/swarm/clean_train.py) · [Credit rules](experiments/extend46/learning/learning46.py) |
+| How are equal-sized boards compared? | [Card selection](experiments/analysis/matched/selection.py) · [Replay](experiments/analysis/matched/replay.py) |
+| How do the transfer and retraining tests differ? | [Frozen transfer](experiments/analysis/cross/qa/run.py) · [Target training](experiments/analysis/cross/qa/qa36/train.sh) |
+| How are single-GPU rates computed? | [Timing and memory budgets](experiments/checks/throughput.py) |
+| How are differences tested? | [Paired comparisons](experiments/analysis/cross/qa/qa36/compare.py) · [Pooled corrections](experiments/checks/check_pooled.py) |
+
+The original run labels are `S` for EWR, `F-CS` for Card only and `F-GS` for Group.
+
+---
+
+[Experiment archive](experiments/README.md) · [Historical project notes](ARCHIVE.md)

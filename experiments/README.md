@@ -1,4 +1,19 @@
-# Do Agent Swarms Know How to Erase the Whiteboard?
+# Experiment sources
+
+Use the [quick start](../README.md) for the current release. The [reproduction guide](../REPRODUCE.md) connects the source tree to the software attachment.
+
+| Directory | Contents |
+| --- | --- |
+| [analysis](analysis/) | All Python and shell sources from the submitted software, preserving paths and file contents |
+| [checks](checks/) | Finite graph tests, pooled statistical tests and a reply-set check for holders of the private evaluation records |
+| [extend46](extend46/) | Later experimental code for erasure depth, alternate rewards, transfer, relay tasks and diagnostics |
+| [cross35](cross35/) | Earlier development versions of the transfer and allocation experiments |
+
+The later working scripts retain their original relative paths and environment requirements. They include pilots and checks outside the paper. Use the release runner for the reported numerical analyses. The archive below describes the earlier development snapshots.
+
+---
+
+## December 2026 development notes
 
 2026-12-29 实验源码快照。早期论文仍在仓库的 `paper/` 目录。这里记录的是论文实验程序，包含正在运行的跨数据集扩展。代码入库不代表所有结果已经完成或通过独立复跑。
 
